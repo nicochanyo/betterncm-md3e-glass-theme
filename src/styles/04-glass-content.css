@@ -1,0 +1,1540 @@
+/* ==========================================================================
+   04 — Glass Cards, Track Tables, Comment Grid, Modals, Chips & Scrollbars
+   (Zero backdrop-filter on repeating scroll items for rock-solid 60 FPS)
+   ========================================================================== */
+
+/* Buttons & Interactive Pills */
+body.md3e-glass-theme .cmd-button {
+  border-radius: var(--md3e-radius-pill) !important;
+  transition:
+    transform 220ms var(--md3e-ease-spring-fast),
+    background-color 480ms var(--md3e-ease-effects),
+    border-color 420ms var(--md3e-ease-effects),
+    color 420ms var(--md3e-ease-effects),
+    box-shadow 480ms var(--md3e-ease-effects) !important;
+}
+
+body.md3e-glass-theme .cmd-button:not([data-testid*="searchbox"]):not(.prefix-icon):active {
+  transform: scale(0.95) !important;
+}
+
+/* Smooth Color Transition for NCM Native Primary Gradient Buttons (No background override so transparent icon buttons stay untouched) */
+body.md3e-glass-theme .ButtonWrapper_b9k7ons.cmd-button-surface-pri {
+  transition:
+    --colorSecondary1_1 480ms var(--md3e-ease-effects),
+    --colorSecondary1_2 480ms var(--md3e-ease-effects),
+    transform 220ms var(--md3e-ease-spring-fast),
+    background-color 480ms var(--md3e-ease-effects),
+    border-color 420ms var(--md3e-ease-effects),
+    color 420ms var(--md3e-ease-effects),
+    box-shadow 480ms var(--md3e-ease-effects) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Translucent Borderless Glass Cards (Exact O(1) NCM v3 selectors, clean clip)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme .containerCls_c1ii1sfs,
+body.md3e-glass-theme .containerCls_c1l5x0a1 {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body.md3e-glass-theme .StyledRankCard_sb4p4u0,
+body.md3e-glass-theme .StyledRankCard_s1spz76m,
+body.md3e-glass-theme .containerCls_c1t4iqps,
+body.md3e-glass-theme .CardWrapper_c1b16vo,
+body.md3e-glass-theme .CardWrapper_cd5xsai,
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard),
+body.md3e-glass-theme .CardWrapper_c106x6oq,
+body.md3e-glass-theme .md3e-demo-card {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.44)) 0%,
+    rgba(var(--md3e-surface-rgb), calc(var(--md3e-glass-alpha) * 0.28)) 100%
+  ) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 5px 16px -4px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.035) !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  contain: layout paint style;
+  transition:
+    transform 260ms var(--md3e-ease-spring),
+    background 180ms var(--md3e-ease-effects) !important;
+}
+
+body.md3e-glass-theme .StyledRankCard_sb4p4u0:hover,
+body.md3e-glass-theme .StyledRankCard_s1spz76m:hover,
+body.md3e-glass-theme .containerCls_c1t4iqps:hover,
+body.md3e-glass-theme .CardWrapper_c1b16vo:hover,
+body.md3e-glass-theme .CardWrapper_cd5xsai:hover,
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard):hover,
+body.md3e-glass-theme .md3e-demo-card:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.62)) 0%,
+    rgba(var(--md3e-surface-rgb), calc(var(--md3e-glass-alpha) * 0.42)) 100%
+  ) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: var(--md3e-glass-shadow-float) !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c106x6oq:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.60)) 0%,
+    rgba(var(--md3e-surface-rgb), calc(var(--md3e-glass-alpha) * 0.40)) 100%
+  ) !important;
+}
+
+/* Featured Discover Hero Cards & Native Playlist Cards (Preserve colored strip + clean 12px outer clip, zero double shadows) */
+body.md3e-glass-theme [class*="GridCarouselWrapper_"] {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+body.md3e-glass-theme [class*="GridCarouselWrapper_"] .content {
+  padding-top: 4px !important;
+  padding-bottom: 6px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+body.md3e-glass-theme [class*="StyledScrollContainer_"],
+body.md3e-glass-theme [class*="InnerScrollContainer_"] {
+  padding-top: 6px !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y,
+body.md3e-glass-theme .CardWrapper_c1joonit {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  contain: layout paint style;
+  transition: transform 260ms var(--md3e-ease-spring) !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y:hover,
+body.md3e-glass-theme .CardWrapper_c1joonit:hover {
+  transform: translateY(-2px) !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.frcard,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.frcard {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.frcard .cmd-card-body .name,
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.frcard .cmd-card-body .footer .name,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.frcard .cmd-card-body .name,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.frcard .cmd-card-body .footer .name {
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.simplecard,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.simplecard {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.simplecard:hover,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.simplecard:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.simplecard .cover-wrapper,
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card.simplecard .cover-img,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.simplecard .cover-wrapper,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card.simplecard .cover-img {
+  border-radius: 10px !important;
+  overflow: hidden !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card.playlist-card .cover-wrapper,
+body.md3e-glass-theme .CardWrapper_c9y033y .playlist-card .cover-wrapper,
+body.md3e-glass-theme .CardWrapper_c1joonit .playlist-card .cover-wrapper {
+  overflow: hidden !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card.playlist-card.frcard .cover-wrapper img {
+  border-radius: 0 !important;
+}
+
+/* Cover Art Smooth Zoom inside Standalone Cards (Exclude playlist/frcard/simplecard so hover masks stay 100% aligned) */
+body.md3e-glass-theme .CardWrapper_c1b16vo img,
+body.md3e-glass-theme .CardWrapper_cd5xsai img,
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard) img,
+body.md3e-glass-theme .CoverImg_demo img {
+  border-radius: 10px !important;
+  overflow: hidden;
+  transition: transform 300ms var(--md3e-ease-spring) !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c1b16vo:hover img,
+body.md3e-glass-theme .CardWrapper_cd5xsai:hover img,
+body.md3e-glass-theme .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard):hover img,
+body.md3e-glass-theme .md3e-demo-card:hover .CoverImg_demo img {
+  transform: scale(1.05) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Track Table Rows (Crisp Tonal Glass, O(1) selectors, no layout jitter)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme .tbody .tr {
+  position: relative;
+  border-radius: var(--md3e-radius-sm) !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  box-sizing: border-box !important;
+  contain: paint style;
+  border: none !important;
+  transition: background-color 180ms var(--md3e-ease-effects) !important;
+}
+
+body.md3e-glass-theme .tbody .tr td,
+body.md3e-glass-theme .tbody .tr .MetaCardWrapper_m5gg9e7 {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+body.md3e-glass-theme .tbody .tr:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.08) !important;
+  border: none !important;
+}
+
+body.md3e-glass-theme .tbody .tr.selected {
+  background: rgba(var(--md3e-primary-rgb), 0.16) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-light .tbody .tr.selected {
+  background: rgba(var(--md3e-primary-rgb), 0.14) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Cross-Page Glass Adaptation (Harmonious Floating Sticky Headers, Feed, Comments)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme .Mask_mp3nchl,
+body.md3e-glass-theme div[class*="StyledStickyMask_"] {
+  display: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  pointer-events: none !important;
+}
+
+body.md3e-glass-theme div[class*="StyledStickyOper_"] {
+  left: max(calc(var(--svzrh3b-1, 224px) + 18px), 242px) !important;
+  right: 26px !important;
+  margin-top: 4px !important;
+  padding: 14px 22px !important;
+  contain: layout paint style;
+  border-radius: 18px !important;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--md3e-surface-high-rgb), 0.36) 0%,
+    rgba(var(--md3e-surface-rgb), 0.24) 55%,
+    rgba(var(--md3e-primary-container-rgb), 0.22) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.12),
+    0 10px 28px -12px rgba(0, 0, 0, 0.26) !important;
+}
+
+body.md3e-glass-theme div[class*="SortHeader_"] {
+  border-radius: 14px !important;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--md3e-surface-high-rgb), 0.36) 0%,
+    rgba(var(--md3e-surface-rgb), 0.24) 55%,
+    rgba(var(--md3e-primary-container-rgb), 0.22) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.12),
+    0 8px 22px -12px rgba(0, 0, 0, 0.24) !important;
+}
+
+body.md3e-glass-theme.md3e-light div[class*="StyledStickyOper_"],
+body.md3e-glass-theme.md3e-light div[class*="SortHeader_"] {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(248, 250, 255, 0.42) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.80),
+    0 8px 24px -10px rgba(18, 22, 36, 0.10) !important;
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast div[class*="StyledStickyOper_"],
+body.md3e-glass-theme.md3e-glass-ultra-fast div[class*="SortHeader_"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(var(--md3e-surface-high-rgb), 0.86) !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast div[class*="StyledStickyOper_"],
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast div[class*="SortHeader_"] {
+  background: rgba(255, 255, 255, 0.90) !important;
+}
+
+body.md3e-glass-theme div[class*="StyledStickyOper_"]::after {
+  display: none !important;
+}
+
+body.md3e-glass-theme .StyledDescription_s1ie3m3c {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.48)) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.08) !important;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.md3e-glass-theme .EventCardWrapper_e11gtqbl:not([style*="--e11gtqbl-2: none"]):not([style*="--e11gtqbl-2:none"]),
+body.md3e-glass-theme .EventCardWrapper_ehko6um,
+body.md3e-glass-theme .AdvertisementCardWrapper_a1feapy3,
+body.md3e-glass-theme .DraftsEnterWrapper_dwsr2gh,
+body.md3e-glass-theme .EventCardWrapper_demo {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.42)) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  contain: layout paint style;
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28) !important;
+  transition: background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme .EventCardWrapper_e11gtqbl[style*="--e11gtqbl-2: none"],
+body.md3e-glass-theme .EventCardWrapper_e11gtqbl[style*="--e11gtqbl-2:none"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+body.md3e-glass-theme .RelayEventCardWrapper_r1jtmjqg,
+body.md3e-glass-theme .RelayEventCardWrapper_rherx5l {
+  background: rgba(var(--md3e-specular-rgb), 0.06) !important;
+  border: none !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  contain: layout paint style;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .StyledHeader_skpxc05,
+body.md3e-glass-theme .StyledHeader_s1all3kk,
+body.md3e-glass-theme .StyledHeader_s1tajyra,
+body.md3e-glass-theme .StyledHeader_s1n04k7d {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.42)) !important;
+  border: none !important;
+  border-radius: 12px 12px 0 0 !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .RecentListenContainer_r1w1uh6y,
+body.md3e-glass-theme [class*="AlbumWrapper_"] .item-content,
+body.md3e-glass-theme .SongCardContainer_sjzhikc,
+body.md3e-glass-theme .IncludeSongCardContainer_i1ky83x,
+body.md3e-glass-theme .RcmdCardContainer_r19tcxbq,
+body.md3e-glass-theme .CollectCardContainer_c163p56w {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.42)) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.28) !important;
+  transition: background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme .RelayEventCardWrapper_r1jtmjqg .relay-card,
+body.md3e-glass-theme .EnlargeWrapper_et246xs {
+  background: rgba(var(--md3e-specular-rgb), 0.05) !important;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+body.md3e-glass-theme [class*="PictureListWrapper_"] .border,
+body.md3e-glass-theme [class*="SingleImage_"] .border,
+body.md3e-glass-theme [class*="EnlargeWrapper_"] .border {
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme [class*="TabsWrapper_"] .cmd-tabs-bar {
+  border-bottom: none !important;
+}
+
+body.md3e-glass-theme [class*="TabsWrapper_"] .cmd-tabs-tab {
+  border-radius: var(--md3e-radius-pill) !important;
+  border: none !important;
+}
+
+body.md3e-glass-theme div[class*="CommentTextAreaWrapper_"] {
+  background: linear-gradient(
+    155deg,
+    rgba(var(--md3e-surface-high-rgb), 0.72) 0%,
+    rgba(var(--md3e-surface-rgb), 0.64) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.65) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.65) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.14) !important;
+  border-radius: 16px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.12),
+    0 10px 28px -10px rgba(0, 0, 0, 0.36) !important;
+  z-index: 10 !important;
+}
+
+body.md3e-glass-theme.md3e-light div[class*="CommentTextAreaWrapper_"] {
+  background: rgba(250, 252, 255, 0.78) !important;
+  border: 1px solid rgba(18, 22, 36, 0.10) !important;
+  box-shadow: 0 8px 24px -10px rgba(18, 22, 36, 0.16) !important;
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast div[class*="CommentTextAreaWrapper_"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(var(--md3e-surface-high-rgb), 0.92) !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast div[class*="CommentTextAreaWrapper_"] {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+
+body.md3e-glass-theme [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.56)) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(1.4);
+  backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(1.4);
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 0 0 1px rgba(var(--md3e-specular-rgb), 0.14) !important;
+}
+
+body.md3e-glass-theme .cmd-modal [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper,
+body.md3e-glass-theme .cmd-modal-content [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme div[class*="CommentTextAreaWrapper_"] [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper:focus-within,
+body.md3e-glass-theme [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper-focus {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.64)) !important;
+  border: none !important;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--md3e-primary-rgb), 0.50) !important;
+}
+
+body.md3e-glass-theme div[class*="CommentTextAreaWrapper_"] [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper:focus-within,
+body.md3e-glass-theme div[class*="CommentTextAreaWrapper_"] [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper-focus {
+  background: transparent !important;
+}
+
+/* Comment Section Headings & Transparent Divider Rows (Global: covers Main-View, Playlist/Album & CommentAreaContainer) */
+body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count,
+body.md3e-glass-theme [class*="CommentList"] .comment-count,
+body.md3e-glass-theme [class*="Comment"] .comment-count,
+body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count:not(.def) {
+  display: block !important;
+  margin-top: 24px !important;
+  margin-bottom: 14px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count:first-child,
+body.md3e-glass-theme [class*="CommentList"] .comment-count:first-child,
+body.md3e-glass-theme [class*="Comment"] .comment-count:first-child,
+body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count:not(.def):first-child {
+  margin-top: 8px !important;
+}
+
+body.md3e-glass-theme [class*="ButtonWrapper_"] .comment-count {
+  display: inline !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x,
+body.md3e-glass-theme .CommentCardWrapper_demo {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(var(--md3e-specular-rgb), 0.08) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 20px 4px !important;
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 112px;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x:hover,
+body.md3e-glass-theme .CommentCardWrapper_demo:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(var(--md3e-specular-rgb), 0.08) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x > :first-child img,
+body.md3e-glass-theme .CommentCardWrapper_demo > :first-child img {
+  border: none !important;
+  border-radius: 50% !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x .typography .nickname,
+body.md3e-glass-theme .CommentCardWrapper_demo .typography .nickname {
+  color: rgb(var(--md3e-primary-rgb)) !important;
+  font-weight: 600 !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x .typography .comment-content,
+body.md3e-glass-theme .CommentCardWrapper_demo .typography .comment-content {
+  color: var(--md3e-on-surface) !important;
+  line-height: 1.65 !important;
+}
+
+body.md3e-glass-theme .CommentCardWrapper_ck1ls5x .typography .replay,
+body.md3e-glass-theme .CommentCardWrapper_demo .typography .replay {
+  background: rgba(var(--md3e-specular-rgb), 0.05) !important;
+  border-left: 2px solid rgba(var(--md3e-primary-rgb), 0.65) !important;
+  border-radius: 0 10px 10px 0 !important;
+  padding: 8px 12px !important;
+  margin: 10px 0 8px !important;
+  color: rgba(var(--md3e-on-surface-muted-rgb), 0.90) !important;
+}
+
+/* Category Chips */
+body.md3e-glass-theme [class*="StyledCategorysEntrance_"] .item {
+  border-radius: var(--md3e-radius-pill) !important;
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.55)) !important;
+  border: none !important;
+  color: var(--md3e-on-surface) !important;
+  transition:
+    transform 240ms var(--md3e-ease-spring-fast),
+    background-color 180ms ease,
+    color 180ms ease !important;
+}
+
+body.md3e-glass-theme [class*="StyledCategorysEntrance_"] .item:hover {
+  background: rgba(var(--md3e-primary-rgb), 0.24) !important;
+  border: none !important;
+  color: var(--md3e-primary) !important;
+  transform: translateY(-2px);
+}
+
+body.md3e-glass-theme [class*="StyledCategorysEntrance_"] .item:active {
+  transform: scale(0.95) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Floating Modals, Popovers, Dropdowns & Scrollbars (Macro Backdrop Blur OK)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme .cmd-portal,
+body.md3e-glass-theme [class*="PortalWrapper_"] {
+  z-index: 1080 !important;
+}
+
+body.md3e-glass-theme .cmd-popover,
+body.md3e-glass-theme .cmd-popover-content,
+body.md3e-glass-theme .cmd-tooltip,
+body.md3e-glass-theme .cmd-modal,
+body.md3e-glass-theme [class*="PopoverContainer_"],
+body.md3e-glass-theme [class*="TooltipWrapper_"],
+body.md3e-glass-theme [class*="Container_c1d7bo6p"],
+body.md3e-glass-theme [class*="TrackSoundQualityContainer_t1dpsd2w"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme [class*="PopoverWrapper_"].cmd-popover-wrapper,
+body.md3e-glass-theme [class*="DropdownWrapper_"] .cmd-dropdown,
+body.md3e-glass-theme .cmd-popover-wrapper,
+body.md3e-glass-theme .cmd-tooltip-wrapper {
+  z-index: 1090 !important;
+}
+
+body.md3e-glass-theme .cmd-modal-mask,
+body.md3e-glass-theme .cmd-modal-wrap,
+body.md3e-glass-theme [class*="ModalWrapper_"] .cmd-modal-mask,
+body.md3e-glass-theme [class*="ModalWrapper_"] .cmd-modal-wrap {
+  z-index: 1085 !important;
+}
+
+/* Direct Chromium-91-safe frosted blur directly on popup/modal/dropdown surface */
+body.md3e-glass-theme [class*="StyledOverlayDescription_"],
+body.md3e-glass-theme .cmd-modal-content,
+body.md3e-glass-theme .cmd-popover-wrapper,
+body.md3e-glass-theme [class*="PopoverWrapper_"].cmd-popover-wrapper,
+body.md3e-glass-theme .cmd-dropdown-menu,
+body.md3e-glass-theme .cmd-tooltip-inner,
+body.md3e-glass-theme [class*="DropdownWrapper_"] .cmd-dropdown,
+body.md3e-glass-theme div[class*="StyledMenu_"],
+body.md3e-glass-theme .MenuContainer_mofvt3d,
+body.md3e-glass-theme [class*="SelectPopoverWrapper_"] .cmd-select-option-list {
+  background: linear-gradient(
+    155deg,
+    rgba(var(--md3e-surface-high-rgb), 0.68) 0%,
+    rgba(var(--md3e-surface-rgb), 0.60) 45%,
+    rgba(var(--md3e-surface-lowest-rgb), 0.72) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-lg)) saturate(1.75) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-lg)) saturate(1.75) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.16) !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  contain: layout paint style;
+  box-shadow:
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.14),
+    var(--md3e-glass-shadow-float) !important;
+  color: var(--md3e-on-surface) !important;
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast [class*="StyledOverlayDescription_"],
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-modal-content,
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-glass-ultra-fast [class*="PopoverWrapper_"].cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-tooltip-inner,
+body.md3e-glass-theme.md3e-glass-ultra-fast [class*="DropdownWrapper_"] .cmd-dropdown,
+body.md3e-glass-theme.md3e-glass-ultra-fast div[class*="StyledMenu_"],
+body.md3e-glass-theme.md3e-glass-ultra-fast .MenuContainer_mofvt3d,
+body.md3e-glass-theme.md3e-glass-ultra-fast [class*="SelectPopoverWrapper_"] .cmd-select-option-list {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(var(--md3e-surface-high-rgb), 0.92) !important;
+}
+
+/* Avoid double glass stacking when .cmd-dropdown-menu or select option list sits inside an outer blurred host */
+body.md3e-glass-theme div[class*="StyledMenu_"] .cmd-dropdown-menu,
+body.md3e-glass-theme [class*="DropdownWrapper_"] .cmd-dropdown .cmd-dropdown-menu,
+body.md3e-glass-theme .cmd-popover-wrapper .cmd-dropdown-menu,
+body.md3e-glass-theme [class*="PopoverWrapper_"].cmd-popover-wrapper .cmd-select-option-list,
+body.md3e-glass-theme.md3e-light div[class*="StyledMenu_"] .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-light [class*="DropdownWrapper_"] .cmd-dropdown .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-light .cmd-popover-wrapper .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-light [class*="PopoverWrapper_"].cmd-popover-wrapper .cmd-select-option-list {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .cmd-popover-icon-arrow,
+body.md3e-glass-theme .cmd-tooltip-icon-arrow {
+  display: none !important;
+}
+
+body.md3e-glass-theme .cmd-dropdown-item,
+body.md3e-glass-theme .cmd-select-option,
+body.md3e-glass-theme .MenuContainer_mofvt3d .container {
+  margin: 2px 6px !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+  color: var(--md3e-on-surface) !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+body.md3e-glass-theme .cmd-dropdown-item:hover:not(.cmd-dropdown-item-disabled),
+body.md3e-glass-theme .cmd-select-option:hover,
+body.md3e-glass-theme .cmd-select-option-selected,
+body.md3e-glass-theme .MenuContainer_mofvt3d .container:hover {
+  background: rgba(var(--md3e-primary-rgb), 0.18) !important;
+  color: var(--md3e-on-surface) !important;
+}
+
+body.md3e-glass-theme .cmd-dropdown-divider {
+  background: rgba(var(--md3e-specular-rgb), 0.10) !important;
+  margin: 5px 10px !important;
+}
+
+body.md3e-glass-theme .CardWrapper_c1ml921j {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .cmd-popover-content > div,
+body.md3e-glass-theme .cmd-modal-body {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   Right-Side Slide-Out Drawers (SideSheet: Play Queue, Private Messages, Player Mode)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet {
+  z-index: 1088 !important;
+}
+
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  z-index: 1 !important;
+  overflow: hidden !important;
+  contain: layout paint style;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  border-radius: var(--md3e-radius-xl) !important;
+  background: linear-gradient(
+    165deg,
+    rgba(var(--md3e-surface-high-rgb), 0.66) 0%,
+    rgba(var(--md3e-surface-rgb), 0.56) 48%,
+    rgba(var(--md3e-surface-lowest-rgb), 0.70) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(1.38) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(1.38) !important;
+  border-top: 1px solid rgba(var(--md3e-specular-rgb), 0.16) !important;
+  border-left: 1px solid rgba(var(--md3e-specular-rgb), 0.20) !important;
+  border-bottom: 1px solid rgba(var(--md3e-specular-rgb), 0.10) !important;
+  border-right: none !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(var(--md3e-specular-rgb), 0.14),
+    -10px 0 24px -12px rgba(0, 0, 0, 0.34) !important;
+  --colorFunction17: transparent !important;
+}
+
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-right .cmd-sidesheet-inner {
+  border-radius: 22px 0 0 22px !important;
+  right: 0;
+}
+
+body.md3e-glass-theme.md3e-light [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(246, 248, 255, 0.70) 100%
+  ) !important;
+  border-top: 1px solid rgba(18, 22, 36, 0.08) !important;
+  border-left: 1px solid rgba(18, 22, 36, 0.12) !important;
+  border-bottom: 1px solid rgba(18, 22, 36, 0.06) !important;
+  border-right: none !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.8),
+    -16px 0 42px -12px rgba(18, 22, 36, 0.18) !important;
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(var(--md3e-surface-high-rgb), 0.92) !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Vinyl Music Stage: Flush-Docked Luminous Ambient Glass SideSheet (Dark & Light Mode Unified) */
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  background-color: rgba(var(--md3e-primary-rgb), 0.08) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.24) !important;
+  backdrop-filter: blur(14px) saturate(1.24) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-right: none !important;
+  box-shadow: -8px 0 22px -14px rgba(0, 0, 0, 0.18) !important;
+  --colorFunction17: transparent !important;
+  --colorBlack1: rgba(255, 255, 255, 0.96) !important;
+  --colorBlack2: rgba(255, 255, 255, 0.88) !important;
+  --colorBlack3: rgba(255, 255, 255, 0.78) !important;
+  --colorBlack4: rgba(255, 255, 255, 0.68) !important;
+  --colorBlack5: rgba(255, 255, 255, 0.56) !important;
+  --colorBlack6: rgba(255, 255, 255, 0.44) !important;
+  --colorBlack7: rgba(255, 255, 255, 0.34) !important;
+  --colorBlack8: rgba(255, 255, 255, 0.22) !important;
+  --colorBlack9: rgba(255, 255, 255, 0.14) !important;
+  --colorBlack10: rgba(255, 255, 255, 0.08) !important;
+  --colorBlack11: rgba(255, 255, 255, 0.05) !important;
+  --colorBlack12: rgba(255, 255, 255, 0.06) !important;
+  --colorFunction1: rgba(255, 255, 255, 0.68) !important;
+  --colorFunction7: rgba(255, 255, 255, 0.86) !important;
+  --colorFunction8: rgba(255, 255, 255, 0.96) !important;
+  --md3e-on-surface-rgb: 255, 255, 255;
+  --md3e-on-surface: rgba(255, 255, 255, 0.95);
+  --md3e-on-surface-muted-rgb: 226, 230, 244;
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(var(--md3e-surface-rgb), 0.82) !important;
+  background-image: linear-gradient(
+    165deg,
+    rgba(var(--md3e-primary-container-rgb), 0.42) 0%,
+    rgba(var(--md3e-surface-rgb), 0.82) 100%
+  ) !important;
+}
+
+/* Vinyl Stage (Balanced + Perf-Boost): Pseudo-frosted translucent glass over pre-blurred Vinyl bg */
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(var(--md3e-surface-lowest-rgb), 0.68) !important;
+  background-image: linear-gradient(
+    165deg,
+    rgba(var(--md3e-primary-rgb), 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 38%,
+    rgba(var(--md3e-surface-lowest-rgb), 0.78) 100%
+  ) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-content {
+  border-radius: inherit !important;
+  overflow: hidden !important;
+}
+
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-content,
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-body,
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-body > div,
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-header,
+body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-footer,
+body.md3e-glass-theme #page_pc_playlist,
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4,
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .ReactVirtualized__Grid,
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Play Queue Drawer */
+body.md3e-glass-theme .HeaderWrapper_h35th7g {
+  padding-bottom: 4px !important;
+  border-bottom: 1px solid rgba(var(--md3e-specular-rgb), 0.10) !important;
+}
+
+body.md3e-glass-theme .HeaderWrapper_h35th7g .right .icon {
+  padding: 4px 10px !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  transition: background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme .HeaderWrapper_h35th7g .right .icon:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.10) !important;
+}
+
+body.md3e-glass-theme [class*="RcmdWrapper_rm1har6"] .sep {
+  display: none !important;
+}
+
+body.md3e-glass-theme [class*="RcmdWrapper_rm1har6"] .content {
+  margin: 10px 14px 8px !important;
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  background: rgba(var(--md3e-specular-rgb), 0.07) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.08) !important;
+}
+
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 {
+  overflow-y: overlay !important;
+  contain: layout style;
+}
+
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr {
+  left: 10px !important;
+  width: calc(100% - 10px) !important;
+  border-radius: 14px 0 0 14px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
+  transition: background-color 160ms ease !important;
+}
+
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.11) !important;
+}
+
+body.md3e-glass-theme.md3e-light .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover {
+  background: rgba(18, 22, 36, 0.06) !important;
+}
+
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--md3e-primary-rgb), 0.26) 0%,
+    rgba(var(--md3e-primary-rgb), 0.10) 100%
+  ) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr img {
+  border-radius: 8px !important;
+}
+
+/* Vinyl Stage Internal Refinements for Play Queue Drawer */
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g .right .icon:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g .right .icon:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="RcmdWrapper_rm1har6"] .content,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="RcmdWrapper_rm1har6"] .content {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"],
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"] {
+  background: linear-gradient(
+    90deg,
+    rgba(var(--md3e-primary-rgb), 0.26) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  ) !important;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Message Center Drawer */
+body.md3e-glass-theme [class*="MessageWrapper_"],
+body.md3e-glass-theme.transparent-glass-window [class*="MessageWrapper_"],
+.transparent-glass-window body.md3e-glass-theme [class*="MessageWrapper_"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .sroll-container {
+  overflow-y: overlay !important;
+  contain: layout style;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .header {
+  border-bottom: 1px solid rgba(var(--md3e-specular-rgb), 0.08) !important;
+  padding-bottom: 8px !important;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .header .cmd-tabs-tab-active {
+  color: rgb(var(--md3e-primary-rgb)) !important;
+  font-weight: 600 !important;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .header .cmd-tabs-ink-bar {
+  background: rgb(var(--md3e-primary-rgb)) !important;
+  border-radius: 999px !important;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .header .read-all {
+  padding: 4px 10px !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  transition: background-color 180ms ease, color 180ms ease !important;
+}
+
+body.md3e-glass-theme [class*="MessageWrapper_"] .header .read-all:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.10) !important;
+  color: var(--md3e-on-surface) !important;
+}
+
+body.md3e-glass-theme [class*="PrivateItemWrapper_"],
+body.md3e-glass-theme [class*="CommentItemWrapper_"],
+body.md3e-glass-theme [class*="ForwardItemWrapper_"],
+body.md3e-glass-theme [class*="NoticeItemWrapper_"] {
+  margin: 4px 0 4px 10px !important;
+  padding: 10px 16px 10px 12px !important;
+  border-radius: 14px 0 0 14px !important;
+  border-bottom: none !important;
+  background: rgba(var(--md3e-specular-rgb), 0.03) !important;
+  transition: background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme [class*="PrivateItemWrapper_"]:hover,
+body.md3e-glass-theme [class*="CommentItemWrapper_"]:hover,
+body.md3e-glass-theme [class*="ForwardItemWrapper_"]:hover,
+body.md3e-glass-theme [class*="NoticeItemWrapper_"]:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.09) !important;
+}
+
+body.md3e-glass-theme [class*="TalkWrapper_"] {
+  background: transparent !important;
+}
+
+/* Player Mode Switcher Drawer & MD3E Shield Banner */
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] .line {
+  background: rgba(var(--md3e-specular-rgb), 0.10) !important;
+}
+
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] .modes .mode {
+  padding: 8px 10px !important;
+  border-radius: 14px !important;
+  transition: background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] .modes .mode:hover {
+  background: rgba(var(--md3e-specular-rgb), 0.09) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .line,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .line {
+  background: rgba(255, 255, 255, 0.10) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover {
+  background: rgba(255, 255, 255, 0.11) !important;
+}
+
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] [class*="Header_h1ftwja3"] a,
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] .anchor .cmd-anchor-link {
+  border-radius: var(--md3e-radius-pill) !important;
+}
+
+body.md3e-glass-theme [class*="EffectCardContainer_"] .cover {
+  border-radius: 12px !important;
+  overflow: hidden !important;
+}
+
+body.md3e-glass-theme [class*="EffectCardContainer_"] .cover .selected {
+  border-color: rgb(var(--md3e-primary-rgb)) !important;
+  box-shadow: 0 0 0 2px rgba(var(--md3e-primary-rgb), 0.35) !important;
+}
+
+.md3e-mode-shield-banner {
+  margin: 0 18px 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(var(--md3e-primary-rgb), 0.16);
+  border: 1px solid rgba(var(--md3e-primary-rgb), 0.34);
+  color: var(--md3e-on-surface);
+  font-size: 12.5px;
+  line-height: 1.55;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"].md3e-mode-shielded .modes,
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"].md3e-mode-shielded .effect-wrapper,
+body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"].md3e-mode-shielded [class*="Header_h1ftwja3"] {
+  opacity: 0.38 !important;
+  pointer-events: none !important;
+  filter: grayscale(0.25);
+}
+
+/* --------------------------------------------------------------------------
+   MD3E Expressive Glass Context Menu (Replaces Opaque Win32 winhelper.popupMenu)
+   -------------------------------------------------------------------------- */
+.md3e-ctx-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+
+.md3e-ctx-menu,
+.md3e-ctx-submenu {
+  position: fixed;
+  z-index: 1;
+  pointer-events: auto;
+  min-width: 188px;
+  max-width: 268px;
+  border-radius: 14px;
+  overflow: hidden;
+  contain: layout paint style;
+  color: var(--md3e-on-surface);
+  background: linear-gradient(
+    155deg,
+    rgba(var(--md3e-surface-high-rgb), 0.68) 0%,
+    rgba(var(--md3e-surface-rgb), 0.58) 45%,
+    rgba(var(--md3e-surface-lowest-rgb), 0.72) 100%
+  );
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-lg)) saturate(1.75);
+  backdrop-filter: blur(var(--md3e-glass-blur-lg)) saturate(1.75);
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.15),
+    var(--md3e-glass-shadow-float);
+  margin-top: 8px;
+  transition: margin-top 200ms var(--md3e-ease-spring-fast), opacity 130ms ease;
+}
+
+.md3e-ctx-menu.is-open,
+.md3e-ctx-submenu.is-open {
+  margin-top: 0;
+}
+
+.md3e-ctx-menu.is-closing,
+.md3e-ctx-submenu.is-closing {
+  opacity: 0;
+  margin-top: 4px;
+  transition: opacity 130ms ease, margin-top 130ms ease;
+  pointer-events: none;
+}
+
+body.md3e-glass-theme.md3e-light .md3e-ctx-menu,
+body.md3e-glass-theme.md3e-light .md3e-ctx-submenu {
+  background: rgba(248, 250, 255, 0.78);
+  border: 1px solid rgba(18, 22, 36, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 16px 38px -12px rgba(18, 22, 36, 0.20);
+}
+
+body.md3e-glass-theme.md3e-glass-ultra-fast .md3e-ctx-menu,
+body.md3e-glass-theme.md3e-glass-ultra-fast .md3e-ctx-submenu {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(var(--md3e-surface-high-rgb), 0.92);
+}
+
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .md3e-ctx-menu,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .md3e-ctx-submenu {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.md3e-ctx-scroll {
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 140ms var(--md3e-ease-effects);
+}
+
+.md3e-ctx-menu.is-open > .md3e-ctx-scroll,
+.md3e-ctx-submenu.is-open > .md3e-ctx-scroll {
+  opacity: 1;
+}
+
+.md3e-ctx-menu.is-closing > .md3e-ctx-scroll,
+.md3e-ctx-submenu.is-closing > .md3e-ctx-scroll {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.md3e-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  color: var(--md3e-on-surface);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 180ms var(--md3e-ease-spring-fast);
+}
+
+.md3e-ctx-item:hover:not(.is-disabled),
+.md3e-ctx-item.is-active:not(.is-disabled) {
+  background: rgba(var(--md3e-primary-rgb), 0.18);
+  color: var(--md3e-on-surface);
+}
+
+.md3e-ctx-item:active:not(.is-disabled) {
+  transform: scale(0.98);
+}
+
+.md3e-ctx-item.is-disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.md3e-ctx-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.84;
+}
+
+.md3e-ctx-icon-mask {
+  width: 17px;
+  height: 17px;
+  display: block;
+  background-color: currentColor;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.md3e-ctx-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md3e-ctx-arrow {
+  flex-shrink: 0;
+  font-size: 14px;
+  opacity: 0.56;
+  margin-left: 6px;
+}
+
+.md3e-ctx-divider {
+  height: 1px;
+  margin: 5px 10px;
+  background: rgba(var(--md3e-specular-rgb), 0.10);
+}
+
+body.md3e-glass-theme.md3e-light .md3e-ctx-divider {
+  background: rgba(18, 22, 36, 0.08);
+}
+
+/* Expressive Pill Scrollbars */
+body.md3e-glass-theme ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+body.md3e-glass-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body.md3e-glass-theme ::-webkit-scrollbar-thumb {
+  background: rgba(var(--md3e-on-surface-muted-rgb), 0.28);
+  border-radius: var(--md3e-radius-pill);
+  transition: background-color 180ms ease;
+}
+
+body.md3e-glass-theme ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--md3e-primary-rgb), 0.65);
+}
+
+/* --------------------------------------------------------------------------
+   Light Mode Luminous White Glass Surfaces (Prevents dark blocks & faint hovers)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme.md3e-light .StyledRankCard_sb4p4u0,
+body.md3e-glass-theme.md3e-light .StyledRankCard_s1spz76m,
+body.md3e-glass-theme.md3e-light .containerCls_c1t4iqps,
+body.md3e-glass-theme.md3e-light .CardWrapper_c1b16vo,
+body.md3e-glass-theme.md3e-light .CardWrapper_cd5xsai,
+body.md3e-glass-theme.md3e-light .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard),
+body.md3e-glass-theme.md3e-light .CardWrapper_c106x6oq,
+body.md3e-glass-theme.md3e-light .md3e-demo-card,
+body.md3e-glass-theme.md3e-light .EventCardWrapper_e11gtqbl:not([style*="--e11gtqbl-2: none"]):not([style*="--e11gtqbl-2:none"]),
+body.md3e-glass-theme.md3e-light .EventCardWrapper_ehko6um,
+body.md3e-glass-theme.md3e-light .AdvertisementCardWrapper_a1feapy3,
+body.md3e-glass-theme.md3e-light .DraftsEnterWrapper_dwsr2gh,
+body.md3e-glass-theme.md3e-light .EventCardWrapper_demo,
+body.md3e-glass-theme.md3e-light .StyledHeader_skpxc05,
+body.md3e-glass-theme.md3e-light .StyledHeader_s1all3kk,
+body.md3e-glass-theme.md3e-light .StyledHeader_s1tajyra,
+body.md3e-glass-theme.md3e-light .StyledHeader_s1n04k7d,
+body.md3e-glass-theme.md3e-light .RecentListenContainer_r1w1uh6y,
+body.md3e-glass-theme.md3e-light [class*="AlbumWrapper_"] .item-content,
+body.md3e-glass-theme.md3e-light .SongCardContainer_sjzhikc,
+body.md3e-glass-theme.md3e-light .IncludeSongCardContainer_i1ky83x,
+body.md3e-glass-theme.md3e-light .RcmdCardContainer_r19tcxbq,
+body.md3e-glass-theme.md3e-light .CollectCardContainer_c163p56w,
+body.md3e-glass-theme.md3e-light [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper,
+body.md3e-glass-theme.md3e-light [class*="StyledCategorysEntrance_"] .item {
+  background: rgba(255, 255, 255, 0.54) !important;
+  box-shadow: 0 4px 16px -6px rgba(18, 22, 36, 0.10) !important;
+}
+
+body.md3e-glass-theme.md3e-light .CommentCardWrapper_ck1ls5x,
+body.md3e-glass-theme.md3e-light .CommentCardWrapper_demo,
+body.md3e-glass-theme.md3e-light .CommentCardWrapper_ck1ls5x:hover,
+body.md3e-glass-theme.md3e-light .CommentCardWrapper_demo:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(18, 22, 36, 0.09) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-light .RelayEventCardWrapper_r1jtmjqg,
+body.md3e-glass-theme.md3e-light .RelayEventCardWrapper_rherx5l {
+  background: rgba(18, 22, 36, 0.045) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-light .StyledRankCard_sb4p4u0:hover,
+body.md3e-glass-theme.md3e-light .StyledRankCard_s1spz76m:hover,
+body.md3e-glass-theme.md3e-light .containerCls_c1t4iqps:hover,
+body.md3e-glass-theme.md3e-light .CardWrapper_c1b16vo:hover,
+body.md3e-glass-theme.md3e-light .CardWrapper_cd5xsai:hover,
+body.md3e-glass-theme.md3e-light .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard):hover,
+body.md3e-glass-theme.md3e-light .CardWrapper_c106x6oq:hover,
+body.md3e-glass-theme.md3e-light .md3e-demo-card:hover {
+  background: rgba(255, 255, 255, 0.74) !important;
+}
+
+body.md3e-glass-theme.md3e-light .tbody .tr:hover {
+  background: rgba(18, 22, 36, 0.05) !important;
+}
+
+body.md3e-glass-theme.md3e-light [class*="StyledOverlayDescription_"],
+body.md3e-glass-theme.md3e-light .cmd-modal-content,
+body.md3e-glass-theme.md3e-light .cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-light [class*="PopoverWrapper_"].cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-light .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-light .cmd-tooltip-inner,
+body.md3e-glass-theme.md3e-light [class*="DropdownWrapper_"] .cmd-dropdown,
+body.md3e-glass-theme.md3e-light div[class*="StyledMenu_"],
+body.md3e-glass-theme.md3e-light .MenuContainer_mofvt3d,
+body.md3e-glass-theme.md3e-light [class*="SelectPopoverWrapper_"] .cmd-select-option-list {
+  background: rgba(248, 250, 255, 0.78) !important;
+  border: 1px solid rgba(18, 22, 36, 0.10) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 16px 38px -12px rgba(18, 22, 36, 0.20) !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="StyledOverlayDescription_"],
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .cmd-modal-content,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="PopoverWrapper_"].cmd-popover-wrapper,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .cmd-dropdown-menu,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .cmd-tooltip-inner,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="DropdownWrapper_"] .cmd-dropdown,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast div[class*="StyledMenu_"],
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast .MenuContainer_mofvt3d,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="SelectPopoverWrapper_"] .cmd-select-option-list {
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+
+body.md3e-glass-theme.md3e-light .StyledDescription_s1ie3m3c {
+  background: rgba(255, 255, 255, 0.62) !important;
+}
+
+body.md3e-glass-theme.md3e-light .CardWrapper_c1ml921j {
+  background: rgba(18, 22, 36, 0.05) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Performance Boost (md3e-perf-boost): Strip NCM Native Blur Badges & Offscreen Culling
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme.md3e-perf-boost .TagWrapper_tjhc9wr,
+body.md3e-glass-theme.md3e-perf-boost .DurationContainer_d14gg4u7 .duration-count,
+body.md3e-glass-theme.md3e-perf-boost .StyledPlaylistCardTag_s1j7ajwe .free,
+body.md3e-glass-theme.md3e-perf-boost .RecentListenCardContainer_r1b6smzd .tag,
+body.md3e-glass-theme.md3e-perf-boost .HoverMask_h179ovi1,
+body.md3e-glass-theme.md3e-perf-boost .tagTypeStyle_t1j6qcc8,
+body.md3e-glass-theme.md3e-perf-boost .ButtonWrapper_b9k7ons.cmd-button-surface-dark,
+body.md3e-glass-theme.md3e-perf-boost .MvBox_mlda33c .bottom,
+body.md3e-glass-theme.md3e-perf-boost .CardContainer_c1whb5ih .circle1 .circle2 .circle3::before {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .StyledRankCard_sb4p4u0,
+body.md3e-glass-theme.md3e-perf-boost .StyledRankCard_s1spz76m,
+body.md3e-glass-theme.md3e-perf-boost .containerCls_c1t4iqps,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c1b16vo,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_cd5xsai,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard),
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c106x6oq,
+body.md3e-glass-theme.md3e-perf-boost .EventCardWrapper_e11gtqbl:not([style*="--e11gtqbl-2: none"]):not([style*="--e11gtqbl-2:none"]),
+body.md3e-glass-theme.md3e-perf-boost .EventCardWrapper_ehko6um,
+body.md3e-glass-theme.md3e-perf-boost .SongCardContainer_sjzhikc,
+body.md3e-glass-theme.md3e-perf-boost .IncludeSongCardContainer_i1ky83x,
+body.md3e-glass-theme.md3e-perf-boost .RecentListenContainer_r1w1uh6y,
+body.md3e-glass-theme.md3e-perf-boost .md3e-demo-card {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.38)) !important;
+  border: 1px solid rgba(var(--md3e-specular-rgb), 0.06) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .StyledRankCard_sb4p4u0,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .StyledRankCard_s1spz76m,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .containerCls_c1t4iqps,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c1b16vo,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_cd5xsai,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard),
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c106x6oq,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .EventCardWrapper_e11gtqbl:not([style*="--e11gtqbl-2: none"]):not([style*="--e11gtqbl-2:none"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .EventCardWrapper_ehko6um,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .SongCardContainer_sjzhikc,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .IncludeSongCardContainer_i1ky83x,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .RecentListenContainer_r1w1uh6y,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .md3e-demo-card {
+  background: rgba(255, 255, 255, 0.56) !important;
+  border: 1px solid rgba(18, 22, 36, 0.07) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .StyledRankCard_sb4p4u0:hover,
+body.md3e-glass-theme.md3e-perf-boost .StyledRankCard_s1spz76m:hover,
+body.md3e-glass-theme.md3e-perf-boost .containerCls_c1t4iqps:hover,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c1b16vo:hover,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_cd5xsai:hover,
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard):hover,
+body.md3e-glass-theme.md3e-perf-boost .md3e-demo-card:hover {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.56)) !important;
+  box-shadow:
+    0 10px 22px -6px rgba(0, 0, 0, 0.36),
+    0 0 16px -4px rgba(var(--md3e-primary-rgb), 0.26),
+    inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.08) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .CardWrapper_c106x6oq:hover {
+  background: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) * 0.54)) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .StyledRankCard_sb4p4u0:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .StyledRankCard_s1spz76m:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .containerCls_c1t4iqps:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c1b16vo:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_cd5xsai:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard):hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .CardWrapper_c106x6oq:hover,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .md3e-demo-card:hover {
+  background: rgba(255, 255, 255, 0.74) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-ultra-fast) div[class*="SortHeader_"],
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-ultra-fast) div[class*="CommentTextAreaWrapper_"],
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-ultra-fast) [class*="TextAreaWrapper_"].cmd-input-textarea-wrapper {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) div[class*="StyledStickyOper_"] {
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .tbody .tr,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .StyledRankCard_sb4p4u0,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .StyledRankCard_s1spz76m,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .containerCls_c1t4iqps,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .CardWrapper_c1b16vo,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .CardWrapper_cd5xsai,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .CardWrapper_c1uukv92.cmd-card:not(.playlist-card):not(.frcard):not(.simplecard),
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .CardWrapper_c9y033y,
+body.md3e-glass-theme.md3e-perf-boost.md3e-scrolling .CardWrapper_c1joonit {
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-light) div[class*="CommentTextAreaWrapper_"],
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-light) div[class*="SortHeader_"] {
+  background: linear-gradient(
+    155deg,
+    rgba(var(--md3e-surface-high-rgb), 0.86) 0%,
+    rgba(var(--md3e-surface-rgb), 0.80) 100%
+  ) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-light div[class*="CommentTextAreaWrapper_"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-light div[class*="SortHeader_"] {
+  background: rgba(250, 252, 255, 0.88) !important;
+}
+
+body.md3e-glass-theme .cmd-sidesheet.cmd-sidesheet-hidden .cmd-sidesheet-inner,
+body.md3e-glass-theme .cmd-popover-wrapper:not(.cmd-popover-wrapper-show) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .tbody .tr {
+  transition: background-color 120ms ease !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .cmd-button:not(.ButtonWrapper_b9k7ons) {
+  transition: transform 180ms ease, background-color 160ms ease !important;
+}
+
+/* Strip card/slab styling from SortHeader_ inside modals (e.g. 收藏到歌单 默认排序 | 常用优先 bar) */
+body.md3e-glass-theme .cmd-modal [class*="SortHeader_"],
+body.md3e-glass-theme .cmd-modal-content [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-light .cmd-modal [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-light .cmd-modal-content [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-perf-boost .cmd-modal [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-perf-boost .cmd-modal-content [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .cmd-modal [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-light .cmd-modal-content [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-modal [class*="SortHeader_"],
+body.md3e-glass-theme.md3e-glass-ultra-fast .cmd-modal-content [class*="SortHeader_"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}

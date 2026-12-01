@@ -1,0 +1,3211 @@
+/* ==========================================================================
+   Lyric Engine — Apple Music YRC Word-by-Word Glow, Float & Quartic Scroll
+   ========================================================================== */
+
+MD3E.LyricEngine = (function () {
+  var ACTIVE_LINE_ANCHOR_RATIO = 0.36;
+  var started = false;
+  var startedAtPerf = 0;
+  var clockBaseMs = 0;
+  var clockBasePerf = 0;
+  var lastNativeProgressPerf = 0;
+  var lastNativeStatePerf = 0;
+  var lastReduxStatePerf = 0;
+  var lastRawProgressMs = -1;
+  var hasNativeProgress = false;
+  var nativePlaying = null;
+  var reduxPlaying = null;
+  var activePlayId = '';
+  var lastPlayIdChangePerf = 0;
+  var trackSwitchPending = false;
+  var lastTrackId = '';
+  var lastTrackChangePerf = 0;
+  var stalePlayId = '';
+  var lastSelfHealPerf = 0;
+  var operatorRecenterTimers = [];
+  var nativeListenersBound = false;
+  var nativeBridgeMode = '';
+  var wpRequireCache = null;
+  var wpProbeInstalled = false;
+  var bridgeRetryTimer = null;
+  var seekListenerBound = false;
+  var progressGetter = null;
+  var progressObsSub = null;
+  var activeLineActivatedPerf = 0;
+
+  var observedLyricUl = null;
+  var lyricObserver = null;
+  var ulStyleObserver = null;
+  var ulResizeObserver = null;
+  var isApplyingClockClass = false;
+  var observedTrackArea = null;
+  var trackAreaObserver = null;
+  var tabDelegationBound = false;
+  var activeLineEl = null;
+  var activeWords = null;
+  var activeLineAllSung = false;
+  var activeFirstUnsungIdx = 0;
+  var lastWordUpdateTimeMs = -Infinity;
+  var lastWordTickResult = null;
+  var lastWordTickPerf = 0;
+  var forceWordTick = true;
+  var lastScrollBtnCheckPerf = 0;
+  var wordRafId = null;
+  var wordTimerId = null;
+  var scanTimer = null;
+  var vinylOpenedAt = 0;
+  var openingSnapRaf = null;
+  var openingSnapRaf2 = null;
+  var vinylMountWatchRaf = null;
+  var vinylMountWatchStart = 0;
+  var onLyricDataRafId = null;
+  var onLyricDataSettleTimer = null;
+  var settleTimer1 = null;
+  var positionSafetyTimer = null;
+  var noTransitionTimer = null;
+  var rootLyricMountObserver = null;
+  var rootLyricMountTarget = null;
+  var nativeScrollTopDesc = (typeof Element !== 'undefined' && Element.prototype && typeof Object.getOwnPropertyDescriptor === 'function')
+    ? Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
+    : null;
+  var hydrateBatchTimer = null;
+  var activeYrcSig = '';
+  var activeYrcOffsetMs = 0;
+  var activeYrcLrcOffsetMs = 0;
+  var baseLyricKey = '';
+  var baseLyricOffsetMs = 0;
+  var baseFirstDataTimeMs = NaN;
+  var activeUserOffsetMs = 0;
+  var lastAppliedRawOffsetMs = 0;
+  var freeStartTimeMs = 0;
+  var userScrollActive = false;
+  var userScrollStartedAt = 0;
+  var backBtnEl = null;
+  var lastYrcSignature = '';
+  var parsedYrcCache = [];
+  var LINE_LEAD_MS = 180;
+  var WORD_LEAD_MS = 110;
+
+  function nowMs() {
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+      return performance.now();
+    }
+    return Date.now();
+  }
+
+  function peekConfig() {
+    if (!MD3E.Config) return null;
+    return MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
+  }
+
+  function setUlScrollTop(ul, value) {
+    if (!ul) return;
+    if (ul.__md3eNativeScrollTopSet) {
+      ul.__md3eNativeScrollTopSet.call(ul, value);
+    } else {
+      ul.scrollTop = value;
+    }
+  }
+
+  function markUlPositioned(ul) {
+    if (positionSafetyTimer !== null) {
+      clearTimeout(positionSafetyTimer);
+      positionSafetyTimer = null;
+    }
+    if (ul && ul.classList && !ul.classList.contains('md3e-lyric-positioned')) {
+      ul.classList.add('md3e-lyric-positioned');
+    }
+    if (ul && typeof ul.setAttribute === 'function' &&
+        (typeof ul.getAttribute !== 'function' || ul.getAttribute('data-md3e-positioned') !== '1')) {
+      ul.setAttribute('data-md3e-positioned', '1');
+    }
+  }
+
+  /**
+   * Parse NetEase YRC verbatim lyric format:
+   *   [lineStartMs,lineDurMs](wordStartMs,wordDurMs,0)text...
+   * Preserves literal parentheses inside lyric text and skips JSON metadata lines.
+   */
+  function parseYrc(rawYrc) {
+    if (!rawYrc || typeof rawYrc !== 'string') return [];
+    var rawLines = rawYrc.split(/\r\n|\r|\n/);
+    var result = [];
+    var headerRe = /^\s*\[(\d+),(\d+)\]\s*/;
+    var tokenRe = /\((\d+),(\d+),\d+\)((?:(?!\(\d+,\d+,\d+\)).)*)/g;
+
+    for (var i = 0; i < rawLines.length; i++) {
+      var line = rawLines[i].trim();
+      if (!line || line.charAt(0) === '{') continue;
+      var headerMatch = headerRe.exec(line);
+      if (!headerMatch) continue;
+
+      var lineStart = parseInt(headerMatch[1], 10);
+      var lineDur = parseInt(headerMatch[2], 10);
+      if (!Number.isFinite(lineStart) || !Number.isFinite(lineDur)) continue;
+
+      var body = line.slice(headerMatch[0].length);
+      var words = [];
+      var textParts = [];
+      tokenRe.lastIndex = 0;
+      var m;
+      while ((m = tokenRe.exec(body)) !== null) {
+        var wStart = parseInt(m[1], 10);
+        var wDur = parseInt(m[2], 10);
+        var wText = m[3] || '';
+        if (!Number.isFinite(wStart) || !Number.isFinite(wDur) || !wText) continue;
+        var safeDur = Math.max(1, wDur);
+        words.push({
+          startMs: wStart,
+          durMs: safeDur,
+          endMs: wStart + safeDur,
+          text: wText
+        });
+        textParts.push(wText);
+      }
+
+      if (words.length > 0) {
+        result.push({
+          startMs: lineStart,
+          durMs: Math.max(1, lineDur),
+          endMs: lineStart + Math.max(1, lineDur),
+          text: textParts.join(''),
+          words: words
+        });
+      }
+    }
+
+    result.sort(function (a, b) {
+      return a.startMs - b.startMs;
+    });
+    return result;
+  }
+
+  function isVinylPlayerOpen() {
+    if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing')) {
+      return false;
+    }
+    return document.body.classList.contains('vinyl-mode') || document.body.classList.contains('md3e-vinyl-open');
+  }
+
+  function isLiveClockActive() {
+    return Boolean(hasNativeProgress && (nowMs() - lastNativeProgressPerf) < 1800);
+  }
+
+  function isReduxPlayingCode(code) {
+    return Number(code) === 2;
+  }
+
+  function isPlaybackRunning() {
+    if (reduxPlaying === false && (nowMs() - lastReduxStatePerf) < 1200) {
+      return false;
+    }
+    if (nativePlaying !== null) {
+      if (nativePlaying === false && reduxPlaying === true && (nowMs() - lastNativeStatePerf) > 1500) {
+        return true;
+      }
+      return nativePlaying;
+    }
+    if (reduxPlaying !== null) return reduxPlaying;
+    return document.body.classList.contains('md3e-is-playing') || document.body.classList.contains('md3e-demo-playing');
+  }
+
+  function getCurrentTimeMs() {
+    if (!isPlaybackRunning()) return clockBaseMs;
+    var elapsed = Math.max(0, nowMs() - clockBasePerf);
+    if (hasNativeProgress) {
+      elapsed = Math.min(1100, elapsed);
+    }
+    return clockBaseMs + elapsed;
+  }
+
+  function syncFreeStartTime() {
+    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.getReduxStore === 'function') {
+      try {
+        var store = MD3E.MotionEngine.getReduxStore(document.body);
+        var playing = store && typeof store.getState === 'function' ? store.getState().playing : null;
+        var st = playing && playing.freeTrialInfo ? Number(playing.freeTrialInfo.start) : 0;
+        freeStartTimeMs = Number.isFinite(st) && st > 0 ? st * 1000 : 0;
+        if (playing && typeof playing.playingState === 'number') {
+          reduxPlaying = isReduxPlayingCode(playing.playingState);
+        }
+      } catch (e) {}
+    }
+  }
+
+  function getLineTimeMs() {
+    return getCurrentTimeMs() + freeStartTimeMs + activeUserOffsetMs + LINE_LEAD_MS;
+  }
+
+  function getWordTimeMs() {
+    return getCurrentTimeMs() + freeStartTimeMs + activeUserOffsetMs + WORD_LEAD_MS;
+  }
+
+  function getEffectiveTimeMs() {
+    return getWordTimeMs();
+  }
+
+  function clearAllWordStates(ul) {
+    activeFirstUnsungIdx = 0;
+    lastWordUpdateTimeMs = -Infinity;
+    if (!ul || !ul.querySelectorAll) return;
+    ul.__md3eLastScrolledLineEl = null;
+    var items = ul.querySelectorAll('li.line');
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].classList) items[i].classList.remove('md3e-active');
+      if (items[i].__md3eYrcWords) {
+        resetWordStates(items[i].__md3eYrcWords);
+      }
+    }
+  }
+
+  function getWebpackRequire() {
+    if (wpRequireCache) return wpRequireCache;
+    if (typeof window === 'undefined' || !window.webpackJsonp || typeof window.webpackJsonp.push !== 'function') {
+      return null;
+    }
+    if (!wpProbeInstalled) {
+      wpProbeInstalled = true;
+      try {
+        var probeId = '__md3e_wp_probe_' + Date.now();
+        var mods = {};
+        mods[probeId] = function (m, e, req) {
+          wpRequireCache = req;
+          if (!nativeListenersBound || nativeBridgeMode === 'legacy-cmder') {
+            setTimeout(initNativeClock, 0);
+          }
+        };
+        window.webpackJsonp.push([[probeId], mods, [[probeId]]]);
+      } catch (e) {}
+    }
+    return wpRequireCache;
+  }
+
+  function findInternalAudioHooks() {
+    var req = getWebpackRequire();
+    var foundBridge = null;
+    var foundAudioPlayer = null;
+    var foundProgressGetter = null;
+    var foundProgressObs = null;
+    var cmder = typeof window !== 'undefined' ? window.legacyNativeCmder : null;
+    if (!req || !req.c) {
+      return {
+        bridge: null,
+        audioPlayer: null,
+        progressGetter: null,
+        progressObs: null
+      };
+    }
+
+    try {
+      var keys = Object.keys(req.c);
+      for (var i = 0; i < keys.length; i++) {
+        var mod = req.c[keys[i]];
+        var exp = mod && mod.exports;
+        if (!exp || typeof exp !== 'object') continue;
+        var candidates = exp.default && typeof exp.default === 'object' ? [exp, exp.default] : [exp];
+        for (var c = 0; c < candidates.length; c++) {
+          var cand = candidates[c];
+          if (!foundBridge && cand.Bridge && typeof cand.Bridge === 'object' &&
+              typeof cand.Bridge.appendRegisterCall === 'function' && cand.Bridge !== cmder) {
+            foundBridge = cand.Bridge;
+          }
+          if (!foundAudioPlayer && cand.AudioPlayer && typeof cand.AudioPlayer === 'object' &&
+              typeof cand.AudioPlayer.subscribePlayStatus === 'function') {
+            foundAudioPlayer = cand.AudioPlayer;
+          }
+          if (!foundProgressGetter) {
+            try {
+              var propKeys = Object.keys(cand);
+              var obsCount = 0;
+              var zeroArgFns = [];
+              for (var pk = 0; pk < propKeys.length; pk++) {
+                var pv;
+                try { pv = cand[propKeys[pk]]; } catch (ep) { continue; }
+                if (pv && typeof pv === 'object' && typeof pv.subscribe === 'function' && typeof pv.pipe === 'function') {
+                  obsCount++;
+                } else if (typeof pv === 'function' && pv.length === 0) {
+                  var fnStr = '';
+                  try { fnStr = Function.prototype.toString.call(pv); } catch (e0) {}
+                  if (fnStr && fnStr.length < 72) zeroArgFns.push(pv);
+                }
+              }
+              if (obsCount >= 2 && zeroArgFns.length > 0) {
+                for (var fi = 0; fi < zeroArgFns.length; fi++) {
+                  try {
+                    var snap = zeroArgFns[fi]();
+                    if (snap && typeof snap === 'object' && typeof snap.current === 'number' &&
+                        'cacheProgress' in snap && 'playId' in snap) {
+                      foundProgressGetter = zeroArgFns[fi];
+                      if (cand.e && typeof cand.e === 'object' && typeof cand.e.subscribe === 'function' && typeof cand.e.pipe === 'function') {
+                        foundProgressObs = cand.e;
+                      }
+                      break;
+                    }
+                  } catch (e1) {}
+                }
+              }
+            } catch (e2) {}
+          }
+        }
+        if (foundBridge && foundAudioPlayer && foundProgressGetter) break;
+      }
+    } catch (e) {}
+    return {
+      bridge: foundBridge,
+      audioPlayer: foundAudioPlayer,
+      progressGetter: foundProgressGetter,
+      progressObs: foundProgressObs
+    };
+  }
+
+  function pollLiveProgressGetter(tNow) {
+    if (!progressGetter) return;
+    var nowT = typeof tNow === 'number' ? tNow : nowMs();
+    if (hasNativeProgress && !trackSwitchPending && (nowT - lastNativeProgressPerf) <= 250) return;
+    try {
+      var snap = progressGetter();
+      if (!snap || typeof snap !== 'object') return;
+      var cur = Number(snap.current);
+      if (!Number.isFinite(cur) || cur < 0) return;
+      var curMs = cur * 1000;
+      var pid = snap.playId ? String(snap.playId) : '';
+      if (!hasNativeProgress || trackSwitchPending || Math.abs(curMs - lastRawProgressMs) > 2 || (pid && pid !== activePlayId)) {
+        handleProgressEvent(pid, cur, { fromPoll: true });
+      }
+    } catch (e) {}
+  }
+
+  function handleProgressEvent(playId, progressSec, opts) {
+    var sec = Number(progressSec);
+    if (!Number.isFinite(sec) || sec < 0) return;
+    var pid = playId ? String(playId) : '';
+    var prevPid = activePlayId;
+    var targetMs = sec * 1000;
+    var tNow = nowMs();
+
+    var isColdInit = Boolean(!hasNativeProgress && !trackSwitchPending && !prevPid);
+    var inStaleWindow = Boolean(lastTrackChangePerf > 0 && (tNow - lastTrackChangePerf) < 1800);
+    if (trackSwitchPending && !inStaleWindow) {
+      trackSwitchPending = false;
+      stalePlayId = '';
+    }
+    var pidJump = Boolean(pid && prevPid && pid !== prevPid && (trackSwitchPending || lastRawProgressMs < 0 || Math.abs(targetMs - lastRawProgressMs) > 2500 || (lastRawProgressMs > 3000 && targetMs < 2500)));
+    var isRealTrackSwitch = Boolean(trackSwitchPending || pidJump);
+    var isNewTrack = Boolean(isColdInit || isRealTrackSwitch);
+    if (trackSwitchPending && inStaleWindow && stalePlayId && pid === stalePlayId && targetMs > 2500) {
+      return;
+    }
+    if (!isNewTrack && hasNativeProgress && pid === prevPid && Math.abs(targetMs - lastRawProgressMs) < 0.5 && (tNow - lastNativeProgressPerf) < 25) {
+      return;
+    }
+
+    if (isColdInit) {
+      if (reduxPlaying === null) {
+        syncFreeStartTime();
+      }
+      var coldPaused = Boolean(
+        reduxPlaying === false ||
+        nativePlaying === false ||
+        (opts && opts.fromPoll && !isPlaybackRunning())
+      );
+      if (coldPaused) {
+        activePlayId = pid;
+        lastPlayIdChangePerf = tNow;
+        clockBaseMs = targetMs;
+        clockBasePerf = tNow;
+        lastRawProgressMs = targetMs;
+        lastNativeProgressPerf = tNow;
+        hasNativeProgress = true;
+        if (isVinylPlayerOpen()) {
+          var pausedUl = getLiveLyricUl();
+          if (pausedUl) {
+            syncActiveLineFromClock(pausedUl, { timeMs: getLineTimeMs(), checkStray: true });
+            if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig &&
+                activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
+                (!activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig)) {
+              hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(pausedUl, activeYrcSig), 0, activeYrcLrcOffsetMs);
+            }
+            if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+              activeWords = activeLineEl.__md3eYrcWords;
+              prepareLineWaapiSpans(activeWords);
+            }
+            if (activeWords && activeWords.length > 0) {
+              lastWordTickPerf = tNow;
+              forceWordTick = false;
+              updateWordsForCurrentLine(getWordTimeMs());
+            }
+          }
+        }
+        stopWordLoop();
+        return;
+      }
+    }
+
+    if (!isNewTrack && reduxPlaying === false && (!pid || pid === prevPid) && (tNow - lastReduxStatePerf) < 600) {
+      clockBaseMs = targetMs;
+      clockBasePerf = tNow;
+      lastRawProgressMs = targetMs;
+      lastNativeProgressPerf = tNow;
+      hasNativeProgress = true;
+      return;
+    }
+
+    var isRestart = Boolean(!isNewTrack && hasNativeProgress && lastRawProgressMs > 3000 && targetMs < 1500);
+
+    if (isNewTrack) {
+      if ((pid && pid !== stalePlayId) || targetMs <= 2500 || !stalePlayId || !inStaleWindow) {
+        trackSwitchPending = false;
+        stalePlayId = '';
+      }
+      activePlayId = pid || prevPid;
+      lastPlayIdChangePerf = tNow;
+      clockBaseMs = targetMs;
+      clockBasePerf = tNow;
+      lastRawProgressMs = targetMs;
+      lastNativeProgressPerf = tNow;
+      hasNativeProgress = true;
+      nativePlaying = true;
+      lastNativeStatePerf = tNow;
+      if (reduxPlaying === false) reduxPlaying = true;
+    } else {
+      if (pid) activePlayId = pid;
+      if (reduxPlaying === false && (tNow - lastReduxStatePerf) >= 600 &&
+          lastRawProgressMs >= 0 && targetMs > lastRawProgressMs + 30) {
+        reduxPlaying = true;
+        nativePlaying = true;
+        lastNativeStatePerf = tNow;
+      } else if (reduxPlaying !== false && (targetMs > lastRawProgressMs + 2 || isRestart)) {
+        nativePlaying = true;
+        lastNativeStatePerf = tNow;
+      }
+      var estMs = getCurrentTimeMs();
+      var drift = targetMs - estMs;
+      lastRawProgressMs = targetMs;
+      lastNativeProgressPerf = tNow;
+      hasNativeProgress = true;
+      if (isRestart || drift > 0 || Math.abs(drift) > 35) {
+        clockBaseMs = targetMs;
+      } else {
+        clockBaseMs = estMs + drift * 0.72;
+      }
+      clockBasePerf = tNow;
+    }
+
+    if (isVinylPlayerOpen()) {
+      var liveUl = getLiveLyricUl();
+      if (isNewTrack || isRestart) {
+        if (liveUl) {
+          liveUl.__md3eClockIdx = -1;
+          liveUl.__md3eCheckStrayCurrent = true;
+          clearAllWordStates(liveUl);
+        } else {
+          activeLineAllSung = false;
+        }
+        activeLineActivatedPerf = tNow;
+      }
+
+      if (!isNewTrack && !isRestart && (wordRafId !== null || wordTimerId !== null) && (tNow - lastWordTickPerf) < 60) {
+        forceWordTick = true;
+      } else if (liveUl) {
+        syncActiveLineFromClock(liveUl, { timeMs: getLineTimeMs(), checkStray: true });
+        if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig &&
+            activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
+            (!activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig)) {
+          hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(liveUl, activeYrcSig), 0, activeYrcLrcOffsetMs);
+        }
+        if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+          activeWords = activeLineEl.__md3eYrcWords;
+        }
+        if (activeWords && activeWords.length > 0) {
+          lastWordTickPerf = tNow;
+          forceWordTick = false;
+          updateWordsForCurrentLine(getWordTimeMs());
+        }
+      }
+    }
+    ensureWordLoop();
+  }
+
+  function handleSeekEvent(playId, posSec) {
+    var sec = Number(posSec);
+    if (!Number.isFinite(sec) || sec < 0) return;
+    if (playId) activePlayId = String(playId);
+    clockBaseMs = sec * 1000;
+    lastRawProgressMs = clockBaseMs;
+    clockBasePerf = nowMs();
+    lastNativeProgressPerf = clockBasePerf;
+    hasNativeProgress = true;
+    var ul = getLiveLyricUl();
+    clearAllWordStates(ul);
+    if (ul) syncActiveLineFromClock(ul, { timeMs: getLineTimeMs(), isSeek: true });
+    if (activeWords && activeWords.length > 0) {
+      forceWordTick = false;
+      lastWordTickPerf = clockBasePerf;
+      updateWordsForCurrentLine(getWordTimeMs());
+    }
+    ensureWordLoop();
+  }
+
+  function handlePlayStateEvent(playId, stateCode) {
+    var code = Number(stateCode);
+    var pid = playId ? String(playId) : '';
+    var wasRunning = isPlaybackRunning();
+    var tNow = nowMs();
+    lastNativeStatePerf = tNow;
+    if (code === 1) {
+      if (pid) activePlayId = pid;
+      if (!wasRunning) {
+        clockBasePerf = tNow;
+        if (hasNativeProgress) lastNativeProgressPerf = tNow;
+        syncFreeStartTime();
+      }
+      nativePlaying = true;
+    } else if (!activePlayId || !pid || pid === activePlayId) {
+      if (wasRunning) {
+        clockBaseMs = getCurrentTimeMs();
+        clockBasePerf = tNow;
+      }
+      nativePlaying = false;
+    }
+    ensureWordLoop();
+  }
+
+  function initNativeClock() {
+    if (!startedAtPerf) startedAtPerf = nowMs();
+    var cmder = (typeof window !== 'undefined' && window.legacyNativeCmder) ||
+      (typeof legacyNativeCmder !== 'undefined' ? legacyNativeCmder : null);
+
+    var hooks = null;
+    if (!nativeListenersBound || !progressGetter || (nativeBridgeMode === 'legacy-cmder' && !hasNativeProgress)) {
+      hooks = findInternalAudioHooks();
+      if (hooks.progressGetter && !progressGetter) {
+        progressGetter = hooks.progressGetter;
+      }
+      if (hooks.progressObs && !progressObsSub) {
+        try {
+          progressObsSub = hooks.progressObs.subscribe(function (ev) {
+            if (ev && typeof ev.current === 'number') {
+              handleProgressEvent(ev.playId, ev.current);
+            }
+          });
+        } catch (e) {}
+      }
+    }
+
+    if (!nativeListenersBound || (nativeBridgeMode === 'legacy-cmder' && !hasNativeProgress)) {
+      if (!hooks) hooks = findInternalAudioHooks();
+      if (hooks.bridge) {
+        nativeListenersBound = true;
+        nativeBridgeMode = 'internal-bridge';
+        if (bridgeRetryTimer !== null) {
+          clearTimeout(bridgeRetryTimer);
+          bridgeRetryTimer = null;
+        }
+        try {
+          hooks.bridge.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
+            handleProgressEvent(playId, progressSec);
+          });
+          hooks.bridge.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+            handleSeekEvent(playId, posSec);
+          });
+          hooks.bridge.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
+            handlePlayStateEvent(playId, stateCode);
+          });
+        } catch (e) {}
+      } else if (hooks.audioPlayer) {
+        nativeListenersBound = true;
+        nativeBridgeMode = 'audio-player';
+        if (bridgeRetryTimer !== null) {
+          clearTimeout(bridgeRetryTimer);
+          bridgeRetryTimer = null;
+        }
+        try {
+          hooks.audioPlayer.subscribePlayStatus({
+            type: 'playprogress',
+            callback: function (ev) {
+              if (ev) handleProgressEvent(ev.playId, ev.current);
+            }
+          });
+          hooks.audioPlayer.subscribePlayStatus({
+            type: 'seek',
+            callback: function (ev) {
+              if (ev) handleSeekEvent(ev.playId, ev.position);
+            }
+          });
+          hooks.audioPlayer.subscribePlayStatus({
+            type: 'playstate',
+            callback: function (ev) {
+              if (ev) handlePlayStateEvent(ev.playId, ev.state);
+            }
+          });
+        } catch (e) {}
+      } else if (hooks.progressGetter || hooks.progressObs) {
+        nativeListenersBound = true;
+        nativeBridgeMode = 'progress-stream';
+        if (bridgeRetryTimer !== null) {
+          clearTimeout(bridgeRetryTimer);
+          bridgeRetryTimer = null;
+        }
+      } else if (typeof window !== 'undefined' && window.webpackJsonp && (nowMs() - startedAtPerf) < 12000) {
+        if (bridgeRetryTimer === null) {
+          bridgeRetryTimer = setTimeout(function () {
+            bridgeRetryTimer = null;
+            initNativeClock();
+          }, 400);
+          if (bridgeRetryTimer && typeof bridgeRetryTimer.unref === 'function') bridgeRetryTimer.unref();
+        }
+      } else if (!nativeListenersBound && cmder && typeof cmder.appendRegisterCall === 'function') {
+        nativeListenersBound = true;
+        nativeBridgeMode = 'legacy-cmder';
+        try {
+          cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
+            handleProgressEvent(playId, progressSec);
+          });
+          cmder.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+            handleSeekEvent(playId, posSec);
+          });
+          cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
+            handlePlayStateEvent(playId, stateCode);
+          });
+        } catch (e) {}
+      }
+    }
+
+    if (!seekListenerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      seekListenerBound = true;
+      window.addEventListener('md3e:lyric-seek', function (ev) {
+        if (!ev || !ev.detail) return;
+        var sec = Number(ev.detail.time);
+        if (!Number.isFinite(sec) || sec < 0) return;
+        clockBaseMs = sec * 1000;
+        lastRawProgressMs = clockBaseMs;
+        clockBasePerf = nowMs();
+        lastNativeProgressPerf = clockBasePerf;
+        hasNativeProgress = true;
+        userScrollActive = false;
+        setBackBtnVisible(false);
+        var ul = getLiveLyricUl();
+        clearAllWordStates(ul);
+        if (ul) syncActiveLineFromClock(ul, { timeMs: getLineTimeMs() });
+        if (activeWords && activeWords.length > 0) {
+          forceWordTick = false;
+          lastWordTickPerf = clockBasePerf;
+          updateWordsForCurrentLine(getWordTimeMs());
+        }
+        ensureWordLoop();
+      });
+    }
+  }
+
+  function normalizeText(str) {
+    return String(str || '')
+      .replace(/[\s\u200b\u3000.,!?;:'"()\[\]{}\-—–~·•，。！？；：「」『』（）【】《》、…]+/g, '')
+      .toLowerCase();
+  }
+
+  var baseAnchorIdx = -1;
+
+  function normalizeOffsetToMs(raw) {
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw === 0) return 0;
+    return Math.abs(raw) <= 20 ? Math.round(raw * 1000) : Math.round(raw);
+  }
+
+  function readAnchorLineMs(ul, anchorIdx) {
+    if (!ul || typeof ul.querySelectorAll !== 'function') return { idx: -1, ms: NaN };
+    var items = ul.querySelectorAll('li.line[data-time]');
+    if (!items || !items.length) return { idx: -1, ms: NaN };
+    if (anchorIdx >= 0 && anchorIdx < items.length) {
+      var s0 = parseFloat(items[anchorIdx].getAttribute('data-time'));
+      return { idx: anchorIdx, ms: Number.isFinite(s0) ? (s0 * 1000) : NaN };
+    }
+    var limit = Math.min(items.length, 6);
+    for (var i = 0; i < limit; i++) {
+      var s = parseFloat(items[i].getAttribute('data-time'));
+      if (Number.isFinite(s) && s >= 2.0) {
+        return { idx: i, ms: s * 1000 };
+      }
+    }
+    var fallback = parseFloat(items[0].getAttribute('data-time'));
+    return { idx: 0, ms: Number.isFinite(fallback) ? (fallback * 1000) : NaN };
+  }
+
+  function getLyricSourceData(ul) {
+    var rawYrc = '';
+    var offsetMs = 0;
+    var lrcOffsetMs = 0;
+    var userDeltaMs = 0;
+
+    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.getReduxStore === 'function') {
+      try {
+        var store = MD3E.MotionEngine.getReduxStore(ul || document.body);
+        var state = store && typeof store.getState === 'function' ? store.getState() : null;
+        var asyncLyric = state && state['async:lyric'];
+        if (asyncLyric) {
+          if (asyncLyric.yrcInfo && typeof asyncLyric.yrcInfo.yrc === 'string') {
+            rawYrc = asyncLyric.yrcInfo.yrc;
+          }
+          var curUsed = asyncLyric.currentUsedLyric || '';
+          var rawOff = normalizeOffsetToMs(asyncLyric.offset);
+          var lyricIdentity = (lastTrackId || '') + '|' + rawYrc.length + ':' + rawYrc.slice(0, 32) + '|' + curUsed;
+          if (lyricIdentity !== baseLyricKey) {
+            baseLyricKey = lyricIdentity;
+            baseLyricOffsetMs = (curUsed === 'lrc') ? rawOff : 0;
+            baseFirstDataTimeMs = NaN;
+            baseAnchorIdx = -1;
+          }
+          var anchor = readAnchorLineMs(ul, baseAnchorIdx);
+          if (!Number.isFinite(baseFirstDataTimeMs) && Number.isFinite(anchor.ms)) {
+            baseAnchorIdx = anchor.idx;
+            baseFirstDataTimeMs = anchor.ms;
+          }
+          userDeltaMs = (curUsed === 'lrc') ? (rawOff - baseLyricOffsetMs) : rawOff;
+          var domDeltaMs = (Number.isFinite(anchor.ms) && Number.isFinite(baseFirstDataTimeMs))
+            ? (anchor.ms - baseFirstDataTimeMs)
+            : NaN;
+
+          if (userDeltaMs !== 0 && Number.isFinite(domDeltaMs) && Math.abs(domDeltaMs + userDeltaMs) < 180) {
+            activeUserOffsetMs = 0;
+            offsetMs = userDeltaMs;
+            lrcOffsetMs = rawOff;
+          } else if (userDeltaMs !== 0 && Number.isFinite(domDeltaMs) && Math.abs(domDeltaMs - userDeltaMs) < 180) {
+            activeUserOffsetMs = 0;
+            offsetMs = -userDeltaMs;
+            lrcOffsetMs = baseLyricOffsetMs - userDeltaMs;
+          } else if (curUsed === 'yrc') {
+            activeUserOffsetMs = 0;
+            offsetMs = rawOff;
+            lrcOffsetMs = 0;
+          } else {
+            activeUserOffsetMs = userDeltaMs;
+            offsetMs = 0;
+            lrcOffsetMs = baseLyricOffsetMs;
+          }
+          lastAppliedRawOffsetMs = rawOff;
+        }
+      } catch (e) {}
+    }
+
+    if (!rawYrc && typeof window !== 'undefined' && typeof window.__MD3E_DEMO_YRC__ === 'string') {
+      rawYrc = window.__MD3E_DEMO_YRC__;
+    }
+
+    return { rawYrc: rawYrc, offsetMs: offsetMs, lrcOffsetMs: lrcOffsetMs, userDeltaMs: userDeltaMs };
+  }
+
+  function isMd3eOwnedNode(node) {
+    return Boolean(
+      node && node.classList && (
+        node.classList.contains('md3e-yrc-line') ||
+        node.classList.contains('md3e-yrc-word') ||
+        node.classList.contains('md3e-yrc-clip') ||
+        node.classList.contains('md3e-yrc-fill') ||
+        node.classList.contains('md3e-lyric-back-btn')
+      )
+    );
+  }
+
+  function hasNonMd3eNode(list) {
+    if (!list || !list.length) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (!isMd3eOwnedNode(list[i])) return true;
+    }
+    return false;
+  }
+
+  function setLineHasYrcMark(li, on) {
+    if (!li) return;
+    var flag = Boolean(on);
+    if (li.classList) {
+      if (li.classList.contains('md3e-has-yrc') !== flag) {
+        li.classList.toggle('md3e-has-yrc', flag);
+      }
+    }
+    if (flag) {
+      if (typeof li.setAttribute === 'function' && (typeof li.getAttribute !== 'function' || li.getAttribute('data-md3e-has-yrc') !== '1')) {
+        li.setAttribute('data-md3e-has-yrc', '1');
+      }
+    } else if (typeof li.removeAttribute === 'function' && (typeof li.getAttribute !== 'function' || li.getAttribute('data-md3e-has-yrc') !== null)) {
+      li.removeAttribute('data-md3e-has-yrc');
+    }
+  }
+
+  function stripYrcFromUl(ul) {
+    if (!ul) return;
+    if (hydrateBatchTimer !== null) {
+      clearTimeout(hydrateBatchTimer);
+      hydrateBatchTimer = null;
+    }
+    var items = ul.querySelectorAll('li.line.md3e-has-yrc, li.line[data-md3e-has-yrc="1"]');
+    for (var i = 0; i < items.length; i++) {
+      var li = items[i];
+      if (li.__md3eYrcWords) {
+        resetWordStates(li.__md3eYrcWords);
+      }
+      setLineHasYrcMark(li, false);
+      li.__md3eYrcWords = null;
+      li.__md3eYrcStartMs = undefined;
+      li.__md3eYrcIdx = undefined;
+      li.__md3eYrcSig = '';
+      li.__md3eYrcLineKey = '';
+      li.__md3eYrcBlockedSig = '';
+      var host = li.querySelector('.md3e-yrc-line');
+      if (host && host.parentNode === li) {
+        li.removeChild(host);
+      }
+    }
+    ul.__md3eLineEntriesSig = '';
+    ul.__md3eEntriesDirty = true;
+    ul.__md3eYrcUsedMap = null;
+    ul.__md3eHydratedSig = '';
+    ul.__md3eHydratedCount = 0;
+  }
+
+  function computeTextSimilarity(a, b) {
+    if (!a || !b) return 1;
+    if (a === b) return 1;
+    if (a.indexOf(b) !== -1 || b.indexOf(a) !== -1) return 0.9;
+    var minLen = Math.min(a.length, b.length);
+    if (minLen <= 0) return 0;
+    var freq = Object.create(null);
+    for (var i = 0; i < a.length; i++) {
+      var ch = a.charAt(i);
+      freq[ch] = (freq[ch] || 0) + 1;
+    }
+    var common = 0;
+    for (var j = 0; j < b.length; j++) {
+      var ch2 = b.charAt(j);
+      if (freq[ch2] > 0) {
+        freq[ch2]--;
+        common++;
+      }
+    }
+    return common / minLen;
+  }
+
+  function findBestYrcMatch(yrcLines, liMs, liTextNorm, usedMap, minPreferredIdx, lrcOffsetMs) {
+    var best = null;
+    var bestIdx = -1;
+    var bestScore = Infinity;
+    var shiftedLiMs = lrcOffsetMs ? (liMs + lrcOffsetMs) : liMs;
+
+    // Pass 1: timestamp window +/- 1800ms with strict text-compatibility rejection (prevents metadata/stale-DOM theft)
+    for (var i = 0; i < yrcLines.length; i++) {
+      if (usedMap && usedMap[i]) continue;
+      var yl = yrcLines[i];
+      var diff = lrcOffsetMs
+        ? Math.min(Math.abs(yl.startMs - liMs), Math.abs(yl.startMs - shiftedLiMs))
+        : Math.abs(yl.startMs - liMs);
+      if (diff > 1800) continue;
+      var score = diff;
+      if (liTextNorm && yl.text) {
+        var ylNorm = normalizeText(yl.text);
+        if (ylNorm) {
+          var sim = computeTextSimilarity(liTextNorm, ylNorm);
+          if (liTextNorm.length >= 2 && ylNorm.length >= 2 && sim < 0.35) {
+            continue;
+          }
+          if (sim >= 1) {
+            score -= 1400;
+          } else if (sim >= 0.75) {
+            score -= 900;
+          } else if (sim >= 0.35) {
+            score -= 350;
+          }
+        }
+      }
+      if (typeof minPreferredIdx === 'number' && i >= minPreferredIdx) {
+        score -= 180;
+      }
+      if (score < bestScore) {
+        bestScore = score;
+        best = yl;
+        bestIdx = i;
+      }
+    }
+
+    // Pass 2: wider +/- 3000ms fallback for matching lyric text when LRC & YRC drift apart
+    if (!best && liTextNorm && liTextNorm.length >= 2) {
+      var bestExactDiff = Infinity;
+      for (var j = 0; j < yrcLines.length; j++) {
+        if (usedMap && usedMap[j]) continue;
+        var yl2 = yrcLines[j];
+        var d2 = lrcOffsetMs
+          ? Math.min(Math.abs(yl2.startMs - liMs), Math.abs(yl2.startMs - shiftedLiMs))
+          : Math.abs(yl2.startMs - liMs);
+        if (d2 > 3000) continue;
+        var ylNorm2 = normalizeText(yl2.text);
+        if (ylNorm2 && (ylNorm2 === liTextNorm || (ylNorm2.length >= 2 && computeTextSimilarity(liTextNorm, ylNorm2) >= 0.85)) && d2 < bestExactDiff) {
+          bestExactDiff = d2;
+          best = yl2;
+          bestIdx = j;
+        }
+      }
+    }
+
+    if (best && usedMap && bestIdx >= 0) {
+      usedMap[bestIdx] = true;
+    }
+    return best ? { line: best, index: bestIdx } : null;
+  }
+
+  function getLineContentKey(li, sig) {
+    if (!li) return '';
+    var sec = parseFloat(li.getAttribute('data-time'));
+    var liMsStr = Number.isFinite(sec) ? String(Math.round(sec * 1000)) : 'na';
+    var firstP = li.querySelector('p');
+    var liTextNorm = normalizeText(firstP ? firstP.textContent : '');
+    return sig + '|' + liMsStr + '|' + liTextNorm;
+  }
+
+  function buildLiveUsedMap(ul, sig) {
+    var usedMap = Object.create(null);
+    if (!ul || !sig) return usedMap;
+    var items = ul.querySelectorAll('li.line[data-time]');
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (item.__md3eYrcSig === sig && typeof item.__md3eYrcIdx === 'number') {
+        if (!item.__md3eYrcLineKey || item.__md3eYrcLineKey === getLineContentKey(item, sig)) {
+          usedMap[item.__md3eYrcIdx] = true;
+        }
+      }
+    }
+    ul.__md3eYrcUsedMap = usedMap;
+    return usedMap;
+  }
+
+  function hydrateSingleLine(li, sig, offsetMs, usedMap, minPreferredIdx, lrcOffsetMs) {
+    if (!li) return { hydrated: false, nextMinIdx: minPreferredIdx };
+    var sec = parseFloat(li.getAttribute('data-time'));
+    if (!Number.isFinite(sec)) return { hydrated: false, nextMinIdx: minPreferredIdx };
+    var liMs = sec * 1000;
+    var firstP = li.querySelector('p');
+    var liTextNorm = normalizeText(firstP ? firstP.textContent : '');
+    var lineKey = sig + '|' + Math.round(liMs) + '|' + liTextNorm;
+
+    if (li.__md3eYrcLineKey === lineKey && li.querySelector('.md3e-yrc-line')) {
+      if ((!li.classList.contains('md3e-has-yrc') || (typeof li.getAttribute === 'function' && li.getAttribute('data-md3e-has-yrc') !== '1')) &&
+          li.__md3eYrcBlockedSig !== sig) {
+        setLineHasYrcMark(li, true);
+      }
+      var existingIdx = typeof li.__md3eYrcIdx === 'number' ? li.__md3eYrcIdx + 1 : minPreferredIdx;
+      return { hydrated: false, nextMinIdx: Math.max(minPreferredIdx, existingIdx) };
+    }
+
+    var found = findBestYrcMatch(parsedYrcCache, liMs, liTextNorm, usedMap, minPreferredIdx, lrcOffsetMs || 0);
+    if (!found) {
+      if (li.classList.contains('md3e-has-yrc') || (typeof li.getAttribute === 'function' && li.getAttribute('data-md3e-has-yrc') === '1')) {
+        setLineHasYrcMark(li, false);
+        li.__md3eYrcWords = null;
+        li.__md3eYrcStartMs = undefined;
+        li.__md3eYrcIdx = undefined;
+        li.__md3eYrcSig = '';
+        li.__md3eYrcLineKey = '';
+        var staleHost = li.querySelector('.md3e-yrc-line');
+        if (staleHost && staleHost.parentNode === li) li.removeChild(staleHost);
+        if (li.parentElement) li.parentElement.__md3eEntriesDirty = true;
+      }
+      return { hydrated: false, nextMinIdx: minPreferredIdx };
+    }
+
+    var match = found.line;
+    var nextMinIdx = found.index + 1 > minPreferredIdx ? found.index + 1 : minPreferredIdx;
+
+    var oldHost = li.querySelector('.md3e-yrc-line');
+    if (oldHost && oldHost.parentNode === li) li.removeChild(oldHost);
+
+    var host = document.createElement('div');
+    host.className = 'md3e-yrc-line';
+    host.setAttribute('aria-hidden', 'true');
+
+    var frag = typeof document.createDocumentFragment === 'function' ? document.createDocumentFragment() : null;
+    var targetContainer = frag || host;
+    var wordObjs = [];
+    for (var w = 0; w < match.words.length; w++) {
+      var wd = match.words[w];
+      var span = document.createElement('span');
+      span.className = 'md3e-yrc-word';
+      span.setAttribute('data-text', wd.text);
+      span.textContent = wd.text;
+      targetContainer.appendChild(span);
+      wordObjs.push({
+        el: span,
+        text: wd.text,
+        startMs: wd.startMs - offsetMs,
+        durMs: wd.durMs,
+        endMs: wd.endMs - offsetMs,
+        state: 0,
+        lastP: -1,
+        lastMpStr: '',
+        lastLong: false,
+        clipEl: null,
+        fillEl: null,
+        clipAnim: null,
+        fillAnim: null,
+        waapiActive: false
+      });
+    }
+    if (frag) host.appendChild(frag);
+
+    li.appendChild(host);
+    setLineHasYrcMark(li, true);
+    li.__md3eYrcBlockedSig = '';
+    li.__md3eYrcWords = wordObjs;
+    var anchorStartMs = (match.words.length > 0 && Math.abs(match.words[0].startMs - match.startMs) > 350)
+      ? (match.words[0].startMs - offsetMs)
+      : (match.startMs - offsetMs);
+    li.__md3eYrcStartMs = anchorStartMs;
+    li.__md3eYrcIdx = found.index;
+    li.__md3eYrcSig = sig;
+    li.__md3eYrcLineKey = lineKey;
+    if (li.parentElement) li.parentElement.__md3eEntriesDirty = true;
+    return { hydrated: true, nextMinIdx: nextMinIdx };
+  }
+
+  function hydrateYrcLines(ul) {
+    if (!ul) return 0;
+    var src = getLyricSourceData(ul);
+    var rawYrc = src.rawYrc;
+    var offsetMs = src.offsetMs;
+    var lrcOffsetMs = src.lrcOffsetMs || 0;
+
+    if (!rawYrc) {
+      if (!isVinylPlayerOpen()) return 0;
+      if (lastYrcSignature !== '') {
+        lastYrcSignature = '';
+        activeYrcSig = '';
+        activeYrcOffsetMs = 0;
+        activeYrcLrcOffsetMs = 0;
+        parsedYrcCache = [];
+        activeLineEl = null;
+        activeWords = null;
+        lastRawProgressMs = -1;
+      }
+      stripYrcFromUl(ul);
+      return 0;
+    }
+
+    var sig = rawYrc.length + ':' + rawYrc.slice(0, 64) + '|' + offsetMs + '|' + lrcOffsetMs;
+    if (sig !== lastYrcSignature) {
+      var prevSig = lastYrcSignature;
+      lastYrcSignature = sig;
+      parsedYrcCache = parseYrc(rawYrc);
+      activeLineEl = null;
+      activeWords = null;
+      if (prevSig !== '') {
+        var maxEndMs = parsedYrcCache.length > 0 ? parsedYrcCache[parsedYrcCache.length - 1].endMs : 0;
+        var curClockMs = getCurrentTimeMs();
+        if (!isPlaybackRunning() || (maxEndMs > 0 && curClockMs > maxEndMs + 5000)) {
+          hasNativeProgress = false;
+          lastNativeProgressPerf = 0;
+          lastRawProgressMs = -1;
+          clockBaseMs = 0;
+          clockBasePerf = nowMs();
+        }
+      }
+      stripYrcFromUl(ul);
+    }
+
+    if (!parsedYrcCache.length) {
+      activeYrcSig = '';
+      activeYrcOffsetMs = 0;
+      activeYrcLrcOffsetMs = 0;
+      stripYrcFromUl(ul);
+      return 0;
+    }
+
+    activeYrcSig = sig;
+    activeYrcOffsetMs = offsetMs;
+    activeYrcLrcOffsetMs = lrcOffsetMs;
+    if (hydrateBatchTimer !== null) {
+      clearTimeout(hydrateBatchTimer);
+      hydrateBatchTimer = null;
+    }
+
+    var items = ul.querySelectorAll('li.line[data-time]');
+    if (ul.__md3eHydratedSig === sig && ul.__md3eHydratedCount === items.length && items.length > 0 &&
+        (!activeLineEl || activeLineEl.isConnected === false || activeLineEl.__md3eYrcSig === sig || activeLineEl.__md3eYrcBlockedSig === sig)) {
+      return items.length;
+    }
+    var usedMap = buildLiveUsedMap(ul, sig);
+    var minPreferredIdx = 0;
+    var hydratedCount = 0;
+    var alreadyHydratedCount = Object.keys(usedMap).length;
+
+    if (items.length <= 24) {
+      for (var i = 0; i < items.length; i++) {
+        var r = hydrateSingleLine(items[i], sig, offsetMs, usedMap, minPreferredIdx, lrcOffsetMs);
+        minPreferredIdx = r.nextMinIdx;
+        if (r.hydrated) hydratedCount++;
+      }
+      ul.__md3eHydratedSig = sig;
+      ul.__md3eHydratedCount = items.length;
+    } else {
+      var centerIdx = -1;
+      var lineTimeMs = getLineTimeMs();
+      for (var ci = 0; ci < items.length; ci++) {
+        if (items[ci].classList && items[ci].classList.contains('current')) {
+          centerIdx = ci;
+          break;
+        }
+      }
+      if (centerIdx === -1) {
+        centerIdx = 0;
+        for (var ti = 0; ti < items.length; ti++) {
+          var lSec = parseFloat(items[ti].getAttribute('data-time'));
+          if (Number.isFinite(lSec) && lSec * 1000 <= lineTimeMs) {
+            centerIdx = ti;
+          } else if (Number.isFinite(lSec)) {
+            break;
+          }
+        }
+      }
+
+      var winStart = Math.max(0, centerIdx - 10);
+      var winEnd = Math.min(items.length - 1, centerIdx + 14);
+      var minPrefWin = 0;
+      for (var p = 0; p < winStart; p++) {
+        if (items[p].__md3eYrcSig === sig && typeof items[p].__md3eYrcIdx === 'number') {
+          minPrefWin = Math.max(minPrefWin, items[p].__md3eYrcIdx + 1);
+        }
+      }
+      for (var wi = winStart; wi <= winEnd; wi++) {
+        var wr = hydrateSingleLine(items[wi], sig, offsetMs, usedMap, minPrefWin, lrcOffsetMs);
+        minPrefWin = wr.nextMinIdx;
+        if (wr.hydrated) hydratedCount++;
+      }
+
+      var remaining = [];
+      for (var ri = 0; ri < items.length; ri++) {
+        if (ri >= winStart && ri <= winEnd) continue;
+        if (items[ri].__md3eYrcSig !== sig || !items[ri].querySelector('.md3e-yrc-line')) {
+          remaining.push(ri);
+        }
+      }
+      if (remaining.length > 0) {
+        var cursor = 0;
+        var processBatch = function () {
+          hydrateBatchTimer = null;
+          if (ul.isConnected === false || observedLyricUl !== ul || activeYrcSig !== sig) return;
+          var anchorBefore = (!userScrollActive && !ul.__md3eIsGliding && activeLineEl && activeLineEl.isConnected !== false && typeof activeLineEl.getBoundingClientRect === 'function')
+            ? activeLineEl.getBoundingClientRect().top
+            : null;
+          var endCursor = Math.min(remaining.length, cursor + 20);
+          var batchHydrated = 0;
+          for (; cursor < endCursor; cursor++) {
+            var idx = remaining[cursor];
+            var br = hydrateSingleLine(items[idx], sig, offsetMs, usedMap, 0, lrcOffsetMs);
+            if (br.hydrated) batchHydrated++;
+          }
+          if (batchHydrated > 0) {
+            ul.__md3eLineEntriesSig = '';
+            ul.__md3eEntriesDirty = true;
+            if (anchorBefore !== null && activeLineEl && activeLineEl.isConnected !== false) {
+              var anchorAfter = activeLineEl.getBoundingClientRect().top;
+              var drift = anchorAfter - anchorBefore;
+              if (Math.abs(drift) >= 0.5) {
+                setUlScrollTop(ul, Math.max(0, Math.round((ul.scrollTop || 0) + drift)));
+              }
+            }
+            if (ul.scrollHeight > 0) ul.__md3eLastScrollHeight = ul.scrollHeight;
+          }
+          if (cursor < remaining.length) {
+            hydrateBatchTimer = setTimeout(processBatch, 24);
+            if (hydrateBatchTimer && typeof hydrateBatchTimer.unref === 'function') hydrateBatchTimer.unref();
+          } else {
+            ul.__md3eHydratedSig = sig;
+            ul.__md3eHydratedCount = items.length;
+          }
+        };
+        hydrateBatchTimer = setTimeout(processBatch, 24);
+        if (hydrateBatchTimer && typeof hydrateBatchTimer.unref === 'function') hydrateBatchTimer.unref();
+      } else {
+        ul.__md3eHydratedSig = sig;
+        ul.__md3eHydratedCount = items.length;
+      }
+    }
+
+    if (hydratedCount > 0) {
+      ul.__md3eLineEntriesSig = '';
+      ul.__md3eEntriesDirty = true;
+    }
+    return hydratedCount + alreadyHydratedCount;
+  }
+
+  function stopWaapiAnim(w) {
+    if (!w) return;
+    if (w.clipAnim) {
+      try { if (typeof w.clipAnim.cancel === 'function') w.clipAnim.cancel(); } catch (e) {}
+      w.clipAnim = null;
+    }
+    if (w.fillAnim) {
+      try { if (typeof w.fillAnim.cancel === 'function') w.fillAnim.cancel(); } catch (e) {}
+      w.fillAnim = null;
+    }
+    w.waapiActive = false;
+    if (w.el && w.el.classList) {
+      w.el.classList.remove('md3e-waapi-sweep');
+    }
+  }
+
+  function detachWaapiSweep(w) {
+    if (!w) return;
+    stopWaapiAnim(w);
+    if (w.clipEl && w.clipEl.parentNode === w.el && typeof w.el.removeChild === 'function') {
+      try { w.el.removeChild(w.clipEl); } catch (e) {}
+    }
+    w.clipEl = null;
+    w.fillEl = null;
+  }
+
+  function ensureWordWaapiSpans(w) {
+    if (!w || !w.el || typeof w.el.animate !== 'function' ||
+        typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return false;
+    }
+    if (w.clipEl && w.fillEl && w.clipEl.parentNode === w.el) {
+      return true;
+    }
+    var clipEl = document.createElement('span');
+    clipEl.className = 'md3e-yrc-clip';
+    if (typeof clipEl.setAttribute === 'function') {
+      clipEl.setAttribute('aria-hidden', 'true');
+    }
+    var fillEl = document.createElement('span');
+    fillEl.className = 'md3e-yrc-fill';
+    fillEl.textContent = w.text != null ? w.text : (w.el.getAttribute ? (w.el.getAttribute('data-text') || '') : '');
+    if (typeof clipEl.appendChild !== 'function' || typeof w.el.appendChild !== 'function' ||
+        typeof clipEl.animate !== 'function' || typeof fillEl.animate !== 'function') {
+      return false;
+    }
+    clipEl.appendChild(fillEl);
+    w.el.appendChild(clipEl);
+    w.clipEl = clipEl;
+    w.fillEl = fillEl;
+    return true;
+  }
+
+  function prepareLineWaapiSpans(words) {
+    if (!words || !words.length) return;
+    for (var i = 0; i < words.length; i++) {
+      ensureWordWaapiSpans(words[i]);
+    }
+  }
+
+  function pauseActiveWaapiSweeps() {
+    if (!activeWords || !activeWords.length) return;
+    for (var i = 0; i < activeWords.length; i++) {
+      var w = activeWords[i];
+      if (w.waapiActive && w.clipAnim && w.fillAnim) {
+        try {
+          if (typeof w.clipAnim.pause === 'function') w.clipAnim.pause();
+          if (typeof w.fillAnim.pause === 'function') w.fillAnim.pause();
+        } catch (e) {}
+      }
+    }
+  }
+
+  function syncWaapiSweep(w, elapsedMs, running) {
+    if (!ensureWordWaapiSpans(w)) {
+      return false;
+    }
+    var dur = Math.max(16, w.durMs);
+    var clampedElapsed = Math.max(0, Math.min(dur, elapsedMs));
+
+    if (!w.waapiActive || !w.clipAnim || !w.fillAnim) {
+      stopWaapiAnim(w);
+      var opts = { duration: dur, easing: 'linear', fill: 'forwards' };
+      var clipAnim = w.clipEl.animate(
+        [{ transform: 'translate3d(-100%, 0, 0)' }, { transform: 'translate3d(0%, 0, 0)' }],
+        opts
+      );
+      var fillAnim = w.fillEl.animate(
+        [{ transform: 'translate3d(100%, 0, 0)' }, { transform: 'translate3d(0%, 0, 0)' }],
+        opts
+      );
+      if (!clipAnim || !fillAnim) {
+        stopWaapiAnim(w);
+        return false;
+      }
+      try {
+        if (!running) {
+          if (typeof clipAnim.pause === 'function') clipAnim.pause();
+          if (typeof fillAnim.pause === 'function') fillAnim.pause();
+        }
+        clipAnim.currentTime = clampedElapsed;
+        fillAnim.currentTime = clampedElapsed;
+      } catch (e) {}
+      w.clipAnim = clipAnim;
+      w.fillAnim = fillAnim;
+      w.waapiActive = true;
+      if (w.el.classList) w.el.classList.add('md3e-waapi-sweep');
+      return true;
+    }
+
+    try {
+      if (!running) {
+        if (typeof w.clipAnim.pause === 'function') w.clipAnim.pause();
+        if (typeof w.fillAnim.pause === 'function') w.fillAnim.pause();
+        if (typeof w.clipAnim.currentTime === 'number' && Math.abs(w.clipAnim.currentTime - clampedElapsed) > 2) {
+          w.clipAnim.currentTime = clampedElapsed;
+          w.fillAnim.currentTime = clampedElapsed;
+        }
+      } else {
+        if (w.clipAnim.playState === 'paused') {
+          if (typeof w.clipAnim.play === 'function') w.clipAnim.play();
+          if (typeof w.fillAnim.play === 'function') w.fillAnim.play();
+        }
+        if (typeof w.clipAnim.currentTime === 'number') {
+          var waapiDrift = clampedElapsed - w.clipAnim.currentTime;
+          if (waapiDrift > 75 || waapiDrift < -180) {
+            w.clipAnim.currentTime = clampedElapsed;
+            w.fillAnim.currentTime = clampedElapsed;
+          }
+        }
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function resetWordStates(words) {
+    activeLineAllSung = false;
+    if (words === activeWords) {
+      activeFirstUnsungIdx = 0;
+      lastWordUpdateTimeMs = -Infinity;
+    }
+    if (!words) return;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (w.waapiActive || w.clipEl || w.clipAnim || w.fillAnim) {
+        detachWaapiSweep(w);
+      }
+      if (w.state !== 0 || w.lastP !== -1 || w.lastLong || w.lastMpStr) {
+        w.state = 0;
+        w.lastP = -1;
+        w.lastMpStr = '';
+        w.lastLong = false;
+        w.el.classList.remove('is-singing', 'is-sung', 'is-long-hold', 'md3e-waapi-sweep');
+        w.el.style.removeProperty('--md3e-mp');
+        w.el.style.transform = '';
+      }
+    }
+  }
+
+  function updateWordsForCurrentLine(tMs) {
+    if (!activeWords || !activeWords.length) {
+      return { allSung: false, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
+    }
+    var running = isPlaybackRunning();
+    if (tMs < lastWordUpdateTimeMs) {
+      if (running && (lastWordUpdateTimeMs - tMs) < 450) {
+        tMs = lastWordUpdateTimeMs;
+      } else {
+        activeFirstUnsungIdx = 0;
+        activeLineAllSung = false;
+      }
+    }
+    lastWordUpdateTimeMs = tMs;
+    if (activeLineAllSung && tMs >= activeWords[activeWords.length - 1].endMs) {
+      return { allSung: true, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
+    }
+    var cfg = peekConfig();
+    var isPerf = (!cfg || cfg.perfBoost !== false);
+    var allSung = true;
+    var anySinging = false;
+    var allWaapi = true;
+    var nextStartMs = Infinity;
+    var nextEventMs = Infinity;
+    var startIdx = activeFirstUnsungIdx > 0 && activeFirstUnsungIdx <= activeWords.length ? activeFirstUnsungIdx : 0;
+    for (var i = startIdx; i < activeWords.length; i++) {
+      var w = activeWords[i];
+      if (tMs < w.startMs) {
+        allSung = false;
+        if (w.startMs < nextStartMs) nextStartMs = w.startMs;
+        if (w.startMs < nextEventMs) nextEventMs = w.startMs;
+        if (w.waapiActive || w.clipAnim || w.fillAnim) {
+          stopWaapiAnim(w);
+        }
+        if (w.state !== 0 || w.lastP !== -1 || w.lastLong || w.lastMpStr) {
+          w.state = 0;
+          w.lastP = -1;
+          w.lastMpStr = '';
+          w.lastLong = false;
+          w.el.classList.remove('is-singing', 'is-sung', 'is-long-hold', 'md3e-waapi-sweep');
+          w.el.style.removeProperty('--md3e-mp');
+          w.el.style.transform = '';
+        }
+      } else if (tMs >= w.endMs) {
+        if (w.waapiActive || w.clipAnim || w.fillAnim) {
+          stopWaapiAnim(w);
+        }
+        if (w.state !== 2) {
+          w.state = 2;
+          w.lastP = 1;
+          w.lastMpStr = '';
+          w.lastLong = false;
+          w.el.classList.remove('is-singing', 'is-long-hold', 'md3e-waapi-sweep');
+          w.el.classList.add('is-sung');
+          w.el.style.removeProperty('--md3e-mp');
+          w.el.style.transform = '';
+        }
+        if (i === activeFirstUnsungIdx) {
+          activeFirstUnsungIdx++;
+        }
+      } else {
+        allSung = false;
+        anySinging = true;
+        var p = Math.min(1, Math.max(0, (tMs - w.startMs) / w.durMs));
+        var isLong = w.durMs >= 650 && p > 0.12;
+        var usedWaapi = syncWaapiSweep(w, tMs - w.startMs, running);
+        if (usedWaapi) {
+          var prevLongWaapi = Boolean(w.lastLong);
+          w.lastP = p;
+          w.lastLong = isLong;
+          if (w.state !== 1) {
+            w.state = 1;
+            w.el.classList.remove('is-sung');
+            w.el.classList.add('is-singing');
+            prevLongWaapi = false;
+          }
+          if (isLong !== prevLongWaapi) {
+            w.el.classList.toggle('is-long-hold', isLong);
+          }
+          if (w.lastMpStr) {
+            w.lastMpStr = '';
+            w.el.style.removeProperty('--md3e-mp');
+          }
+          if (w.endMs < nextEventMs) nextEventMs = w.endMs;
+          if (w.durMs >= 650 && !isLong && p <= 0.12) {
+            var longHoldAt = w.startMs + w.durMs * 0.12;
+            if (longHoldAt < nextEventMs) nextEventMs = longHoldAt;
+          }
+          continue;
+        }
+        allWaapi = false;
+        var wordMinDelta = isPerf ? (w.durMs < 420 ? 0.045 : 0.028) : 0.022;
+        if (w.state === 1 && Math.abs(p - w.lastP) < wordMinDelta && isLong === Boolean(w.lastLong)) continue;
+        var prevLong = Boolean(w.lastLong);
+        w.lastP = p;
+        w.lastLong = isLong;
+        if (w.state !== 1) {
+          w.state = 1;
+          w.el.classList.remove('is-sung');
+          w.el.classList.add('is-singing');
+          prevLong = false;
+        }
+        if (isLong !== prevLong) {
+          w.el.classList.toggle('is-long-hold', isLong);
+        }
+        var mpStr = isPerf ? ((Math.round((86 - p * 86) * 2) / 2) + '%') : ((86 - p * 86).toFixed(1) + '%');
+        if (mpStr !== w.lastMpStr) {
+          w.lastMpStr = mpStr;
+          w.el.style.setProperty('--md3e-mp', mpStr);
+        }
+      }
+    }
+    activeLineAllSung = allSung;
+    return {
+      allSung: allSung,
+      anySinging: anySinging,
+      nextStartMs: nextStartMs,
+      allWaapi: anySinging && allWaapi,
+      nextEventMs: nextEventMs
+    };
+  }
+
+  function getLineEntries(ul) {
+    if (!ul) return [];
+    if (!ul.__md3eEntriesDirty && ul.__md3eLineEntries && ul.children && ul.children.length === ul.__md3eCachedChildCount) {
+      return ul.__md3eLineEntries;
+    }
+    var lines = ul.querySelectorAll('li.line, .lyric-line');
+    var firstDt = lines.length ? (lines[0].getAttribute('data-time') || '') : '';
+    var lastDt = lines.length ? (lines[lines.length - 1].getAttribute('data-time') || '') : '';
+    var yrcCount = ul.querySelectorAll('li.line.md3e-has-yrc').length;
+    var sig = lines.length + '|' + firstDt + '|' + lastDt + '|' + yrcCount;
+    if (!ul.__md3eEntriesDirty && ul.__md3eLineEntriesSig === sig && ul.__md3eLineEntries) {
+      return ul.__md3eLineEntries;
+    }
+    var entries = [];
+    var prevMs = -Infinity;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var sec = parseFloat(line.getAttribute('data-time'));
+      var ms = Number.isFinite(line.__md3eYrcStartMs) ? line.__md3eYrcStartMs : (Number.isFinite(sec) ? sec * 1000 : NaN);
+      if (Number.isFinite(ms)) {
+        if (ms < prevMs) ms = prevMs;
+        prevMs = ms;
+        entries.push({ el: line, startMs: ms, idx: i });
+      }
+    }
+    ul.__md3eLineNodes = lines;
+    ul.__md3eLineEntries = entries;
+    ul.__md3eLineEntriesSig = sig;
+    ul.__md3eCachedChildCount = ul.children ? ul.children.length : -1;
+    ul.__md3eEntriesDirty = false;
+    return entries;
+  }
+
+  function setLineActiveMark(el, on) {
+    if (!el) return;
+    if (el.classList) {
+      el.classList.toggle('md3e-active', Boolean(on));
+    }
+    if (on) {
+      if (typeof el.setAttribute === 'function') el.setAttribute('data-md3e-active', '1');
+    } else if (typeof el.removeAttribute === 'function') {
+      el.removeAttribute('data-md3e-active');
+    }
+  }
+
+  function applyNearClassesForRange(lines, activeIdx, fromIdx, toIdx) {
+    var start = Math.max(0, fromIdx);
+    var end = Math.min(lines.length - 1, toIdx);
+    for (var j = start; j <= end; j++) {
+      var el = lines[j];
+      var dist = activeIdx === -1 ? 99 : Math.abs(j - activeIdx);
+      el.classList.toggle('md3e-near-1', dist === 1);
+      el.classList.toggle('md3e-near-2', dist === 2);
+      el.classList.toggle('md3e-near-3', dist === 3);
+      el.classList.toggle('md3e-near-4', dist === 4);
+      el.classList.toggle('md3e-near-5', dist === 5);
+      el.classList.toggle('md3e-near-6', dist === 6);
+      el.classList.toggle('md3e-past', activeIdx !== -1 && j < activeIdx);
+      if (dist >= 1 && dist <= 6) {
+        var nearStr = String(dist);
+        if (typeof el.setAttribute === 'function' && (typeof el.getAttribute !== 'function' || el.getAttribute('data-md3e-near') !== nearStr)) {
+          el.setAttribute('data-md3e-near', nearStr);
+        }
+      } else if (typeof el.removeAttribute === 'function') {
+        if (typeof el.getAttribute !== 'function' || el.getAttribute('data-md3e-near') !== null) {
+          el.removeAttribute('data-md3e-near');
+        }
+      }
+    }
+  }
+
+  function updateLineFocusClasses(ul) {
+    if (!ul) return;
+    var lines = (!ul.__md3eEntriesDirty && ul.__md3eLineNodes && ul.children && ul.children.length === ul.__md3eCachedChildCount)
+      ? ul.__md3eLineNodes
+      : ul.querySelectorAll('li.line, .lyric-line');
+    var activeIdx = -1;
+    var nextActiveEl = null;
+    var isClockDriven = Boolean(isLiveClockActive() && ul.classList && ul.classList.contains('md3e-clock-driven'));
+
+    // Prioritize clock-authoritative .md3e-active / data-md3e-active when clock-driven, then .current, then .selected
+    if (isClockDriven) {
+      for (var c = 0; c < lines.length; c++) {
+        if (lines[c].classList.contains('md3e-active') ||
+            (typeof lines[c].getAttribute === 'function' && lines[c].getAttribute('data-md3e-active') === '1')) {
+          activeIdx = c;
+          nextActiveEl = lines[c];
+          break;
+        }
+      }
+    }
+    if (!nextActiveEl) {
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].classList.contains('current')) {
+          activeIdx = i;
+          nextActiveEl = lines[i];
+          break;
+        }
+      }
+    }
+    if (!nextActiveEl) {
+      for (var s = 0; s < lines.length; s++) {
+        if (lines[s].classList.contains('selected')) {
+          activeIdx = s;
+          nextActiveEl = lines[s];
+          break;
+        }
+      }
+    }
+
+    if (nextActiveEl) {
+      var prevApplying = isApplyingClockClass;
+      isApplyingClockClass = true;
+      try {
+        for (var k = 0; k < lines.length; k++) {
+          if (lines[k] !== nextActiveEl && lines[k].classList &&
+              (lines[k].classList.contains('md3e-active') ||
+               (typeof lines[k].getAttribute === 'function' && lines[k].getAttribute('data-md3e-active') === '1'))) {
+            setLineActiveMark(lines[k], false);
+          }
+        }
+        if ((nextActiveEl.classList && !nextActiveEl.classList.contains('md3e-active')) ||
+            (typeof nextActiveEl.setAttribute === 'function' && nextActiveEl.getAttribute('data-md3e-active') !== '1')) {
+          setLineActiveMark(nextActiveEl, true);
+        }
+        if (nextActiveEl.__md3eYrcWords && activeYrcSig && nextActiveEl.__md3eYrcSig === activeYrcSig &&
+            nextActiveEl.__md3eYrcBlockedSig !== activeYrcSig) {
+          setLineHasYrcMark(nextActiveEl, true);
+        }
+      } finally {
+        isApplyingClockClass = prevApplying;
+      }
+    }
+
+    var prevIdx = typeof ul.__md3eLastActiveIdx === 'number' ? ul.__md3eLastActiveIdx : -99;
+    var nearLost = Boolean(
+      (activeIdx > 0 && lines[activeIdx - 1] && lines[activeIdx - 1].classList && !lines[activeIdx - 1].classList.contains('md3e-near-1')) ||
+      (activeIdx >= 0 && activeIdx + 1 < lines.length && lines[activeIdx + 1] && lines[activeIdx + 1].classList && !lines[activeIdx + 1].classList.contains('md3e-near-1'))
+    );
+    if (prevIdx !== activeIdx || ul.__md3eLastLineCount !== lines.length || nearLost) {
+      if (nearLost || ul.__md3eLastLineCount !== lines.length || prevIdx < 0 || activeIdx < 0 || Math.abs(prevIdx - activeIdx) > 12) {
+        applyNearClassesForRange(lines, activeIdx, 0, lines.length - 1);
+      } else {
+        applyNearClassesForRange(lines, activeIdx, prevIdx - 6, prevIdx + 6);
+        applyNearClassesForRange(lines, activeIdx, activeIdx - 6, activeIdx + 6);
+      }
+      ul.__md3eLastActiveIdx = activeIdx;
+      ul.__md3eLastLineCount = lines.length;
+    }
+
+    if (nextActiveEl !== activeLineEl) {
+      var prevLineEl = activeLineEl;
+      if (prevLineEl && prevLineEl.__md3eYrcWords) {
+        var leavingWords = prevLineEl.__md3eYrcWords;
+        for (var lw = 0; lw < leavingWords.length; lw++) {
+          var lWord = leavingWords[lw];
+          if (lWord.waapiActive || lWord.clipAnim || lWord.fillAnim) {
+            stopWaapiAnim(lWord);
+          }
+          if (lWord.state !== 0 || lWord.lastP !== -1 || lWord.lastLong || lWord.lastMpStr) {
+            lWord.state = 0;
+            lWord.lastP = -1;
+            lWord.lastMpStr = '';
+            lWord.lastLong = false;
+            lWord.el.classList.remove('is-singing', 'is-sung', 'is-long-hold', 'md3e-waapi-sweep');
+            lWord.el.style.removeProperty('--md3e-mp');
+            lWord.el.style.transform = '';
+          }
+        }
+        (function (leavingEl) {
+          var resetTimer = setTimeout(function () {
+            if (leavingEl && leavingEl !== activeLineEl && leavingEl.__md3eYrcWords) {
+              resetWordStates(leavingEl.__md3eYrcWords);
+            }
+          }, 700);
+          if (resetTimer && typeof resetTimer.unref === 'function') resetTimer.unref();
+        })(prevLineEl);
+      }
+      activeLineEl = nextActiveEl;
+      activeLineActivatedPerf = nowMs();
+      activeLineAllSung = false;
+      activeFirstUnsungIdx = 0;
+      lastWordUpdateTimeMs = -Infinity;
+      forceWordTick = true;
+      if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig && activeLineEl.__md3eYrcBlockedSig !== activeYrcSig) {
+        var needsFocusHydrate = !activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig ||
+          (activeLineEl.__md3eYrcLineKey && activeLineEl.__md3eYrcLineKey !== getLineContentKey(activeLineEl, activeYrcSig));
+        if (needsFocusHydrate) {
+          hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(ul, activeYrcSig), 0, activeYrcLrcOffsetMs);
+        }
+      }
+      activeWords = (activeLineEl && activeLineEl.__md3eYrcWords) || null;
+      if (activeWords && activeWords.length > 0) {
+        prepareLineWaapiSpans(activeWords);
+      }
+
+      if (activeLineEl) {
+        var tNow = nowMs();
+        if (!hasNativeProgress || (tNow - lastNativeProgressPerf) > 1200) {
+          var fallbackMs = (activeWords && activeWords.length > 0 && Number.isFinite(activeWords[0].startMs))
+            ? activeWords[0].startMs
+            : (Number.isFinite(activeLineEl.__md3eYrcStartMs)
+              ? activeLineEl.__md3eYrcStartMs
+              : parseFloat(activeLineEl.getAttribute('data-time')) * 1000);
+          if (Number.isFinite(fallbackMs)) {
+            clockBaseMs = fallbackMs;
+            clockBasePerf = tNow;
+          }
+        }
+        if (activeWords && activeWords.length > 0) {
+          updateWordsForCurrentLine(getWordTimeMs());
+        }
+      }
+    } else if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+      activeWords = activeLineEl.__md3eYrcWords;
+      updateWordsForCurrentLine(getWordTimeMs());
+    }
+  }
+
+  function syncActiveLineFromClock(ul, opts) {
+    if (!ul) return false;
+    var hasExplicitTime = opts && Number.isFinite(opts.timeMs);
+    if (!hasExplicitTime && !isLiveClockActive()) {
+      if (ul.classList && ul.classList.contains('md3e-clock-driven')) {
+        ul.classList.remove('md3e-clock-driven');
+      }
+      return false;
+    }
+
+    var entries = getLineEntries(ul);
+    if (!entries.length) return false;
+
+    var tMs = hasExplicitTime ? opts.timeMs : getLineTimeMs();
+    var targetIdx = -1;
+    var curIdx = typeof ul.__md3eClockIdx === 'number' ? ul.__md3eClockIdx : -1;
+
+    if (curIdx >= 0 && curIdx < entries.length && entries[curIdx].startMs <= tMs &&
+        (curIdx + 1 >= entries.length || entries[curIdx + 1].startMs > tMs)) {
+      targetIdx = curIdx;
+    } else {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].startMs <= tMs) targetIdx = i;
+        else break;
+      }
+    }
+
+    if (targetIdx < 0) {
+      if (ul.classList && ul.classList.contains('md3e-clock-driven')) {
+        ul.classList.remove('md3e-clock-driven');
+      }
+      return false;
+    }
+    // Monotonic forward hysteresis: prevent clock extrapolation/packet jitter vs next progress packet from snapping back 1 line
+    if ((!opts || !opts.isSeek) && isPlaybackRunning() && curIdx > 0 && curIdx < entries.length &&
+        targetIdx === curIdx - 1 && (entries[curIdx].startMs - tMs) < 500) {
+      targetIdx = curIdx;
+    }
+
+    var targetEl = entries[targetIdx].el;
+    ul.__md3eClockIdx = targetIdx;
+    if (ul.classList && !ul.classList.contains('md3e-clock-driven')) {
+      ul.classList.add('md3e-clock-driven');
+    }
+
+    var shouldCheckStray = Boolean((opts && opts.checkStray) || ul.__md3eCheckStrayCurrent);
+    var hasStrayCurrent = false;
+    if (shouldCheckStray) {
+      ul.__md3eCheckStrayCurrent = false;
+      for (var c = 0; c < entries.length; c++) {
+        if (entries[c].el !== targetEl && entries[c].el.classList &&
+            (entries[c].el.classList.contains('current') || entries[c].el.classList.contains('md3e-active') ||
+             (typeof entries[c].el.getAttribute === 'function' && entries[c].el.getAttribute('data-md3e-active') === '1'))) {
+          hasStrayCurrent = true;
+          break;
+        }
+      }
+    }
+    var supportsActiveAttr = typeof targetEl.setAttribute === 'function' && typeof targetEl.removeAttribute === 'function' && typeof targetEl.getAttribute === 'function';
+    var hasActiveAttr = !supportsActiveAttr || targetEl.getAttribute('data-md3e-active') === '1';
+    var needYrcMarkRepair = Boolean(
+      targetEl.__md3eYrcWords && activeYrcSig &&
+      targetEl.__md3eYrcSig === activeYrcSig &&
+      targetEl.__md3eYrcBlockedSig !== activeYrcSig &&
+      (!targetEl.classList.contains('md3e-has-yrc') || (supportsActiveAttr && targetEl.getAttribute('data-md3e-has-yrc') !== '1'))
+    );
+    var needWordRebind = Boolean(targetEl.__md3eYrcWords && activeWords !== targetEl.__md3eYrcWords);
+    var isNewActiveLine = Boolean(targetEl !== activeLineEl);
+    var needLineChange = Boolean(
+      isNewActiveLine ||
+      !targetEl.classList.contains('current') ||
+      !targetEl.classList.contains('md3e-active') ||
+      !hasActiveAttr ||
+      needYrcMarkRepair ||
+      hasStrayCurrent ||
+      needWordRebind
+    );
+    var needScroll = Boolean(
+      !userScrollActive &&
+      (isNewActiveLine || ul.__md3eLastScrolledLineEl !== targetEl) &&
+      (ul.clientHeight > 40)
+    );
+
+    if (needLineChange || needScroll) {
+      // Pre-compute scroll target BEFORE mutating .current / .md3e-active / .md3e-near-* classes (avoids forced sync layout flush)
+      var scrollTargetTop = needScroll ? getLineCenterScrollTop(ul, targetEl) : null;
+      if (needLineChange) {
+        var prevActiveEl = activeLineEl;
+        isApplyingClockClass = true;
+        try {
+          if (hasStrayCurrent) {
+            for (var j = 0; j < entries.length; j++) {
+              if (entries[j].el !== targetEl && entries[j].el.classList) {
+                entries[j].el.classList.remove('current');
+                setLineActiveMark(entries[j].el, false);
+                if (!userScrollActive) entries[j].el.classList.remove('selected');
+              }
+            }
+          } else if (prevActiveEl && prevActiveEl !== targetEl && prevActiveEl.classList) {
+            prevActiveEl.classList.remove('current');
+            setLineActiveMark(prevActiveEl, false);
+            if (!userScrollActive) prevActiveEl.classList.remove('selected');
+          }
+          targetEl.classList.add('current');
+          setLineActiveMark(targetEl, true);
+          updateLineFocusClasses(ul);
+          if (isNewActiveLine || needWordRebind) {
+            forceWordTick = true;
+          }
+        } finally {
+          isApplyingClockClass = false;
+        }
+      }
+
+      if (scrollTargetTop !== null) {
+        var isTrackSwitchFirstSnap = Boolean(ul.__md3eLastScrolledLineEl === null && lastTrackChangePerf > 0 && (nowMs() - lastTrackChangePerf) < 800);
+        ul.__md3eLastScrolledLineEl = targetEl;
+        if ((opts && opts.instant) || (nowMs() - vinylOpenedAt) < 400 || isTrackSwitchFirstSnap) {
+          if (typeof ul.__md3eCancelScroll === 'function') ul.__md3eCancelScroll();
+          setUlScrollTop(ul, scrollTargetTop);
+        } else if (typeof ul.__md3eGlideTo === 'function') {
+          ul.__md3eGlideTo(scrollTargetTop, 620);
+        } else {
+          setUlScrollTop(ul, scrollTargetTop);
+        }
+      }
+      return true;
+    }
+    if (!userScrollActive && (ul.clientHeight > 40) && opts && opts.instant) {
+      recenterActiveLineInstant(ul, 4, true);
+    }
+    return false;
+  }
+
+  function isVinylOpeningState() {
+    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.getReduxStore === 'function') {
+      try {
+        var store = MD3E.MotionEngine.getReduxStore(document.body);
+        var vp = store && typeof store.getState === 'function' ? store.getState()['page:vinylPage'] : null;
+        if (vp && vp.pageState === 'opening') return true;
+      } catch (e) {}
+    }
+    return false;
+  }
+
+  function setBackBtnVisible(show) {
+    if (!backBtnEl || !backBtnEl.classList) return;
+    var next = Boolean(show);
+    if (backBtnEl.__md3eVisible === next) return;
+    backBtnEl.__md3eVisible = next;
+    backBtnEl.classList.toggle('is-visible', next);
+  }
+
+  function ensureBackToPlayingBtn(ul) {
+    var host = ul && ul.parentElement;
+    if (!host || typeof host.querySelector !== 'function') return null;
+    if (backBtnEl && backBtnEl.parentElement === host && backBtnEl.isConnected !== false) {
+      return backBtnEl;
+    }
+    var btn = host.querySelector('.md3e-lyric-back-btn');
+    if (!btn && typeof document.createElement === 'function') {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'md3e-lyric-back-btn';
+      btn.setAttribute('aria-label', MD3E.I18n ? MD3E.I18n.t('lyric.backAria') : '回到正在播放的歌詞');
+      btn.textContent = MD3E.I18n ? MD3E.I18n.t('lyric.backBtn') : '↺ 回到正在播放';
+      btn.addEventListener('click', function (ev) {
+        if (ev) {
+          ev.stopPropagation();
+          ev.preventDefault();
+        }
+        scrollBackToPlaying(findLyricUl() || ul);
+      });
+      host.appendChild(btn);
+    }
+    backBtnEl = btn;
+    return btn;
+  }
+
+  function findTargetActiveLine(ul) {
+    if (!ul) return null;
+    var lines = ul.querySelectorAll('li.line, .lyric-line');
+    if (!lines.length) return null;
+
+    var curEl = null;
+    var curIdx = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].classList.contains('current') || lines[i].classList.contains('selected')) {
+        curEl = lines[i];
+        curIdx = i;
+        break;
+      }
+    }
+
+    if (hasNativeProgress) {
+      var curMs = getEffectiveTimeMs();
+      var timeIdx = -1;
+      for (var j = 0; j < lines.length; j++) {
+        var sec = parseFloat(lines[j].getAttribute('data-time'));
+        if (Number.isFinite(sec) && sec * 1000 <= curMs) {
+          timeIdx = j;
+        }
+      }
+      if (timeIdx !== -1 && (curIdx === -1 || Math.abs(timeIdx - curIdx) > 1)) {
+        return lines[timeIdx];
+      }
+    }
+    return curEl || lines[0];
+  }
+
+  function refreshLocale() {
+    if (!backBtnEl) return;
+    backBtnEl.setAttribute('aria-label', MD3E.I18n ? MD3E.I18n.t('lyric.backAria') : '回到正在播放的歌詞');
+    backBtnEl.textContent = MD3E.I18n ? MD3E.I18n.t('lyric.backBtn') : '↺ 回到正在播放';
+  }
+
+  function getLineCenterScrollTop(ul, line) {
+    if (!ul || !line) return 0;
+    if (typeof ul.getBoundingClientRect === 'function' && typeof line.getBoundingClientRect === 'function') {
+      var ulRect = ul.getBoundingClientRect();
+      var lineRect = line.getBoundingClientRect();
+      if (ulRect && lineRect && ulRect.height > 40 && lineRect.height > 0) {
+        var centerDelta = (lineRect.top + lineRect.height / 2) - (ulRect.top + ulRect.height * ACTIVE_LINE_ANCHOR_RATIO);
+        return Math.max(0, Math.round((ul.scrollTop || 0) + centerDelta));
+      }
+    }
+    var relTop = (line.offsetParent && line.offsetParent === ul.offsetParent && typeof ul.offsetTop === 'number')
+      ? (line.offsetTop - ul.offsetTop)
+      : line.offsetTop;
+    return Math.max(0, Math.round(relTop + line.offsetHeight / 2 - ul.clientHeight * ACTIVE_LINE_ANCHOR_RATIO));
+  }
+
+  function recenterActiveLineInstant(ul, thresholdPx, allowInterruptGlide) {
+    if (!ul || userScrollActive || !(ul.clientHeight > 40)) return false;
+    if (!allowInterruptGlide && ul.__md3eIsGliding) return false;
+    var line = (activeLineEl && activeLineEl.parentElement === ul && activeLineEl.isConnected !== false)
+      ? activeLineEl
+      : findTargetActiveLine(ul);
+    if (!line) return false;
+    var targetTop = getLineCenterScrollTop(ul, line);
+    var minDelta = typeof thresholdPx === 'number' ? thresholdPx : 4;
+    if (Math.abs((ul.scrollTop || 0) - targetTop) > minDelta) {
+      if (typeof ul.__md3eCancelScroll === 'function') ul.__md3eCancelScroll();
+      setUlScrollTop(ul, targetTop);
+      ul.__md3eLastScrolledLineEl = line;
+      return true;
+    }
+    return false;
+  }
+
+  function updateBackToPlayingBtn(ul) {
+    if (!ul) return;
+    ensureBackToPlayingBtn(ul);
+    if (!backBtnEl) return;
+    if (!(ul.clientHeight > 40) || !isVinylPlayerOpen()) {
+      setBackBtnVisible(false);
+      return;
+    }
+    var targetLine = activeLineEl && activeLineEl.parentElement === ul ? activeLineEl : findTargetActiveLine(ul);
+    if (!targetLine) {
+      setBackBtnVisible(false);
+      return;
+    }
+    var targetTop = getLineCenterScrollTop(ul, targetLine);
+    var dist = Math.abs(ul.scrollTop - targetTop);
+    if (userScrollActive && dist > 90) {
+      setBackBtnVisible(true);
+    } else if (dist <= 45 && (nowMs() - userScrollStartedAt) > 250) {
+      userScrollActive = false;
+      setBackBtnVisible(false);
+    } else if (dist <= 45) {
+      setBackBtnVisible(false);
+    }
+  }
+
+  function snapToActiveLine(ul) {
+    if (!ul || !(ul.clientHeight > 40)) return;
+    if (typeof ul.__md3eCancelScroll === 'function') {
+      ul.__md3eCancelScroll();
+    }
+    var line = findTargetActiveLine(ul);
+    if (!line) return;
+    setUlScrollTop(ul, getLineCenterScrollTop(ul, line));
+  }
+
+  function scrollBackToPlaying(ul) {
+    var targetUl = ul || findLyricUl();
+    if (!targetUl) return;
+    userScrollActive = false;
+    setBackBtnVisible(false);
+
+    var selected = targetUl.querySelectorAll('.line.selected, .lyric-line.selected');
+    for (var i = 0; i < selected.length; i++) {
+      selected[i].classList.remove('selected');
+    }
+    if (targetUl.parentElement && typeof targetUl.parentElement.querySelector === 'function') {
+      var timeline = targetUl.parentElement.querySelector('[class*="ScrollableLyricDisplayContainer_"]');
+      if (timeline && timeline.style) timeline.style.display = 'none';
+    }
+
+    syncActiveLineFromClock(targetUl, { instant: false });
+    var line = (activeLineEl && activeLineEl.parentElement === targetUl) ? activeLineEl : findTargetActiveLine(targetUl);
+    if (!line) return;
+    var targetTop = getLineCenterScrollTop(targetUl, line);
+    if (typeof targetUl.__md3eGlideTo === 'function' && (targetUl.clientHeight > 40)) {
+      targetUl.__md3eGlideTo(targetTop, 420, true);
+    } else {
+      setUlScrollTop(targetUl, targetTop);
+    }
+  }
+
+  function patchSmoothScroll(ul) {
+    if (!ul || ul.__md3eScrollPatched) return;
+    ul.__md3eScrollPatched = true;
+    ensureBackToPlayingBtn(ul);
+
+    if (nativeScrollTopDesc && nativeScrollTopDesc.get && nativeScrollTopDesc.set &&
+        typeof Element !== 'undefined' && ul instanceof Element && !ul.__md3eScrollTopGuarded) {
+      try {
+        ul.__md3eNativeScrollTopGet = nativeScrollTopDesc.get;
+        ul.__md3eNativeScrollTopSet = nativeScrollTopDesc.set;
+        ul.__md3eScrollTopGuarded = true;
+        Object.defineProperty(ul, 'scrollTop', {
+          configurable: true,
+          get: function () {
+            return nativeScrollTopDesc.get.call(this);
+          },
+          set: function (v) {
+            if (!userScrollActive && isVinylPlayerOpen() && (isLiveClockActive() || (nowMs() - vinylOpenedAt) < 1200)) {
+              return;
+            }
+            nativeScrollTopDesc.set.call(this, v);
+          }
+        });
+      } catch (e) {}
+    }
+
+    var nativeScrollTo = typeof ul.scrollTo === 'function' ? ul.scrollTo.bind(ul) : null;
+    var scrollRaf = null;
+    var scrollCurrentTop = ul.scrollTop || 0;
+    var scrollTargetTop = ul.scrollTop || 0;
+    var scrollVelocity = 0;
+    var scrollOmega = 9.2;
+    var lastScrollPerf = 0;
+    var lastWrittenScrollTop = -1;
+    ul.__md3eIsGliding = false;
+
+    function cancelScrollGlide() {
+      if (scrollRaf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+      ul.__md3eIsGliding = false;
+      scrollVelocity = 0;
+      lastWrittenScrollTop = -1;
+    }
+
+    function stepSpringScroll() {
+      scrollRaf = null;
+      var tNow = nowMs();
+      var dt = Math.min(0.032, Math.max(0.001, (tNow - lastScrollPerf) / 1000));
+      lastScrollPerf = tNow;
+
+      var diff = scrollCurrentTop - scrollTargetTop;
+      var exp = Math.exp(-scrollOmega * dt);
+      var vDiff = scrollVelocity + scrollOmega * diff;
+      var nextDiff = (diff + vDiff * dt) * exp;
+      scrollVelocity = (scrollVelocity - scrollOmega * vDiff * dt) * exp;
+      scrollCurrentTop = scrollTargetTop + nextDiff;
+      var nextRounded = Math.round(scrollCurrentTop);
+      if (nextRounded !== lastWrittenScrollTop) {
+        setUlScrollTop(ul, nextRounded);
+        lastWrittenScrollTop = nextRounded;
+      }
+
+      if (Math.abs(nextDiff) < 0.6 && Math.abs(scrollVelocity) < 8) {
+        if (lastWrittenScrollTop !== Math.round(scrollTargetTop)) {
+          setUlScrollTop(ul, scrollTargetTop);
+        }
+        lastWrittenScrollTop = -1;
+        scrollVelocity = 0;
+        ul.__md3eIsGliding = false;
+      } else if (typeof requestAnimationFrame === 'function') {
+        ul.__md3eIsGliding = true;
+        scrollRaf = requestAnimationFrame(stepSpringScroll);
+      } else {
+        ul.__md3eIsGliding = false;
+      }
+    }
+
+    function glideTo(toTop, durationMs, forceSmooth) {
+      var cfg = peekConfig();
+      var fromTop = ul.scrollTop;
+      var delta = toTop - fromTop;
+      var isOpeningWindow = (nowMs() - vinylOpenedAt) < 550 || isVinylOpeningState();
+      var isLargeJump = Math.abs(delta) > Math.max(850, (ul.clientHeight || 500) * 1.8);
+      if ((!forceSmooth && (isOpeningWindow || isLargeJump)) || (cfg && cfg.motionIntensity === 'reduced') || typeof requestAnimationFrame !== 'function') {
+        cancelScrollGlide();
+        setUlScrollTop(ul, toTop);
+        scrollCurrentTop = toTop;
+        scrollTargetTop = toTop;
+        return;
+      }
+      if (Math.abs(delta) < 4) {
+        cancelScrollGlide();
+        setUlScrollTop(ul, toTop);
+        scrollCurrentTop = toTop;
+        scrollTargetTop = toTop;
+        return;
+      }
+
+      scrollOmega = forceSmooth ? 11.0 : ((durationMs && durationMs < 400) ? 10.2 : 9.2);
+      scrollTargetTop = toTop;
+      if (scrollRaf === null) {
+        scrollCurrentTop = fromTop;
+        scrollVelocity = 0;
+        lastScrollPerf = nowMs();
+        ul.__md3eIsGliding = true;
+        scrollRaf = requestAnimationFrame(stepSpringScroll);
+      }
+    }
+
+    var lyricScrollBlurTimer = null;
+    function markLyricScrolling() {
+      if (ul.classList && !ul.classList.contains('md3e-lyric-scrolling')) {
+        ul.classList.add('md3e-lyric-scrolling');
+      }
+      if (lyricScrollBlurTimer !== null) {
+        clearTimeout(lyricScrollBlurTimer);
+      }
+      lyricScrollBlurTimer = setTimeout(function () {
+        lyricScrollBlurTimer = null;
+        if (ul.classList) ul.classList.remove('md3e-lyric-scrolling');
+      }, 180);
+      if (lyricScrollBlurTimer && typeof lyricScrollBlurTimer.unref === 'function') {
+        lyricScrollBlurTimer.unref();
+      }
+    }
+
+    function onUserScrollGesture(ev) {
+      if (ev && ev.target && ev.target.closest &&
+          ev.target.closest('[class*="LyricOperatorContainer_"], .md3e-lyric-back-btn')) {
+        return;
+      }
+      cancelScrollGlide();
+      userScrollActive = true;
+      userScrollStartedAt = nowMs();
+      ul.__md3eLastScrolledLineEl = null;
+      markLyricScrolling();
+      updateBackToPlayingBtn(ul);
+    }
+
+    ul.__md3eCancelScroll = cancelScrollGlide;
+    ul.__md3eGlideTo = glideTo;
+    ul.addEventListener('wheel', onUserScrollGesture, { passive: true });
+    ul.addEventListener('pointerdown', function (ev) {
+      if (!ev || typeof ev.offsetX !== 'number' || !(ul.clientWidth > 0) || ev.offsetX < ul.clientWidth) {
+        return;
+      }
+      onUserScrollGesture(ev);
+    }, { passive: true });
+    ul.addEventListener('touchstart', onUserScrollGesture, { passive: true });
+    ul.addEventListener('scroll', function () {
+      if (userScrollActive) {
+        markLyricScrolling();
+      }
+      if (!userScrollActive && (!backBtnEl || !backBtnEl.__md3eVisible)) return;
+      var tNow = nowMs();
+      if (backBtnEl && backBtnEl.__md3eVisible && (tNow - lastScrollBtnCheckPerf) < 50) return;
+      lastScrollBtnCheckPerf = tNow;
+      updateBackToPlayingBtn(ul);
+    }, { passive: true });
+
+    ul.scrollTo = function (arg1, arg2) {
+      var targetTop = null;
+      if (arg1 && typeof arg1 === 'object' && typeof arg1.top === 'number') {
+        targetTop = arg1.top;
+      } else if (typeof arg1 === 'number' && typeof arg2 === 'number') {
+        targetTop = arg2;
+      }
+      if (targetTop !== null) {
+        if (userScrollActive) return;
+        if (isLiveClockActive() || (typeof arg1 === 'number' && (nowMs() - vinylOpenedAt) < 1200)) {
+          if ((nowMs() - vinylOpenedAt) < 1100) {
+            recenterActiveLineInstant(ul, 4);
+          } else if (!ul.__md3eIsGliding && ul.__md3eLastScrolledLineEl !== activeLineEl) {
+            recenterActiveLineInstant(ul, 24);
+          }
+          return;
+        }
+        if (arg1 && typeof arg1 === 'object' && arg1.behavior === 'smooth') {
+          glideTo(targetTop, 620);
+          return;
+        }
+      }
+
+      cancelScrollGlide();
+      if (nativeScrollTo) {
+        if (arguments.length >= 2) {
+          nativeScrollTo(arg1, arg2);
+        } else {
+          nativeScrollTo(arg1);
+        }
+      } else if (targetTop !== null) {
+        setUlScrollTop(ul, targetTop);
+      }
+    };
+  }
+
+  function stopWordLoop() {
+    if (wordRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(wordRafId);
+    }
+    wordRafId = null;
+    if (wordTimerId !== null) {
+      clearTimeout(wordTimerId);
+      wordTimerId = null;
+    }
+    pauseActiveWaapiSweeps();
+  }
+
+  function tickWordProgress() {
+    wordRafId = null;
+    wordTimerId = null;
+    if (typeof document !== 'undefined' && document.hidden === true) return;
+    var cfg = peekConfig();
+    var tNow = nowMs();
+    if (!hasNativeProgress || (tNow - lastNativeProgressPerf) >= 100) {
+      pollLiveProgressGetter(tNow);
+    }
+    var ul = getLiveLyricUl();
+    if (!ul || !isVinylPlayerOpen() || (cfg && !cfg.vinylGlass) || !isPlaybackRunning()) {
+      return;
+    }
+
+    var isPerf = (!cfg || cfg.perfBoost !== false);
+    var isUnfocused = (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('md3e-window-unfocused')) ||
+      (typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus());
+
+    try {
+      if ((tNow - lastSelfHealPerf) >= 500) {
+        lastSelfHealPerf = tNow;
+        if (ul.isConnected === false) {
+          var freshUl = findLyricUl();
+          if (freshUl) {
+            ul = freshUl;
+            restoreLyricInstant(ul);
+          } else {
+            attachRootLyricMountObserver();
+          }
+        } else if (ul.classList && !ul.classList.contains('md3e-lyric-positioned')) {
+          markUlPositioned(ul);
+        }
+        if (parsedYrcCache.length > 0 && activeYrcSig && ul.__md3eHydratedSig !== activeYrcSig && !hydrateBatchTimer) {
+          hydrateYrcLines(ul);
+        }
+        if (ul.scrollHeight > 0) {
+          if (ul.__md3eLastScrollHeight > 0 &&
+              Math.abs(ul.scrollHeight - ul.__md3eLastScrollHeight) > 24 &&
+              !userScrollActive && !ul.__md3eIsGliding) {
+            ul.__md3eEntriesDirty = true;
+            recenterActiveLineInstant(ul, 18, false);
+          }
+          ul.__md3eLastScrollHeight = ul.scrollHeight;
+        }
+        if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig && activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
+            activeLineEl.__md3eYrcLineKey && activeLineEl.__md3eYrcLineKey !== getLineContentKey(activeLineEl, activeYrcSig)) {
+          hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(ul, activeYrcSig), 0, activeYrcLrcOffsetMs);
+        }
+      }
+      if (isLiveClockActive()) {
+        syncActiveLineFromClock(ul);
+      } else if (ul.classList && ul.classList.contains('md3e-clock-driven')) {
+        ul.classList.remove('md3e-clock-driven');
+      }
+      if (!activeLineEl || activeLineEl.isConnected === false ||
+          (!activeLineEl.classList.contains('current') && !activeLineEl.classList.contains('md3e-active')) ||
+          !activeLineEl.classList.contains('md3e-active') ||
+          (typeof activeLineEl.setAttribute === 'function' && activeLineEl.getAttribute('data-md3e-active') !== '1')) {
+        updateLineFocusClasses(ul);
+      }
+      if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig && activeLineEl.__md3eYrcBlockedSig !== activeYrcSig) {
+        if (!activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig) {
+          hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(ul, activeYrcSig), 0, activeYrcLrcOffsetMs);
+        } else if (activeLineEl.__md3eYrcWords && activeLineEl.classList &&
+            (!activeLineEl.classList.contains('md3e-has-yrc') || (typeof activeLineEl.getAttribute === 'function' && activeLineEl.getAttribute('data-md3e-has-yrc') !== '1'))) {
+          var prevAppYrc = isApplyingClockClass;
+          isApplyingClockClass = true;
+          try {
+            setLineHasYrcMark(activeLineEl, true);
+          } finally {
+            isApplyingClockClass = prevAppYrc;
+          }
+        }
+      }
+      if (activeLineEl && activeLineEl.__md3eYrcWords && activeLineEl.classList.contains('md3e-has-yrc') && activeWords !== activeLineEl.__md3eYrcWords) {
+        activeWords = activeLineEl.__md3eYrcWords;
+        activeLineAllSung = false;
+        activeFirstUnsungIdx = 0;
+        lastWordUpdateTimeMs = -Infinity;
+        prepareLineWaapiSpans(activeWords);
+        forceWordTick = true;
+      }
+      lastWordTickResult = null;
+      if ((!cfg || cfg.motionIntensity !== 'reduced') && activeLineEl && activeWords && activeWords.length > 0) {
+        var wordTimeMs = getWordTimeMs();
+        var wordIntervalMs = isPerf ? (isUnfocused ? 72 : 38) : 15;
+        if (forceWordTick || (tNow - lastWordTickPerf) >= wordIntervalMs) {
+          lastWordTickPerf = tNow;
+          forceWordTick = false;
+          lastWordTickResult = updateWordsForCurrentLine(wordTimeMs);
+        }
+        // Zero-grey safeguard: if YRC timestamps lag >1.5s ahead after >1.2s active (or live clock stalls >1.8s on unstarted first word), fall back cleanly to glowing white
+        var isStuckGreyLive = isLiveClockActive() && activeLineActivatedPerf > 0 && (tNow - activeLineActivatedPerf) > 1200 &&
+          activeWords[0].state === 0 && wordTimeMs < activeWords[0].startMs - 1500;
+        var isStuckGreyUnclocked = !isLiveClockActive() && activeLineActivatedPerf > 0 && (tNow - activeLineActivatedPerf) > 1800 &&
+          activeWords[0].state === 0;
+        if (activeLineEl.classList && activeLineEl.classList.contains('md3e-has-yrc') &&
+            (isStuckGreyLive || isStuckGreyUnclocked)) {
+          resetWordStates(activeWords);
+          setLineHasYrcMark(activeLineEl, false);
+          activeLineEl.__md3eYrcBlockedSig = activeYrcSig;
+          activeWords = null;
+        }
+      }
+    } catch (e) {}
+    if (isPlaybackRunning() && isVinylPlayerOpen()) {
+      var activelySweepingYrc = Boolean((!cfg || cfg.motionIntensity !== 'reduced') && activeLineEl && activeWords && activeWords.length > 0 && !activeLineAllSung);
+      if (!activelySweepingYrc) {
+        var idleWaitMs = 140;
+        if (ul && ul.__md3eLineEntries && typeof ul.__md3eClockIdx === 'number' &&
+            ul.__md3eClockIdx >= 0 && ul.__md3eClockIdx + 1 < ul.__md3eLineEntries.length) {
+          var untilNextLine = ul.__md3eLineEntries[ul.__md3eClockIdx + 1].startMs - getLineTimeMs();
+          if (Number.isFinite(untilNextLine)) {
+            idleWaitMs = Math.min(200, Math.max(80, Math.round(untilNextLine - 50)));
+          }
+        }
+        wordTimerId = setTimeout(tickWordProgress, idleWaitMs);
+        if (wordTimerId && typeof wordTimerId.unref === 'function') wordTimerId.unref();
+      } else if (isPerf && lastWordTickResult && lastWordTickResult.allWaapi) {
+        var untilEvent = Number.isFinite(lastWordTickResult.nextEventMs)
+          ? (lastWordTickResult.nextEventMs - getWordTimeMs())
+          : 120;
+        var waapiWaitMs = Math.min(isUnfocused ? 200 : 160, Math.max(24, Math.round(untilEvent)));
+        wordTimerId = setTimeout(function () {
+          wordTimerId = null;
+          forceWordTick = true;
+          if (typeof requestAnimationFrame === 'function') {
+            wordRafId = requestAnimationFrame(tickWordProgress);
+          } else {
+            tickWordProgress();
+          }
+        }, waapiWaitMs);
+        if (wordTimerId && typeof wordTimerId.unref === 'function') wordTimerId.unref();
+      } else if (isPerf && lastWordTickResult && !lastWordTickResult.anySinging &&
+          lastWordTickResult.nextStartMs < Infinity && (lastWordTickResult.nextStartMs - getWordTimeMs()) > 85) {
+        var gapMs = Math.min(180, Math.max(36, Math.round(lastWordTickResult.nextStartMs - getWordTimeMs() - 40)));
+        wordTimerId = setTimeout(tickWordProgress, gapMs);
+        if (wordTimerId && typeof wordTimerId.unref === 'function') wordTimerId.unref();
+      } else if (isPerf && typeof setTimeout === 'function') {
+        var nextDelayMs = isUnfocused ? 64 : 32;
+        wordTimerId = setTimeout(function () {
+          wordTimerId = null;
+          if (typeof requestAnimationFrame === 'function') {
+            wordRafId = requestAnimationFrame(tickWordProgress);
+          } else {
+            tickWordProgress();
+          }
+        }, nextDelayMs);
+        if (wordTimerId && typeof wordTimerId.unref === 'function') wordTimerId.unref();
+      } else if (typeof requestAnimationFrame === 'function') {
+        wordRafId = requestAnimationFrame(tickWordProgress);
+      }
+    }
+  }
+
+  function ensureWordLoop() {
+    var cfg = peekConfig();
+    var ul = getLiveLyricUl();
+    var isHidden = typeof document !== 'undefined' && document.hidden === true;
+    var hasWork = Boolean(hasNativeProgress || trackSwitchPending || progressGetter || parsedYrcCache.length > 0 || (activeLineEl && activeWords && activeWords.length > 0));
+    var shouldRun = Boolean(
+      !isHidden &&
+      ul &&
+      isVinylPlayerOpen() &&
+      (!cfg || cfg.vinylGlass) &&
+      hasWork &&
+      isPlaybackRunning() &&
+      typeof requestAnimationFrame === 'function'
+    );
+
+    if (!shouldRun) {
+      stopWordLoop();
+      return;
+    }
+    if (wordRafId === null && wordTimerId === null) {
+      wordRafId = requestAnimationFrame(tickWordProgress);
+    }
+  }
+
+  function findLyricUl() {
+    return document.getElementById('mod_pc_lyric_record') ||
+      document.querySelector('[class*="LyricDisplayInnerContainer_"] ul.lyric, [class*="LyricDisplayInnerContainer_"] .lyric, [class*="LyricDefaultPageContainer_"] .lyric');
+  }
+
+  function getLiveLyricUl() {
+    return (observedLyricUl && observedLyricUl.isConnected !== false) ? observedLyricUl : findLyricUl();
+  }
+
+  function cancelVinylOpenTasks() {
+    if (settleTimer1 !== null) {
+      clearTimeout(settleTimer1);
+      settleTimer1 = null;
+    }
+    if (positionSafetyTimer !== null) {
+      clearTimeout(positionSafetyTimer);
+      positionSafetyTimer = null;
+    }
+    if (noTransitionTimer !== null) {
+      clearTimeout(noTransitionTimer);
+      noTransitionTimer = null;
+    }
+    if (openingSnapRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(openingSnapRaf);
+      openingSnapRaf = null;
+    }
+    if (openingSnapRaf2 !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(openingSnapRaf2);
+      openingSnapRaf2 = null;
+    }
+    if (vinylMountWatchRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(vinylMountWatchRaf);
+      vinylMountWatchRaf = null;
+    }
+    if (observedLyricUl && observedLyricUl.classList) {
+      observedLyricUl.classList.remove('md3e-no-transition');
+    }
+  }
+
+  function onVinylClosing() {
+    cancelVinylOpenTasks();
+    stopWordLoop();
+  }
+
+  function watchForLyricMount() {
+    if (vinylMountWatchRaf !== null || typeof requestAnimationFrame !== 'function') return;
+    vinylMountWatchStart = nowMs();
+    var stepWatch = function () {
+      vinylMountWatchRaf = null;
+      if (!isVinylPlayerOpen()) return;
+      var ul = findLyricUl();
+      if (ul && ul.querySelectorAll('li.line').length > 0) {
+        attachTrackAreaObserver();
+        restoreLyricInstant(ul);
+        return;
+      }
+      if ((nowMs() - vinylMountWatchStart) < 1500) {
+        vinylMountWatchRaf = requestAnimationFrame(stepWatch);
+      } else if (ul) {
+        markUlPositioned(ul);
+      }
+    };
+    vinylMountWatchRaf = requestAnimationFrame(stepWatch);
+  }
+
+  function attachRootLyricMountObserver() {
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
+    var vinylContainer = document.querySelector('[class*="VinylPageContainer_"]') ||
+      document.getElementById('page_pc_songplay') ||
+      document.getElementById('vinyl-page-container');
+    var target = vinylContainer || document.body;
+    if (!target) return;
+    if (rootLyricMountObserver && rootLyricMountTarget === target && target.isConnected !== false) {
+      return;
+    }
+    if (!rootLyricMountObserver) {
+      rootLyricMountObserver = new MutationObserver(function () {
+        if (rootLyricMountTarget === document.body) {
+          var nextVinyl = document.querySelector('[class*="VinylPageContainer_"]') ||
+            document.getElementById('page_pc_songplay') ||
+            document.getElementById('vinyl-page-container');
+          if (nextVinyl && nextVinyl !== rootLyricMountTarget) {
+            rootLyricMountTarget = nextVinyl;
+            rootLyricMountObserver.disconnect();
+            rootLyricMountObserver.observe(nextVinyl, { childList: true, subtree: true });
+          }
+        }
+        if (observedLyricUl && observedLyricUl.isConnected !== false &&
+            observedLyricUl.classList && observedLyricUl.classList.contains('md3e-lyric-positioned')) {
+          return;
+        }
+        var ul = findLyricUl();
+        if (ul && !ul.classList.contains('md3e-lyric-positioned') && ul.querySelectorAll('li.line').length > 0) {
+          restoreLyricInstant(ul);
+        }
+      });
+    } else {
+      rootLyricMountObserver.disconnect();
+    }
+    rootLyricMountTarget = target;
+    rootLyricMountObserver.observe(target, { childList: true, subtree: true });
+  }
+
+  function disconnectRootLyricMountObserver() {
+    if (rootLyricMountObserver && typeof rootLyricMountObserver.disconnect === 'function') {
+      rootLyricMountObserver.disconnect();
+    }
+    rootLyricMountTarget = null;
+  }
+
+  function ensureUlVerticalPadding(ul) {
+    if (ul && ul.style && !ul.style.paddingTop && ul.clientHeight > 80 && typeof ul.getBoundingClientRect === 'function') {
+      var halfH = Math.round(ul.clientHeight / 2);
+      ul.style.paddingTop = Math.max(0, halfH - 20) + 'px';
+      ul.style.paddingBottom = halfH + 'px';
+      ul.__md3eLastPaddingKey = ul.style.paddingTop + '|' + ul.style.paddingBottom;
+    }
+  }
+
+  function restoreLyricInstant(ul) {
+    if (!ul) return;
+    cancelVinylOpenTasks();
+    initNativeClock();
+    syncFreeStartTime();
+    vinylOpenedAt = nowMs();
+    userScrollActive = false;
+    setBackBtnVisible(false);
+
+    var isSameHydratedUl = Boolean(
+      ul === observedLyricUl &&
+      ul.isConnected !== false &&
+      activeYrcSig &&
+      ul.__md3eHydratedSig === activeYrcSig &&
+      ul.querySelectorAll('li.line').length > 0
+    );
+
+    if (!isSameHydratedUl) {
+      ul.__md3eEntriesDirty = true;
+      ul.__md3eCheckStrayCurrent = true;
+    }
+    if (ul.classList) ul.classList.add('md3e-no-transition');
+    ensureUlVerticalPadding(ul);
+
+    attachLyricObserver(ul);
+    if (ul.isConnected !== false) {
+      disconnectRootLyricMountObserver();
+    }
+    patchSmoothScroll(ul);
+    ensureBackToPlayingBtn(ul);
+    hydrateYrcLines(ul);
+
+    var synced = syncActiveLineFromClock(ul, { instant: true, checkStray: !isSameHydratedUl });
+    if (!synced) {
+      updateLineFocusClasses(ul);
+      snapToActiveLine(ul);
+    }
+    if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+      activeWords = activeLineEl.__md3eYrcWords;
+    }
+    if (activeWords && activeWords.length > 0) {
+      forceWordTick = true;
+      updateWordsForCurrentLine(getWordTimeMs());
+    }
+    if (ul.scrollHeight > 0) {
+      ul.__md3eLastScrollHeight = ul.scrollHeight;
+    }
+    ensureWordLoop();
+
+    if (ul.clientHeight > 40) {
+      markUlPositioned(ul);
+    } else {
+      positionSafetyTimer = setTimeout(function () {
+        positionSafetyTimer = null;
+        var curUl = getLiveLyricUl() || ul;
+        if (!curUl) return;
+        if (curUl.clientHeight > 40 && !userScrollActive && isVinylPlayerOpen()) {
+          if (!syncActiveLineFromClock(curUl, { instant: true, checkStray: true })) {
+            updateLineFocusClasses(curUl);
+            snapToActiveLine(curUl);
+          }
+        }
+        markUlPositioned(curUl);
+      }, 120);
+      if (positionSafetyTimer && typeof positionSafetyTimer.unref === 'function') {
+        positionSafetyTimer.unref();
+      }
+    }
+
+    if (typeof requestAnimationFrame === 'function') {
+      openingSnapRaf = requestAnimationFrame(function () {
+        openingSnapRaf = null;
+        var curUl = findLyricUl() || ul;
+        if (curUl && curUl.clientHeight > 40 && !userScrollActive && isVinylPlayerOpen()) {
+          if (!syncActiveLineFromClock(curUl, { instant: true, checkStray: !isSameHydratedUl })) {
+            updateLineFocusClasses(curUl);
+            snapToActiveLine(curUl);
+          }
+        }
+        if (curUl && (curUl.clientHeight > 40 || !curUl.querySelectorAll('li.line').length)) {
+          markUlPositioned(curUl);
+        }
+      });
+    } else {
+      markUlPositioned(ul);
+    }
+
+    noTransitionTimer = setTimeout(function () {
+      noTransitionTimer = null;
+      var curUl = getLiveLyricUl() || ul;
+      if (curUl && curUl.classList) curUl.classList.remove('md3e-no-transition');
+      if (ul && ul !== curUl && ul.classList) ul.classList.remove('md3e-no-transition');
+    }, 340);
+    if (noTransitionTimer && typeof noTransitionTimer.unref === 'function') {
+      noTransitionTimer.unref();
+    }
+  }
+
+  function scheduleOperatorRecenter() {
+    userScrollActive = false;
+    setBackBtnVisible(false);
+    for (var i = 0; i < operatorRecenterTimers.length; i++) {
+      clearTimeout(operatorRecenterTimers[i]);
+    }
+    operatorRecenterTimers = [];
+    var recenterNow = function () {
+      var curUl = getLiveLyricUl();
+      if (!curUl || !isVinylPlayerOpen()) return;
+      var prevRawOff = lastAppliedRawOffsetMs;
+      var prevUserOff = activeUserOffsetMs;
+      getLyricSourceData(curUl);
+      if (lastAppliedRawOffsetMs !== prevRawOff || activeUserOffsetMs !== prevUserOff) {
+        onLyricDataChange();
+      }
+      if (userScrollActive) return;
+      curUl.__md3eEntriesDirty = true;
+      if (isLiveClockActive()) {
+        syncActiveLineFromClock(curUl, { instant: true, checkStray: true });
+      }
+      recenterActiveLineInstant(curUl, 10, true);
+      if (curUl.scrollHeight > 0) curUl.__md3eLastScrollHeight = curUl.scrollHeight;
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(recenterNow);
+    }
+    var delays = [100, 260];
+    for (var d = 0; d < delays.length; d++) {
+      var tid = setTimeout(recenterNow, delays[d]);
+      if (tid && typeof tid.unref === 'function') tid.unref();
+      operatorRecenterTimers.push(tid);
+    }
+  }
+
+  function attachTrackAreaObserver() {
+    if (!observedTrackArea || !observedTrackArea.isConnected) {
+      var area = document.querySelector('[class*="TrackDisplayContainer_"] .area');
+      if (area && area !== observedTrackArea && typeof MutationObserver !== 'undefined') {
+        observedTrackArea = area;
+        if (!trackAreaObserver) {
+          trackAreaObserver = new MutationObserver(function () {
+            if (observedLyricUl && observedLyricUl.isConnected !== false) return;
+            var ul = findLyricUl();
+            if (ul && (ul !== observedLyricUl || (observedLyricUl && !observedLyricUl.isConnected))) {
+              restoreLyricInstant(ul);
+            }
+          });
+        } else {
+          trackAreaObserver.disconnect();
+        }
+        trackAreaObserver.observe(area, { childList: true, subtree: true });
+      }
+    }
+
+    if (!tabDelegationBound && document && typeof document.addEventListener === 'function') {
+      tabDelegationBound = true;
+      document.addEventListener('click', function (ev) {
+        if (!ev || !ev.target || !ev.target.closest) return;
+        if (isVinylPlayerOpen() && ev.target.closest(
+          '[class*="LyricOperatorContainer_"], [class*="LyricSetting"], [class*="FontSize"]'
+        )) {
+          scheduleOperatorRecenter();
+          return;
+        }
+        if (isVinylPlayerOpen() && ev.target.closest('.cmd-popover-wrapper') &&
+            document.querySelector('[class*="VinylPageContainer_"] [class*="LyricOperatorContainer_"]')) {
+          scheduleOperatorRecenter();
+          return;
+        }
+        var tab = ev.target.closest('[class*="TrackDisplayContainer_"] .tab-group .tab, #demo-tab-lyrics');
+        if (!tab) return;
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(function () {
+            var ul = findLyricUl();
+            if (ul && (ul !== observedLyricUl || (observedLyricUl && !observedLyricUl.isConnected))) {
+              restoreLyricInstant(ul);
+            }
+          });
+        }
+      }, true);
+    }
+  }
+
+  function attachLyricObserver(ul) {
+    if (!ul || ul === observedLyricUl) return;
+    observedLyricUl = ul;
+    activeLineEl = null;
+    activeWords = null;
+
+    if (!lyricObserver) {
+      lyricObserver = new MutationObserver(function (mutations) {
+        if (isApplyingClockClass) return;
+        var hasChildList = false;
+        var hasLineClass = false;
+        var hasDataTime = false;
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          var t = m.target;
+          if (t && isMd3eOwnedNode(t)) continue;
+          if (t && t.closest && t.closest('.md3e-yrc-line')) continue;
+          if (m.type === 'childList') {
+            if (hasNonMd3eNode(m.addedNodes) || hasNonMd3eNode(m.removedNodes)) {
+              hasChildList = true;
+            }
+          } else if (m.type === 'attributes' && t && t.classList &&
+              (t.classList.contains('line') || t.classList.contains('lyric-line'))) {
+            if (m.attributeName === 'data-time') {
+              hasDataTime = true;
+            } else if (m.attributeName === 'class') {
+              hasLineClass = true;
+            }
+          }
+        }
+        if (hasChildList || hasDataTime) {
+          ul.__md3eLineEntriesSig = '';
+          ul.__md3eEntriesDirty = true;
+          ul.__md3eCheckStrayCurrent = true;
+          ul.__md3eClockIdx = -1;
+          ul.__md3eYrcUsedMap = null;
+          ul.__md3eHydratedSig = '';
+          ul.__md3eHydratedCount = 0;
+          if (activeLineEl && activeLineEl.isConnected === false) {
+            activeLineEl = null;
+            activeWords = null;
+          }
+          if (hasChildList && !userScrollActive && isVinylPlayerOpen() && typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function () {
+              var curUl = getLiveLyricUl();
+              if (curUl && !userScrollActive && isVinylPlayerOpen()) {
+                recenterActiveLineInstant(curUl, 16, true);
+                if (curUl.scrollHeight > 0) curUl.__md3eLastScrollHeight = curUl.scrollHeight;
+              }
+            });
+          }
+          scheduleScan();
+          return;
+        }
+        if (hasLineClass) {
+          ul.__md3eCheckStrayCurrent = true;
+          if (isLiveClockActive()) {
+            syncActiveLineFromClock(ul, { instant: false, checkStray: true });
+            if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+              activeWords = activeLineEl.__md3eYrcWords;
+              forceWordTick = true;
+            }
+            if (activeWords && activeWords.length > 0) {
+              updateWordsForCurrentLine(getWordTimeMs());
+            }
+            return;
+          }
+          scheduleScan();
+        }
+      });
+    } else {
+      lyricObserver.disconnect();
+    }
+
+    lyricObserver.observe(ul, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'data-time']
+    });
+
+    ul.__md3eLastScrollHeight = ul.scrollHeight || 0;
+    ul.__md3eLastPaddingKey = ul.style ? ((ul.style.paddingTop || '') + '|' + (ul.style.paddingBottom || '')) : '';
+    if (typeof MutationObserver !== 'undefined') {
+      if (!ulStyleObserver) {
+        ulStyleObserver = new MutationObserver(function () {
+          var curUl = getLiveLyricUl();
+          if (!curUl) return;
+          var nextPaddingKey = curUl.style ? ((curUl.style.paddingTop || '') + '|' + (curUl.style.paddingBottom || '')) : '';
+          if (nextPaddingKey !== curUl.__md3eLastPaddingKey) {
+            curUl.__md3eLastPaddingKey = nextPaddingKey;
+            if (!userScrollActive && isVinylPlayerOpen()) {
+              recenterActiveLineInstant(curUl, 4);
+            }
+          }
+        });
+      } else {
+        ulStyleObserver.disconnect();
+      }
+      ulStyleObserver.observe(ul, {
+        childList: false,
+        subtree: false,
+        attributes: true,
+        attributeFilter: ['style']
+      });
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      if (!ulResizeObserver) {
+        ulResizeObserver = new ResizeObserver(function () {
+          var curUl = getLiveLyricUl();
+          if (!curUl || userScrollActive || !isVinylPlayerOpen()) return;
+          recenterActiveLineInstant(curUl, 12);
+        });
+      } else {
+        ulResizeObserver.disconnect();
+      }
+      ulResizeObserver.observe(ul);
+    }
+  }
+
+  function scanNow() {
+    initNativeClock();
+    attachRootLyricMountObserver();
+    attachTrackAreaObserver();
+    syncFreeStartTime();
+    var ul = findLyricUl();
+    if (!ul) {
+      observedLyricUl = null;
+      activeLineEl = null;
+      activeWords = null;
+      setBackBtnVisible(false);
+      stopWordLoop();
+      return;
+    }
+    var isNewMount = ul !== observedLyricUl;
+    if ((isNewMount || (ul.classList && !ul.classList.contains('md3e-lyric-positioned'))) && isVinylPlayerOpen()) {
+      restoreLyricInstant(ul);
+      return;
+    }
+    attachLyricObserver(ul);
+    patchSmoothScroll(ul);
+    hydrateYrcLines(ul);
+    if (!syncActiveLineFromClock(ul, { instant: false })) {
+      updateLineFocusClasses(ul);
+    }
+    if (!ul.querySelectorAll('li.line').length) {
+      markUlPositioned(ul);
+    }
+    ensureWordLoop();
+  }
+
+  function scheduleScan() {
+    if (scanTimer !== null) return;
+    scanTimer = setTimeout(function () {
+      scanTimer = null;
+      scanNow();
+    }, 32);
+    if (scanTimer && typeof scanTimer.unref === 'function') scanTimer.unref();
+  }
+
+  function prepareForVinylOpen() {
+    attachRootLyricMountObserver();
+    initNativeClock();
+    syncFreeStartTime();
+    var ul = findLyricUl();
+    if (ul && ul.querySelectorAll('li.line').length > 0) {
+      attachTrackAreaObserver();
+      restoreLyricInstant(ul);
+    } else {
+      vinylOpenedAt = nowMs();
+      if (ul) attachLyricObserver(ul);
+      watchForLyricMount();
+    }
+  }
+
+  function onVinylOpening() {
+    initNativeClock();
+    syncFreeStartTime();
+    attachRootLyricMountObserver();
+    if (vinylMountWatchRaf !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(vinylMountWatchRaf);
+      vinylMountWatchRaf = null;
+    }
+    var ul = findLyricUl();
+    if (ul && ul === observedLyricUl && ul.isConnected !== false &&
+        ul.classList && ul.classList.contains('md3e-lyric-positioned') &&
+        activeYrcSig && ul.__md3eHydratedSig === activeYrcSig &&
+        (nowMs() - vinylOpenedAt) < 350 && (wordRafId !== null || wordTimerId !== null)) {
+      ensureWordLoop();
+      return;
+    }
+    if (ul && ul.querySelectorAll('li.line').length > 0) {
+      attachTrackAreaObserver();
+      restoreLyricInstant(ul);
+    } else {
+      vinylOpenedAt = nowMs();
+      if (ul) attachLyricObserver(ul);
+      watchForLyricMount();
+    }
+  }
+
+  function onTrackChange(trackId) {
+    var tid = trackId ? String(trackId) : '';
+    if (tid && tid === lastTrackId) return;
+    lastTrackId = tid;
+    lastTrackChangePerf = nowMs();
+    stalePlayId = activePlayId;
+    trackSwitchPending = true;
+
+    clockBaseMs = 0;
+    clockBasePerf = nowMs();
+    lastRawProgressMs = -1;
+    hasNativeProgress = false;
+    lastNativeProgressPerf = 0;
+    baseLyricKey = '';
+    baseLyricOffsetMs = 0;
+    baseFirstDataTimeMs = NaN;
+    baseAnchorIdx = -1;
+    activeUserOffsetMs = 0;
+    lastAppliedRawOffsetMs = 0;
+    activeLineEl = null;
+    activeWords = null;
+    activeLineAllSung = false;
+    activeFirstUnsungIdx = 0;
+    lastWordUpdateTimeMs = -Infinity;
+    forceWordTick = true;
+    activeLineActivatedPerf = 0;
+
+    if (hydrateBatchTimer !== null) {
+      clearTimeout(hydrateBatchTimer);
+      hydrateBatchTimer = null;
+    }
+    if (onLyricDataRafId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(onLyricDataRafId);
+      onLyricDataRafId = null;
+    }
+    if (onLyricDataSettleTimer !== null) {
+      clearTimeout(onLyricDataSettleTimer);
+      onLyricDataSettleTimer = null;
+    }
+
+    if (isVinylPlayerOpen()) {
+      attachRootLyricMountObserver();
+    }
+    var ul = getLiveLyricUl();
+    if (ul) {
+      ul.__md3eLineEntriesSig = '';
+      ul.__md3eEntriesDirty = true;
+      ul.__md3eCheckStrayCurrent = true;
+      ul.__md3eClockIdx = -1;
+      ul.__md3eYrcUsedMap = null;
+      ul.__md3eHydratedSig = '';
+      ul.__md3eHydratedCount = 0;
+      ul.__md3eLastScrolledLineEl = null;
+      if (ul.classList) ul.classList.remove('md3e-clock-driven');
+      markUlPositioned(ul);
+    }
+    ensureWordLoop();
+  }
+
+  function runPostLyricCommitSync() {
+    var nextUl = findLyricUl();
+    if (!nextUl) return;
+    attachTrackAreaObserver();
+    attachLyricObserver(nextUl);
+    patchSmoothScroll(nextUl);
+    ensureUlVerticalPadding(nextUl);
+    nextUl.__md3eLineEntriesSig = '';
+    nextUl.__md3eEntriesDirty = true;
+    nextUl.__md3eCheckStrayCurrent = true;
+    nextUl.__md3eClockIdx = -1;
+    var prevRawOff = lastAppliedRawOffsetMs;
+    var prevUserOff = activeUserOffsetMs;
+    hydrateYrcLines(nextUl);
+    if (lastAppliedRawOffsetMs !== prevRawOff || activeUserOffsetMs !== prevUserOff) {
+      clearAllWordStates(nextUl);
+      activeLineAllSung = false;
+    }
+    var isRecentTrackSwitch = Boolean(trackSwitchPending || (lastTrackChangePerf > 0 && (nowMs() - lastTrackChangePerf) < 1500));
+    if (isLiveClockActive()) {
+      syncActiveLineFromClock(nextUl, {
+        instant: isVinylPlayerOpen() && ((nowMs() - vinylOpenedAt) < 500 || isRecentTrackSwitch),
+        checkStray: true
+      });
+    } else {
+      updateLineFocusClasses(nextUl);
+    }
+    if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
+      activeWords = activeLineEl.__md3eYrcWords;
+    }
+    if (activeWords && activeWords.length > 0) {
+      forceWordTick = true;
+      updateWordsForCurrentLine(getWordTimeMs());
+    }
+    if (!userScrollActive && isVinylPlayerOpen()) {
+      recenterActiveLineInstant(nextUl, isRecentTrackSwitch ? 4 : 16, isRecentTrackSwitch);
+      if (nextUl.scrollHeight > 0) nextUl.__md3eLastScrollHeight = nextUl.scrollHeight;
+    }
+    markUlPositioned(nextUl);
+    ensureWordLoop();
+  }
+
+  function onLyricDataChange() {
+    var ul = findLyricUl();
+    if (!ul) return;
+    attachLyricObserver(ul);
+    patchSmoothScroll(ul);
+    ensureUlVerticalPadding(ul);
+    ul.__md3eLineEntriesSig = '';
+    ul.__md3eEntriesDirty = true;
+    ul.__md3eCheckStrayCurrent = true;
+    ul.__md3eClockIdx = -1;
+    ul.__md3eYrcUsedMap = null;
+    ul.__md3eHydratedSig = '';
+    ul.__md3eHydratedCount = 0;
+    if (activeLineEl && activeLineEl.isConnected === false) {
+      activeLineEl = null;
+      activeWords = null;
+    }
+    var prevRawOff = lastAppliedRawOffsetMs;
+    var prevUserOff = activeUserOffsetMs;
+    var hydratedTotal = hydrateYrcLines(ul);
+    var offsetChanged = (lastAppliedRawOffsetMs !== prevRawOff || activeUserOffsetMs !== prevUserOff);
+    if (offsetChanged) {
+      clearAllWordStates(ul);
+      activeLineAllSung = false;
+      forceWordTick = true;
+    }
+    var isRecentTrackSwitch = Boolean(trackSwitchPending || (lastTrackChangePerf > 0 && (nowMs() - lastTrackChangePerf) < 1500));
+    var synced = false;
+    if (isLiveClockActive()) {
+      synced = syncActiveLineFromClock(ul, {
+        instant: isVinylPlayerOpen() && ((nowMs() - vinylOpenedAt) < 400 || isRecentTrackSwitch),
+        checkStray: true
+      });
+    }
+    if (!synced) {
+      updateLineFocusClasses(ul);
+    }
+    if (activeWords && activeWords.length > 0) {
+      forceWordTick = offsetChanged;
+      lastWordTickPerf = nowMs();
+      updateWordsForCurrentLine(getWordTimeMs());
+    }
+    if (!userScrollActive && isVinylPlayerOpen() && (isRecentTrackSwitch || !synced)) {
+      recenterActiveLineInstant(ul, 4, true);
+      if (ul.scrollHeight > 0) ul.__md3eLastScrollHeight = ul.scrollHeight;
+    }
+    markUlPositioned(ul);
+
+    // Schedule post-React commit pass whenever DOM lines aren't hydrated yet, within track-switch settle window, or offset changed
+    var shouldPostSync = offsetChanged || isRecentTrackSwitch || (hydratedTotal === 0 && parsedYrcCache.length > 0);
+    if (shouldPostSync && typeof requestAnimationFrame === 'function') {
+      if (onLyricDataRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(onLyricDataRafId);
+      }
+      onLyricDataRafId = requestAnimationFrame(function () {
+        onLyricDataRafId = null;
+        runPostLyricCommitSync();
+      });
+    }
+    if (shouldPostSync) {
+      if (onLyricDataSettleTimer !== null) {
+        clearTimeout(onLyricDataSettleTimer);
+        onLyricDataSettleTimer = null;
+      }
+      onLyricDataSettleTimer = setTimeout(function () {
+        onLyricDataSettleTimer = null;
+        runPostLyricCommitSync();
+      }, 160);
+      if (onLyricDataSettleTimer && typeof onLyricDataSettleTimer.unref === 'function') {
+        onLyricDataSettleTimer.unref();
+      }
+    }
+    ensureWordLoop();
+  }
+
+  function onPlayingStateChange(val) {
+    var nextPlaying = null;
+    if (typeof val === 'boolean') {
+      nextPlaying = val;
+    } else if (typeof val === 'number' && Number.isFinite(val)) {
+      nextPlaying = isReduxPlayingCode(val);
+    }
+    if (nextPlaying !== null) {
+      var tNow = nowMs();
+      lastReduxStatePerf = tNow;
+      var wasRunning = isPlaybackRunning();
+      reduxPlaying = nextPlaying;
+      if (!nextPlaying) {
+        if (wasRunning) {
+          clockBaseMs = getCurrentTimeMs();
+        }
+        clockBasePerf = tNow;
+        nativePlaying = false;
+        lastNativeStatePerf = tNow;
+        pauseActiveWaapiSweeps();
+        stopWordLoop();
+        return;
+      }
+      if (!wasRunning) {
+        clockBasePerf = tNow;
+        if (hasNativeProgress) lastNativeProgressPerf = tNow;
+        syncFreeStartTime();
+      }
+      nativePlaying = true;
+      lastNativeStatePerf = tNow;
+      forceWordTick = true;
+    }
+    ensureWordLoop();
+  }
+
+  function onVisibilityChange(hidden) {
+    if (hidden) {
+      stopWordLoop();
+      return;
+    }
+    if (isVinylPlayerOpen()) {
+      var ul = findLyricUl();
+      if (ul) {
+        syncActiveLineFromClock(ul, { instant: false, checkStray: true });
+        if (activeWords && activeWords.length > 0) {
+          activeLineAllSung = false;
+          forceWordTick = false;
+          lastWordTickPerf = nowMs();
+          updateWordsForCurrentLine(getWordTimeMs());
+        }
+      }
+      ensureWordLoop();
+    }
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+    startedAtPerf = nowMs();
+    initNativeClock();
+    attachRootLyricMountObserver();
+    scanNow();
+    setInterval(function () {
+      if ((typeof document !== 'undefined' && document.hidden === true) || !isVinylPlayerOpen()) return;
+      var ulAlive = Boolean(observedLyricUl && observedLyricUl.isConnected !== false);
+      var ulPositioned = Boolean(ulAlive && observedLyricUl.classList && observedLyricUl.classList.contains('md3e-lyric-positioned'));
+      if (isPlaybackRunning() || !ulAlive) {
+        pollLiveProgressGetter(nowMs());
+      }
+      if (!ulAlive || !ulPositioned || (activeLineEl && activeLineEl.isConnected === false)) {
+        scanNow();
+      } else if (wordRafId === null && wordTimerId === null && isPlaybackRunning()) {
+        ensureWordLoop();
+      }
+    }, 1500);
+  }
+
+    return {
+    start: start,
+    scanNow: scanNow,
+    prepareForVinylOpen: prepareForVinylOpen,
+    onVinylOpening: onVinylOpening,
+    onVinylClosing: onVinylClosing,
+    onTrackChange: onTrackChange,
+    onLyricDataChange: onLyricDataChange,
+    onPlayingStateChange: onPlayingStateChange,
+    onVisibilityChange: onVisibilityChange,
+    restoreLyricInstant: restoreLyricInstant,
+    snapToActiveLine: snapToActiveLine,
+    scrollBackToPlaying: scrollBackToPlaying,
+    syncActiveLineFromClock: syncActiveLineFromClock,
+    isLiveClockActive: isLiveClockActive,
+    isPlaybackRunning: isPlaybackRunning,
+    getNativeBridgeMode: function () { return nativeBridgeMode; },
+    refreshLocale: refreshLocale,
+    parseYrc: parseYrc,
+    getCurrentTimeMs: getCurrentTimeMs
+  };
+})();

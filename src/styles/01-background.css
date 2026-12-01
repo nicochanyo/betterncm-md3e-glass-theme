@@ -1,0 +1,284 @@
+/* ==========================================================================
+   01 — Custom Wallpaper Stage, Blur, Dark Overlay Scrim & MD3E Aurora Mesh
+   ========================================================================== */
+
+#md3e-bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  transform: translate3d(0, 0, 0);
+  background: rgb(var(--md3e-surface-lowest-rgb));
+  transition: background-color 420ms var(--md3e-ease-effects);
+}
+
+#md3e-bg-aurora {
+  position: absolute;
+  inset: -6%;
+  pointer-events: none;
+  opacity: 0.96;
+  filter: var(--md3e-aurora-filter, brightness(var(--md3e-aurora-brightness, 1)));
+  transition: filter 220ms var(--md3e-ease-effects);
+}
+
+.md3e-fluid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#md3e-bg-aurora.is-webgl-fluid {
+  filter: none !important;
+}
+
+#md3e-bg-aurora.is-webgl-fluid .md3e-aurora-layer,
+#md3e-bg-aurora.is-webgl-fluid .md3e-aurora-orb {
+  display: none !important;
+}
+
+.md3e-aurora-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 560ms var(--md3e-ease-effects);
+}
+
+.md3e-aurora-layer.is-a {
+  background:
+    radial-gradient(ellipse 68% 58% at 18% 20%, rgba(var(--md3e-primary-rgb), 0.56) 0%, rgba(var(--md3e-primary-rgb), 0) 70%),
+    radial-gradient(ellipse 60% 54% at 86% 24%, rgba(var(--md3e-tertiary-rgb), 0.44) 0%, rgba(var(--md3e-tertiary-rgb), 0) 72%),
+    radial-gradient(ellipse 70% 56% at 52% 90%, rgba(var(--md3e-secondary-rgb), 0.36) 0%, rgba(var(--md3e-secondary-rgb), 0) 72%);
+}
+
+.md3e-aurora-layer.is-active {
+  opacity: 1;
+}
+
+body.md3e-aurora-dynamic .md3e-aurora-layer.is-active {
+  opacity: 0;
+}
+
+.md3e-aurora-orb {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.92;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 460ms var(--md3e-ease-effects);
+}
+
+#md3e-bg-aurora.is-orb-swapping .md3e-aurora-orb {
+  opacity: 0 !important;
+  transition: opacity 220ms ease !important;
+}
+
+body:not(.md3e-aurora-dynamic) #md3e-bg-aurora .md3e-aurora-orb {
+  display: none !important;
+}
+
+body.md3e-aurora-dynamic .md3e-aurora-orb {
+  will-change: transform;
+}
+
+.md3e-aurora-orb.is-1 {
+  width: 104%;
+  height: 84%;
+  top: -18%;
+  left: -20%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-primary-rgb), 0.64) 0%,
+    rgba(var(--md3e-primary-rgb), 0.32) 36%,
+    rgba(var(--md3e-primary-rgb), 0.09) 70%,
+    rgba(var(--md3e-primary-rgb), 0) 100%
+  );
+}
+
+.md3e-aurora-orb.is-2 {
+  width: 96%;
+  height: 82%;
+  top: -16%;
+  right: -20%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-tertiary-rgb), 0.56) 0%,
+    rgba(var(--md3e-tertiary-rgb), 0.26) 36%,
+    rgba(var(--md3e-tertiary-rgb), 0.07) 70%,
+    rgba(var(--md3e-tertiary-rgb), 0) 100%
+  );
+}
+
+.md3e-aurora-orb.is-3 {
+  width: 108%;
+  height: 82%;
+  bottom: -22%;
+  left: -2%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-secondary-rgb), 0.50) 0%,
+    rgba(var(--md3e-secondary-rgb), 0.22) 36%,
+    rgba(var(--md3e-secondary-rgb), 0.06) 70%,
+    rgba(var(--md3e-secondary-rgb), 0) 100%
+  );
+}
+
+.md3e-aurora-orb.is-gpu-scaled {
+  width: 160px;
+  height: 128px;
+  margin-left: -80px;
+  margin-top: -64px;
+  right: auto;
+  bottom: auto;
+  transform-origin: center center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.md3e-aurora-orb.is-1.is-gpu-scaled {
+  left: 32%;
+  top: 24%;
+}
+
+.md3e-aurora-orb.is-2.is-gpu-scaled {
+  left: 72%;
+  top: 25%;
+}
+
+.md3e-aurora-orb.is-3.is-gpu-scaled {
+  left: 52%;
+  top: 81%;
+}
+
+body.md3e-light #md3e-bg-aurora .md3e-aurora-orb {
+  opacity: 0.58;
+}
+
+/* Stop rendering aurora mesh completely when a wallpaper image is active */
+body.md3e-has-wallpaper #md3e-bg-aurora {
+  display: none !important;
+  animation: none !important;
+}
+
+.md3e-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: var(--md3e-bg-pos);
+  background-size: var(--md3e-bg-fit);
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 540ms var(--md3e-ease-effects), filter 220ms var(--md3e-ease-effects);
+  filter: blur(var(--md3e-bg-blur)) brightness(var(--md3e-bg-brightness)) saturate(var(--md3e-bg-saturate));
+  transform: scale(var(--md3e-bg-overscale));
+}
+
+.md3e-bg-layer.is-active {
+  opacity: 1;
+}
+
+.md3e-bg-layer.is-baked {
+  filter: none !important;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  transition: opacity 540ms var(--md3e-ease-effects);
+  will-change: auto;
+}
+
+body.md3e-bg-kenburns .md3e-bg-layer.is-active {
+  animation: md3e-kenburns 32s ease-in-out infinite alternate;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-bg-kenburns .md3e-bg-layer.is-active {
+  animation-timing-function: steps(384, end);
+}
+
+/* Cull underlying stage & KenBurns GPU work once full-screen Vinyl player settles */
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #md3e-bg-stage {
+  visibility: hidden !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #md3e-bg-stage .md3e-bg-layer {
+  animation-play-state: paused !important;
+}
+
+/* Dark / Tonal / Vignette Overlay Mask (Scrim) */
+#md3e-bg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: background 280ms var(--md3e-ease-effects), opacity 280ms var(--md3e-ease-effects);
+}
+
+#md3e-bg-scrim.scrim-solid {
+  background: rgba(var(--md3e-scrim-rgb), var(--md3e-scrim-opacity));
+}
+
+#md3e-bg-scrim.scrim-tonal {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--md3e-surface-lowest-rgb), calc(var(--md3e-scrim-opacity) * 0.88)) 0%,
+    rgba(var(--md3e-surface-rgb), var(--md3e-scrim-opacity)) 55%,
+    rgba(var(--md3e-primary-container-rgb), calc(var(--md3e-scrim-opacity) * 0.72)) 100%
+  );
+}
+
+#md3e-bg-scrim.scrim-vignette {
+  background: radial-gradient(
+    ellipse at 54% 46%,
+    rgba(var(--md3e-scrim-rgb), calc(var(--md3e-scrim-opacity) * 0.58)) 0%,
+    rgba(var(--md3e-scrim-rgb), var(--md3e-scrim-opacity)) 64%,
+    rgba(var(--md3e-scrim-rgb), calc(var(--md3e-scrim-opacity) * 1.32)) 100%
+  );
+}
+
+body.md3e-light #md3e-bg-scrim.scrim-vignette {
+  background: radial-gradient(
+    ellipse at 52% 46%,
+    rgba(var(--md3e-scrim-rgb), calc(var(--md3e-scrim-opacity) * 0.92)) 0%,
+    rgba(var(--md3e-scrim-rgb), var(--md3e-scrim-opacity)) 64%,
+    rgba(var(--md3e-scrim-rgb), calc(var(--md3e-scrim-opacity) * 1.14)) 100%
+  );
+}
+
+/* 1:1 Screen-Pixel Interleaved Gradient Noise (IGN) Anti-Banding Dither Overlay */
+#md3e-bg-dither {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-size: 128px 128px;
+}
+
+body:not(.md3e-has-wallpaper) #md3e-bg-aurora.is-webgl-fluid ~ #md3e-bg-dither {
+  display: none !important;
+}
+
+/* Lightweight CSS Micro-Dot Grain (no SVG filter or blend-mode compositing overhead) */
+#md3e-bg-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+}
+
+body.md3e-grain-enabled #md3e-bg-grain {
+  opacity: 0.04;
+}
+
+body.md3e-glass-theme:not(.md3e-grain-enabled) #md3e-bg-grain {
+  display: none;
+}

@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" style="--colorBackground: rgb(22, 22, 26);">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MD3E Expressive Glass — NCM v3 Preview Sandbox</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--colorBlack1, #f2effa);
+    }
+    #root, .AppEle_a1llnfj4 {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      position: relative;
+    }
+    .Container_c1udi5wp {
+      min-width: 204px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+    .ContentContainer_c5xapan {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 0 0;
+    }
+    .BackContainer_b19x2gto {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px 18px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+    }
+    .LeftScrollContainer_lriil8u {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+    }
+    /* Simulate NCM v3 asymmetric left-heavy padding */
+    .LeftScrollContainer_lriil8u .draggable {
+      width: 100%;
+      padding: 0 0 108px 24px;
+    }
+    .LeftScrollContainer_lriil8u .draggable .content {
+      width: 100%;
+      padding-right: 8px;
+    }
+    .ItemContainer_ijv59hq {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 38px;
+      padding: 0 14px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .mine-area {
+      font-size: 12px;
+      padding: 12px 14px 6px;
+      opacity: 0.7;
+    }
+    .PlayListItemContent_item .background {
+      display: flex;
+      align-items: center;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .RightContainer_r8p6pvv {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    #page_pc_main_nav {
+      height: 68px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .HeaderRow_h1n2o69r {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 32px 10px 258px 10px 34px 1fr auto 16px auto;
+      align-items: center;
+    }
+    .HistoryIconBackground_h1s4i8hh, .listening {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cmd-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    /* Simulate NCM v3 stray rectangular white ::before border on searchbox */
+    .searchbox::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cmd-input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      color: inherit;
+    }
+    .Bar_b2jgnke {
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      justify-self: end;
+      font-size: 13px;
+    }
+    /* Simulate BetterNCM framework.css fixed header icon widths */
+    [class^=IconBar_] { width: 200px; }
+    [class^=MiniModeIconBar_] { width: 160px; gap: 5px !important; }
+    [class^=WindowOpBarContainer_] { gap: 5px !important; }
+    .IconBar_i1ueu1yn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .MiniModeIconBar_m1jn0mly {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .BadgeWrapper_b1o8zv0u {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 24px;
+    }
+    .Divider_d1 {
+      width: 1px;
+      height: 16px;
+      background: rgba(255,255,255,0.2);
+      margin: 0 4px;
+    }
+    .WindowOpBarContainer_wogxdm7 {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cmd-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .AppScrollContainer_azgs3ah {
+      flex: 1;
+      height: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 26px 0;
+    }
+    .KeepAliveWrapper_kut5be8,
+    .ka-wrapper,
+    .ka-content,
+    .scrollCss_s18cj33p {
+      height: auto;
+      overflow: visible;
+      padding: 0;
+    }
+    .containerCls_c1ii1sfs {
+      height: auto;
+      margin-bottom: 20px;
+    }
+    .StyledHeader_sv52wos {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      align-items: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .GridCarouselWrapper_gcvcmmp .rail-wrapper {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .EventCardWrapper_e11gtqbl {
+      padding: var(--e11gtqbl-0, 20px 20px 16px 20px);
+      background: var(--e11gtqbl-2, var(--colorFunction2));
+      border-radius: 10px;
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .RelayEventCardWrapper_r1jtmjqg {
+      padding: 14px 16px;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 14px;
+    }
+    .section-heading h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .demo-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cmd-button {
+      padding: 7px 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08);
+      color: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .StyledCategorysEntrance_demo {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .StyledCategorysEntrance_demo .item {
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .CardWrapper_demo {
+      padding: 0;
+      cursor: pointer;
+    }
+    .CoverImg_demo {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .CoverImg_demo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-sub {
+      font-size: 12px;
+      opacity: 0.72;
+    }
+    .StyledTableViewer_demo .tbody .tr {
+      display: grid;
+      grid-template-columns: 36px 46px 1.4fr 1fr 70px;
+      align-items: center;
+      height: 54px;
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .StyledTableViewer_demo .tbody .tr img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .CommentAreaContainer_demo {
+      margin-top: 24px;
+    }
+    .CommentAreaContainer_demo .comment-count {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: -19px;
+    }
+    .CommentAreaContainer_demo .comment-count .number {
+      font-size: 11px;
+      vertical-align: top;
+      margin-left: 2px;
+    }
+    .CommentAreaContainer_demo ul.cmd-list-items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .CommentCardWrapper_demo {
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    footer {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+    }
+    /* Simulate NCM v3 rectangular opaque inner playbar wrappers (must be stripped by our CSS) */
+    footer > div,
+    .DefaultBarWrapper_d196mrsa,
+    .VinylPageBarWrapper_vrb7fao {
+      background: rgba(18, 20, 28, 0.92);
+      border-radius: 0;
+    }
+    /* Simulated NCM v3 VinylPageContainer_v1ep2mqc (mounted at translateY(100%) when closed) */
+    .VinylPageContainer_v1ep2mqc {
+      position: fixed;
+      inset: 0;
+      z-index: 990;
+      display: flex;
+      flex-direction: column;
+      background: #14151c;
+      transform: translateY(100%);
+      transition: transform 320ms ease;
+    }
+    .VinylPageContainer_v1ep2mqc.is-open {
+      transform: translateY(0);
+    }
+    .VinylPageContainer_v1ep2mqc .page-header {
+      height: 58px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .CoverBackgroundContainer_c1d12ebz {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+    }
+    .ClassicPageContainer_c1h09pwc {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 64px 104px;
+    }
+    .VinylPageLayoutContainer_vwagppq {
+      width: 100%;
+      max-width: 1120px;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .Mask_mp3nchl {
+      position: fixed;
+      top: 72px;
+      left: 224px;
+      right: 0;
+      height: 121px;
+      background: #141418;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .ScrollableTabContainer_s1cryj6q {
+      display: none;
+      width: 100%;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 12px;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .ScrollableTabContainer_s1cryj6q.is-open {
+      display: flex;
+    }
+    .IncludeSongCardContainer_i1ky83x {
+      padding: 20px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .IncludeSongCardContainer_i1ky83x .card-content {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .IncludeSongCardContainer_i1ky83x .playlist-card-cover {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .SimilarSongsCardContainer_s1kbmcji {
+      display: flex;
+      width: 100%;
+      padding: 18px 20px;
+      background: rgba(255,255,255,0.10);
+      border-radius: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .VinylPageLayoutContainer_vwagppq .vinyl {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      position: relative;
+    }
+    .mock-vinyl-disc {
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #333 0%, #111 45%, #000 100%);
+      border: 8px solid rgba(255,255,255,0.08);
+    }
+    .TrackTitleContainer_demo .title {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+    .TrackTitleContainer_demo .info-line {
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+    .VinylPageContainer_v1ep2mqc .tab-group {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    .VinylPageContainer_v1ep2mqc .tab-group .tab {
+      padding: 5px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .LyricDisplayInnerContainer_demo {
+      position: relative;
+      display: flex;
+      gap: 16px;
+      width: 460px;
+      max-width: 100%;
+    }
+    .LyricDisplayInnerContainer_demo .lyric {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      flex: 1;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .LyricDisplayInnerContainer_demo .lyric::-webkit-scrollbar {
+      display: none;
+    }
+    .LyricOperatorContainer_l2miujf {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 32px;
+      padding: 10px 0 80px;
+    }
+    .LyricDisplayInnerContainer_demo:hover .LyricOperatorContainer_l2miujf {
+      display: flex;
+    }
+    .LyricOperatorContainer_l2miujf .part {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .LyricOperatorContainer_l2miujf .part .icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .LyricDisplayInnerContainer_demo .lyric .line,
+    .LyricDisplayInnerContainer_demo .lyric-line {
+      font-size: 24px;
+      line-height: 1.55;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .LyricDisplayInnerContainer_demo .lyric .line p {
+      margin: 0;
+    }
+    .VinylPageContainer_v1ep2mqc .page-footer {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+    }
+    .VinylPageBarWrapper_vrb7fao {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      position: relative;
+    }
+    #page_pc_mini_bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      position: relative;
+    }
+    .mini-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mini-left img {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .mini-center,
+    .mini-center .btns {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    /* Simulate NCM v3 native play button hover, vinyl-mode hide rule & close-btn 9px hover square */
+    .cmd-button-solid:hover,
+    .cmd-button-primary:hover,
+    .cmd-button-surface-pri:not(.prefix-icon):hover {
+      background: #9b7cff;
+      color: #9b7cff;
+      filter: brightness(0.9);
+    }
+    .cmd-button-surface-pri.prefix-icon {
+      background: transparent;
+      color: inherit;
+      border: none;
+    }
+    .vinyl-mode .should-hide-under-vinyl-mode {
+      content-visibility: hidden;
+    }
+    .Container_c1m2d5ze .left {
+      display: flex;
+      align-items: center;
+    }
+    .Container_c1m2d5ze .left .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+    }
+    .Container_c1m2d5ze .left .close-btn:hover {
+      border-radius: 9px !important;
+    }
+    /* Simulated NCM v3 Portal + Popover overlapping footer top edge to verify stacking */
+    .PortalWrapper_p1wfo3t7.cmd-portal {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.cmd-popover {
+      position: fixed;
+      right: 110px;
+      bottom: 98px;
+      z-index: 1030;
+      display: none;
+      pointer-events: auto;
+      background: #232530;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.is-open,
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.cmd-popover-wrapper-show {
+      display: block;
+      opacity: 1;
+    }
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.is-open,
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.cmd-popover-animation-show {
+      animation: md3e-pop-in 220ms var(--md3e-ease-spring-fast);
+    }
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.is-open .cmd-popover-content > *,
+    .PopoverWrapper_p62664h.cmd-popover-wrapper.cmd-popover-animation-show .cmd-popover-content > * {
+      animation: md3e-fade-in 150ms var(--md3e-ease-effects) both;
+    }
+    /* Simulated NCM v3 flush right-docked SideSheet drawers (single-element .cmd-sidesheet-inner.cmd-sidesheet-inner-wrap) */
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet {
+      position: fixed;
+      inset: 0;
+      display: none;
+      pointer-events: auto;
+    }
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet.is-open {
+      display: block;
+    }
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet-mask {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet-inner.cmd-sidesheet-inner-wrap {
+      position: fixed;
+      top: 16px;
+      right: 0;
+      bottom: 96px;
+      width: 360px;
+      height: auto;
+      background: #1e2029;
+      overflow: hidden;
+    }
+    /* Simulated scrolled Artist/Playlist sticky header & mask inside scrollCss_ */
+    .StyledStickyOper_svzrh3b {
+      position: fixed;
+      z-index: 10;
+      top: 64px;
+      left: 204px;
+      right: 20px;
+      padding: 12px 26px;
+      display: none;
+      background: #14151c;
+    }
+    .StyledStickyOper_svzrh3b.sticky-oper-enter-done {
+      display: block;
+    }
+    .StyledStickyMask_s1iiif9f {
+      position: absolute;
+      inset: 0;
+      background: #101116;
+      z-index: -1;
+    }
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet-content,
+    .SideSheetWrapper_s1t62o63 .cmd-sidesheet-body {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .HeaderWrapper_h35th7g {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px 10px;
+    }
+    .HeaderWrapper_h35th7g .left {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .HeaderWrapper_h35th7g .left .sub {
+      font-size: 12px;
+      opacity: 0.65;
+      margin-left: 4px;
+    }
+    .HeaderWrapper_h35th7g .right {
+      display: flex;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .RcmdWrapper_rm1har6 .content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+    .CurPlayingListTrackWrapper_cnkt7y4 .tbody {
+      padding: 6px 0;
+    }
+    .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .MessageWrapper_mgmkoje {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #1c1d24;
+    }
+    .MessageWrapper_mgmkoje .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px 8px;
+    }
+    .MessageWrapper_mgmkoje .tabs-row {
+      display: flex;
+      gap: 16px;
+      font-size: 14px;
+    }
+    .PrivateItemWrapper_p1he1fkv {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .ModeSwitcherSideContainer_ma74v44 {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px 0;
+      height: 100%;
+      overflow-y: auto;
+      background: #1d1e26;
+    }
+    .ModeSwitcherSideContainer_ma74v44 .modes {
+      display: flex;
+      justify-content: space-around;
+      padding: 0 18px;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .ModeSwitcherSideContainer_ma74v44 .line {
+      height: 1px;
+      margin: 0 18px;
+    }
+    .ModeSwitcherSideContainer_ma74v44 .effect-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 18px;
+    }
+    .EffectCardContainer_ey0a0xe .cover {
+      height: 82px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      display: flex;
+      align-items: flex-end;
+      padding: 8px;
+      font-size: 11px;
+      color: #fff;
+    }
+    .Container_c1m2d5ze .right .vertical-line {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.2);
+      margin-left: -14px;
+    }
+    .cmd-popover-content {
+      width: 220px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .cmd-popover-content > div {
+      background: #1b1d26;
+    }
+    .CommentTabContainer_cxh7216 {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 2;
+    }
+    .CommentTabContainer_cxh7216.is-open {
+      display: flex;
+    }
+    .TrackInfoContainer_t13k44dy {
+      height: 54px;
+      margin: 8px 0 16px;
+      padding: 0 20px 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .CommentAreaContainer_ckpx9gm {
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    /* Simulate NCM v3 negative margin-bottom on .comment-count */
+    .CommentAreaContainer_ckpx9gm .comment-count {
+      margin-bottom: -19px;
+    }
+    .CommentCardWrapper_ck1ls5x {
+      display: flex;
+      gap: 12px;
+    }
+    .CommentAreaContainer_ckpx9gm .publish {
+      position: absolute;
+      bottom: 108px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .mini-play-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mini-right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .SpaceContainer_demo {
+      position: relative;
+      width: 100%;
+      height: 4px;
+    }
+    .StyledSliderContainer_demo {
+      position: relative;
+      width: 100%;
+      height: 5px;
+    }
+    .StyledSliderContainer_demo::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+    }
+    .StyledSliderContainer_demo .track {
+      width: 58%;
+      height: 100%;
+      position: relative;
+    }
+    .StyledSliderContainer_demo .thumb {
+      position: absolute;
+      left: 58%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body class="md3e-demo-playing">
+  <div id="root">
+    <div class="AppEle_a1llnfj4">
+      <div class="should-hide-under-vinyl-mode Container_c1udi5wp">
+        <div class="ContentContainer_c5xapan md3e-demo-sidebar" id="page_pc_main_tab">
+          <div class="BackContainer_b19x2gto">
+            <span class="cmd-icon cmd-icon-logo">🎵</span>
+            <span class="cmd-icon cmd-icon-title">CloudMusic v3</span>
+          </div>
+          <div class="LeftScrollContainer_lriil8u">
+            <div class="draggable">
+              <div class="content">
+                <div class="ItemContainer_ijv59hq selected"><span class="IconWrapper_i">✨</span><span class="Title_t">為你推薦</span></div>
+                <div class="ItemContainer_ijv59hq"><span class="IconWrapper_i">🎧</span><span class="Title_t">雲音樂精選</span></div>
+                <div class="ItemContainer_ijv59hq"><span class="IconWrapper_i">📻</span><span class="Title_t">私人漫遊</span></div>
+                <div class="ItemContainer_ijv59hq"><span class="IconWrapper_i">🔥</span><span class="Title_t">排行榜</span></div>
+                <div class="mine-area"><span class="text">我的音樂</span></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>❤️ 我喜歡的音樂</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🌙 深夜毛玻璃電台</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>⚡ Synthwave Night</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🎹 Lo-Fi Focus Beats</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🌆 Neon Tokyo Drive</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🍂 Autumn Acoustic</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>❄️ Winter Ambient Mix</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🎸 *动感十足*100首英文</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🎧 古風 · Favorite Songs</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>✨ Anime OP/ED Collection</span></div></div>
+                <div class="PlayListItemContent_item"><div class="background"><span>🌊 Late Night Chill</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="RightContainer_r8p6pvv">
+        <div class="right-container-mask"></div>
+        <div id="page_pc_main_nav" class="draggable Container_c">
+          <div class="HeaderRow_h1n2o69r">
+            <div class="HistoryIconBackground_h1s4i8hh">←</div>
+            <div></div>
+            <div class="SearchWrapper_s14tpfr6">
+              <div class="cmd-input-wrapper searchbox">
+                <button type="button" class="ButtonWrapper_b9k7ons cmd-button cmd-button-surface-pri cmd-button-with-icon-only prefix-icon" id="demo-search-icon-btn" style="background: transparent; border: none; padding: 0 4px;">🔍</button>
+                <input class="cmd-input" placeholder="搜尋歌曲、歌手、歌詞...">
+              </div>
+            </div>
+            <div></div>
+            <div class="listening">🎙</div>
+            <div></div>
+            <div class="Bar_b2jgnke" id="demo-user-menu-btn" style="cursor:pointer;">
+              <div style="width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#f472b6);"></div>
+              <span class="Name_n1">Glass Lover</span>
+            </div>
+            <div></div>
+            <div class="IconBar_i1ueu1yn">
+              <div class="MiniModeIconBar_m1jn0mly">
+                <div class="cmd-badge BadgeWrapper_b1o8zv0u"><span class="cmd-icon" id="demo-msg-btn" title="訊息">✉</span></div>
+                <div class="cmd-badge BadgeWrapper_b1o8zv0u">
+                  <span class="cmd-icon cmd-icon-setting" title="設定">⚙</span>
+                  <span class="cmd-icon cmd-icon-setting" title="BetterNCM"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 5c4 0 5 4 2 6s-5 2-4 5"/></svg></span>
+                </div>
+                <div class="cmd-badge BadgeWrapper_b1o8zv0u"><span class="cmd-icon" title="換膚">👕</span></div>
+              </div>
+              <span class="Divider_d1"></span>
+              <div class="WindowOpBarContainer_wogxdm7">
+                <span class="cmd-icon cmd-icon-minimize" title="最小化">—</span>
+                <span class="cmd-icon cmd-icon-maximize" title="最大化">□</span>
+                <span class="cmd-icon cmd-icon-close" title="關閉">✕</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="AppScrollContainer_azgs3ah" id="demo-app-scroller">
+          <div class="KeepAliveWrapper_kut5be8">
+            <div class="ka-wrapper">
+              <div class="ka-content">
+                <div class="scrollCss_s18cj33p">
+                  <div class="StyledStickyOper_svzrh3b" id="demo-sticky-oper">
+                    <div class="StyledStickyMask_s1iiif9f" id="demo-sticky-mask"></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+                      <div style="display:flex;gap:18px;font-weight:600;font-size:14px;">
+                        <span>今天 《クリティカルヒット》 爱不释耳 | 私人雷达</span>
+                      </div>
+                      <div style="font-weight:700;font-size:14px;">▶ 播放全部</div>
+                    </div>
+                  </div>
+                  <div class="section-heading">
+                    <h2>MD3E Expressive Glass 預覽空間</h2>
+                    <div class="demo-actions">
+                      <button class="cmd-button cmd-button-primary" id="demo-open-studio">開啟控制中心</button>
+                      <button class="ButtonWrapper_b9k7ons cmd-button cmd-button-surface-pri" id="demo-primary-cta-btn" style="background: linear-gradient(242.83deg, var(--colorSecondary1_2) 16.96%, var(--colorSecondary1_1) 83.04%); color: var(--colorWhite1); border: none;">播放全部</button>
+                      <button class="cmd-button" id="demo-qc-btn">預覽 BetterNCM 設定</button>
+                      <button class="cmd-button" id="demo-toggle-player">切換播放頁預覽</button>
+                      <button class="cmd-button" id="demo-toggle-sticky">切換吸頂欄預覽</button>
+                      <button class="cmd-button" id="demo-load-wallpaper">套用範例風景桌布</button>
+                      <button class="cmd-button" id="demo-toggle-light">切換淺色/深色模式</button>
+                      <button class="cmd-button" id="demo-sim-ncm-theme">模擬網易雲原生換膚</button>
+                      <button class="cmd-button" id="demo-next-track">切換測試曲目</button>
+                      <button class="cmd-button" id="demo-sim-first-play">模擬首次播放</button>
+                    </div>
+                  </div>
+
+                  <div class="StyledCategorysEntrance_demo">
+                    <div class="item">全部精選</div>
+                    <div class="item">電子氛圍</div>
+                    <div class="item">日系搖滾</div>
+                    <div class="item">Lo-Fi 助眠</div>
+                    <div class="item">原聲配樂</div>
+                  </div>
+
+                  <!-- Simulated 精選 page (containerCls_c1ii1sfs must stay transparent with zero overflow) -->
+                  <div class="containerCls_c1ii1sfs" id="demo-selected-page">
+                    <div class="StyledHeader_sv52wos">官方歌单 &rsaquo;</div>
+                    <div class="GridCarouselWrapper_gcvcmmp">
+                      <div class="content">
+                        <div class="rail-wrapper">
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#38bdf8,#1e3a8a);"></div><div style="font-size:12px;margin-top:6px;">2019 伤感热播</div></div></div>
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#475569,#0f172a);"></div><div style="font-size:12px;margin-top:6px;">青春点唱机</div></div></div>
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#6366f1,#312e81);"></div><div style="font-size:12px;margin-top:6px;">深夜好梦</div></div></div>
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#ea580c,#7c2d12);"></div><div style="font-size:12px;margin-top:6px;">寂寞的季节</div></div></div>
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#64748b,#1e293b);"></div><div style="font-size:12px;margin-top:6px;">R&amp;B 撩人缓拍</div></div></div>
+                          <div class="CardWrapper_c1joonit"><div class="playlist-card simplecard"><div class="cover-img" style="aspect-ratio:1/1;background:linear-gradient(135deg,#f59e0b,#78350f);"></div><div style="font-size:12px;margin-top:6px;">Chill Night</div></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card-grid" id="demo-cards">
+                    <div class="CardWrapper_c9y033y" id="demo-hero-frcard">
+                      <div class="CardWrapper_c1uukv92 cmd-card playlist-card frcard" style="background: linear-gradient(180deg, #3b556e 0%, #24384a 100%); border-radius: 10px; overflow: hidden;">
+                        <div style="width:100%;aspect-ratio:1/1;background:linear-gradient(135deg,#0f172a,#38bdf8);display:flex;align-items:flex-start;padding:10px 12px;font-weight:700;color:#fff;">每日推薦</div>
+                        <div class="cmd-card-body" style="padding:10px 12px;">
+                          <div class="footer"><div class="name" style="font-size:13px;line-height:18px;">每日推薦｜從《有形的翅膀》聽起</div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="section-heading">
+                    <h2>近期播放歌曲</h2>
+                  </div>
+                  <div class="StyledTableViewer_demo">
+                    <div class="tbody" id="demo-tracks"></div>
+                  </div>
+
+                  <div class="CommentAreaContainer_demo">
+                    <div class="Mask_mp3nchl" id="demo-dark-mask"></div>
+                    <div class="section-heading"><h2>關注動態與精選樂評</h2></div>
+                    <!-- Feed-mode EventCardWrapper (has padding + card surface) with nested RelayEventCardWrapper -->
+                    <div class="EventCardWrapper_e11gtqbl" id="demo-feed-event" style="--e11gtqbl-0: 20px 20px 16px 20px; --e11gtqbl-2: var(--colorFunction2);">
+                      <div style="font-weight:700;margin-bottom:6px;">灰澈_Official · 11-26</div>
+                      <div style="opacity:.86;font-size:13px;line-height:1.5;">话说其实已经熬了两个大夜录音了，接下来还是希望这首曲子能赶上我们预定的发布日期。</div>
+                      <div class="RelayEventCardWrapper_r1jtmjqg" id="demo-relay-event">
+                        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">@yuki_宇恩：12月准备发一首有歌词的新歌啦</div>
+                        <div style="opacity:.75;font-size:12px;">White Christmas — 灰澈 / yuki_宇恩</div>
+                      </div>
+                    </div>
+                    <!-- Detail-mode EventCardWrapper (--e11gtqbl-2: none must remain transparent with zero card box) -->
+                    <div class="EventCardWrapper_e11gtqbl" id="demo-detail-event" style="--e11gtqbl-0: 0; --e11gtqbl-2: none;">
+                      <div style="font-weight:700;margin-bottom:6px;font-size:13px;">詳情頁無框動態預覽（--e11gtqbl-2: none 保持透明無底框）</div>
+                    </div>
+                    <div class="CommentTextAreaWrapper_c8kk2do" style="position:sticky;top:0;z-index:10;padding:8px 10px;margin-bottom:14px;">
+                      <div class="TextAreaWrapper_demo cmd-input-textarea-wrapper" style="padding:8px 10px;">
+                        <input class="cmd-input" placeholder="说点什么吧...">
+                      </div>
+                    </div>
+                    <span class="comment-count" id="demo-main-hot-title">精彩評論</span>
+                    <ul class="cmd-list-items">
+                      <li class="CommentCardWrapper_demo"><strong>夜空觀察者：</strong>背景模糊加上恰到好處的暗部遮罩，讓高對比度的白色文字和歌詞在任何桌布上都依然清晰好讀。</li>
+                    </ul>
+                    <span class="comment-count" id="demo-main-latest-title">最新評論 <span class="number">81331</span></span>
+                    <ul class="cmd-list-items">
+                      <li class="CommentCardWrapper_demo"><strong>PixelWave：</strong>MD3E 流光進度條和圓角形變播放鍵太靈動了，整體動畫像果凍一樣有彈性！</li>
+                      <li class="CommentCardWrapper_demo"><strong>CloudLover：</strong>底部的內容滾動會在懸浮播放列上方乾淨裁切，不再從圓角下方漏出來！</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="should-hide-under-vinyl-mode">
+          <div class="DefaultBarWrapper_d196mrsa" style="width:100%;">
+            <div id="page_pc_mini_bar">
+              <div class="SpaceContainer_demo">
+                <div class="StyledSliderContainer_demo">
+                  <div class="track"></div>
+                  <div class="thumb"></div>
+                </div>
+              </div>
+              <div class="mini-left">
+                <div data-testid="tid_btn_pc_minibar_vinyl" class="miniVinylWrapper" style="cursor:pointer;">
+                  <img id="demo-mini-cover" alt="cover">
+                </div>
+                <div>
+                  <div id="demo-mini-title" style="font-weight:700;font-size:14px;">Starlight Reverie</div>
+                  <div id="demo-mini-artist" style="font-size:12px;opacity:.75;">Aurora Synthesis</div>
+                </div>
+                <button class="cmd-button" id="demo-comment-btn" data-testid="tid_playbar_comment_btn" title="查看评论" style="padding:4px 8px;font-size:12px;margin-left:4px;">💬 1w+</button>
+              </div>
+              <div class="mini-center middle">
+                <div class="btns">
+                  <button class="cmd-button cmd-button-surface-pri" id="demo-prev" style="padding:6px 10px;">⏮</button>
+                  <button class="cmd-button cmd-button-surface-pri cmd-button-size-custom play-pause-btn mini-play-btn" id="btn_pc_minibar_play" data-testid="tid_playbar_play_btn" title="暂停 (Ctrl+P)"><span class="cmd-icon cmd-assignedColor-icon" style="--ic272p3-2: rgba(255,255,255,0.92);"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="0" y="0" width="24" height="24" fill="none"/><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg></span></button>
+                  <button class="cmd-button cmd-button-surface-pri" id="demo-next" style="padding:6px 10px;">⏭</button>
+                </div>
+              </div>
+              <div class="mini-right">
+                <div data-testid="tid_playbar_soundquality">
+                  <button class="cmd-button" id="demo-popover-btn" style="padding:3px 8px;font-size:11.5px;">标准 ▾</button>
+                </div>
+                <span>02:18 / 03:54</span>
+                <button class="cmd-button" id="demo-queue-btn" data-testid="tid_playbar_playlist_btn" title="播放列表" style="padding:3px 8px;font-size:12px;">☰</button>
+                <button class="cmd-button" id="demo-more-menu-btn" data-testid="tid_playbar_more_btn" title="更多操作" style="padding:3px 8px;font-size:12px;">⋯</button>
+                <span>🔊</span>
+              </div>
+            </div>
+          </div>
+        </footer>
+
+        <div class="PortalWrapper_p1wfo3t7 cmd-portal">
+          <div class="PopoverWrapper_p62664h cmd-popover-wrapper cmd-popover" id="demo-quality-popover">
+            <div class="cmd-popover-content">
+              <div>
+                <div style="font-weight:700;margin-bottom:4px;">了解音质</div>
+                <div style="opacity:.78;">標準音質 / 極高音質 HQ / 無損 SQ</div>
+              </div>
+            </div>
+          </div>
+          <div class="PopoverWrapper_p62664h cmd-popover-wrapper cmd-popover" id="demo-user-popover" style="top:64px;right:150px;bottom:auto;">
+            <div class="cmd-popover-content" style="width:270px;padding:16px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;text-align:center;margin-bottom:12px;">
+                  <div><div style="font-weight:700;font-size:16px;">1</div><div style="font-size:11px;opacity:.65;">筆記</div></div>
+                  <div><div style="font-weight:700;font-size:16px;">24</div><div style="font-size:11px;opacity:.65;">關注</div></div>
+                  <div><div style="font-weight:700;font-size:16px;">0</div><div style="font-size:11px;opacity:.65;">粉絲</div></div>
+                  <div><div style="font-weight:700;font-size:16px;">Lv.8</div><div style="font-size:11px;opacity:.65;">等級</div></div>
+                </div>
+                <div class="CardWrapper_c1ml921j" style="padding:10px 12px;margin-bottom:10px;">
+                  <div class="info-wrapper"><div style="font-weight:600;font-size:13px;">每日簽到 · 雲貝中心</div><div class="description" style="font-size:11px;opacity:.72;">連簽可領黑膠體驗天數</div></div>
+                </div>
+                <div style="font-size:13px;line-height:2.1;">
+                  <div>我的會員 · 2027.11.02 到期</div>
+                  <div>個人信息設置 / 切換賬號 / 退出登錄</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="SideSheetWrapper_s1t62o63">
+            <div class="cmd-sidesheet cmd-sidesheet-right" id="demo-queue-drawer">
+              <div class="cmd-sidesheet-mask" data-close-drawer="demo-queue-drawer"></div>
+              <div role="dialog" class="cmd-sidesheet-inner cmd-sidesheet-inner-wrap">
+                <div class="cmd-sidesheet-content">
+                  <div class="cmd-sidesheet-body">
+                    <div id="page_pc_playlist" style="height:100%;background:rgba(45,45,56,1);display:flex;flex-direction:column;">
+                      <div class="HeaderWrapper_h35th7g">
+                        <div class="left">播放列表 <span class="sub">149</span></div>
+                        <div class="right">
+                          <span class="icon">⊕ 收藏全部</span>
+                          <span class="icon cmd-sidesheet-close" data-close-drawer="demo-queue-drawer">✕</span>
+                        </div>
+                      </div>
+                      <div class="RcmdWrapper_rm1har6">
+                        <div class="sep"></div>
+                        <div class="content"><span>在列表下方推薦你喜歡的相似歌曲</span><span>●</span></div>
+                      </div>
+                      <div class="CurPlayingListTrackWrapper_cnkt7y4">
+                        <div class="tbody">
+                          <div class="tr selected"><div style="width:36px;height:36px;border-radius:6px;background:linear-gradient(135deg,#6d28d9,#ec4899);"></div><div><div style="font-weight:600;">我到底還是那個我</div><div style="font-size:11px;opacity:.65;">超清母帶 · 遲到的對白</div></div></div>
+                          <div class="tr"><div style="width:36px;height:36px;border-radius:6px;background:linear-gradient(135deg,#0284c7,#2dd4bf);"></div><div><div style="font-weight:600;">Tale of Primavera</div><div style="font-size:11px;opacity:.65;">超清母帶 · いきづらい部!</div></div></div>
+                          <div class="tr"><div style="width:36px;height:36px;border-radius:6px;background:linear-gradient(135deg,#059669,#34d399);"></div><div><div style="font-weight:600;">1/6 -genesis mix-</div><div style="font-size:11px;opacity:.65;">初音ミク / ぼーかりおどP</div></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cmd-sidesheet cmd-sidesheet-right" id="demo-msg-drawer">
+              <div class="cmd-sidesheet-mask" data-close-drawer="demo-msg-drawer"></div>
+              <div role="dialog" class="cmd-sidesheet-inner cmd-sidesheet-inner-wrap">
+                <div class="MessageWrapper_mgmkoje">
+                  <div class="header">
+                    <div class="tabs-row">
+                      <span class="cmd-tabs-tab cmd-tabs-tab-active">私信</span>
+                      <span class="cmd-tabs-tab">評論</span>
+                      <span class="cmd-tabs-tab">@我</span>
+                      <span class="cmd-tabs-tab">通知</span>
+                    </div>
+                    <span class="read-all cmd-sidesheet-close" data-close-drawer="demo-msg-drawer">一鍵全讀</span>
+                  </div>
+                  <div class="PrivateItemWrapper_p1he1fkv">
+                    <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ec4899,#f97316);"></div>
+                    <div><div style="font-weight:600;">雲音樂小秘書</div><div style="font-size:12px;opacity:.72;">分享專輯：「Winter Waltz」</div></div>
+                  </div>
+                  <div class="PrivateItemWrapper_p1he1fkv">
+                    <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#3b82f6);"></div>
+                    <div><div style="font-weight:600;">初音未來中國官方</div><div style="font-size:12px;opacity:.72;">Hi~ 新曲上線通知</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cmd-sidesheet cmd-sidesheet-right" id="demo-mode-drawer">
+              <div class="cmd-sidesheet-mask" data-close-drawer="demo-mode-drawer"></div>
+              <div role="dialog" class="cmd-sidesheet-inner cmd-sidesheet-inner-wrap">
+                <div class="ModeSwitcherSideContainer_ma74v44" id="page_pc_songplay_style_card_choose">
+                  <div class="modes">
+                    <div class="mode">標準</div>
+                    <div class="mode">黑膠</div>
+                    <div class="mode">歌詞</div>
+                  </div>
+                  <div class="line"></div>
+                  <div class="effect-wrapper">
+                    <div class="EffectCardContainer_ey0a0xe"><div class="cover">經典黑膠</div></div>
+                    <div class="EffectCardContainer_ey0a0xe"><div class="cover">光影黑膠</div></div>
+                    <div class="EffectCardContainer_ey0a0xe"><div class="cover">唱片封面</div></div>
+                    <div class="EffectCardContainer_ey0a0xe"><div class="cover">全屏封面</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="VinylPageContainer_v1ep2mqc" id="demo-vinyl-page">
+          <div class="page-header draggable">
+            <div class="draggable Container_c1m2d5ze" style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+              <div class="left draggable">
+                <div class="close" style="height:auto;width:auto;">
+                  <button class="cmd-button button" id="demo-close-player" data-testid="tid_vinyl_unfold_btn" title="收起播放頁">⌄</button>
+                </div>
+              </div>
+              <div class="right draggable" style="display:flex;gap:14px;align-items:center;">
+                <button class="cmd-button" id="demo-toggle-comments">評論頁預覽</button>
+                <button class="cmd-button DidplayModeEntryStyleNew_dlasplw" id="demo-mode-btn">播放器模式</button>
+                <span class="vertical-line"></span>
+                <span style="opacity:.78;font-size:13px;">⛶ — □ ✕</span>
+              </div>
+            </div>
+          </div>
+          <div class="CoverBackgroundContainer_c1d12ebz">
+            <div class="mask"></div>
+            <div class="ClassicPageContainer_c1h09pwc" id="demo-classic-stage">
+              <div class="VinylPageLayoutContainer_vwagppq">
+                <div class="vinyl">
+                  <div class="mock-vinyl-disc"></div>
+                </div>
+                <div class="display">
+                  <div class="TrackTitleContainer_demo">
+                    <div class="title" id="demo-vinyl-title">《恶魔之谜》op ed 角色曲 插曲</div>
+                    <div class="info-line" id="demo-vinyl-artist">歌手：Aurora Synthesis</div>
+                  </div>
+                  <div class="TrackDisplayContainer_t11eiop9">
+                    <div class="tab-group">
+                      <div class="tab active" id="demo-tab-lyrics">歌詞</div>
+                      <div class="tab" id="demo-tab-similar">相似推薦</div>
+                      <div class="tab" id="demo-tab-comments">評論 2020</div>
+                    </div>
+                    <div id="demo-seek-status" style="font-size:12px;opacity:.72;margin-bottom:10px;">點擊任意歌詞行可跳轉時間</div>
+                    <div class="area lyric-mode" id="demo-track-area">
+                      <div class="LyricDisplayInnerContainer_demo" id="demo-lyrics-box">
+                        <ul class="lyric" id="mod_pc_lyric_record">
+                          <li class="line" data-time="1.0"><p>夜明け前の静けさに</p><p style="font-size:15px;opacity:.75;">破曉前夕的靜謐之中</p></li>
+                          <li class="line" data-time="3.0"><p>そっと息を吸い込んだ</p><p style="font-size:15px;opacity:.75;">輕輕吸入一口微涼空氣</p></li>
+                          <li class="line" data-time="5.0"><p>わたしの元へと降り立つメロディー</p><p style="font-size:15px;opacity:.75;">翩然降臨到我身邊的旋律</p></li>
+                          <li class="line" data-time="9.0"><p>光が揺れる水面のように</p><p style="font-size:15px;opacity:.75;">宛如微光搖曳的水面般</p></li>
+                          <li class="line current" data-time="12.5"><p>愛をひろいあげた手のぬくもりが</p><p style="font-size:15px;opacity:.82;font-weight:500;">撿起愛的那隻手的溫度</p></li>
+                          <li class="line" data-time="19.0"><p>離さないで繋ぐLを奏でてゆく</p><p style="font-size:15px;opacity:.75;">所以別放手 繼續奏響那連接彼此的 L</p></li>
+                          <li class="line" data-time="28.0"><p>今もまだ残るのです</p><p style="font-size:15px;opacity:.75;">現在還殘留在掌中</p></li>
+                          <li class="line" data-time="36.5"><p>夜空に溶けてゆく星の囁き</p><p style="font-size:15px;opacity:.75;">消融於夜空的星辰低語</p></li>
+                          <li class="line" data-time="44.2"><p>「これさえあれば」と</p><p style="font-size:15px;opacity:.75;">「只要這樣就夠了」</p></li>
+                          <li class="line" data-time="52.0"><p>君と交わした約束の歌</p><p style="font-size:15px;opacity:.75;">與你定下約定之歌</p></li>
+                        </ul>
+                        <div class="LyricOperatorContainer_l2miujf">
+                          <div class="part"><div class="icon">-5</div><div class="icon">+5</div></div>
+                          <div class="part"><div class="icon">音</div><div class="icon enabled">译</div><div class="icon">TT</div></div>
+                        </div>
+                      </div>
+                      <div class="ScrollableTabContainer_s1cryj6q" id="demo-similar-box">
+                        <div class="IncludeSongCardContainer_i1ky83x" id="demo-include-playlists">
+                          <div class="card-title" style="font-size:17px;font-weight:700;">相关歌单</div>
+                          <div class="card-content">
+                            <div><div class="playlist-card-cover" style="background:linear-gradient(135deg,#38bdf8,#3b82f6);"></div><div style="font-size:12px;">東方同音錄 · 夜曲</div></div>
+                            <div><div class="playlist-card-cover" style="background:linear-gradient(135deg,#ec4899,#8b5cf6);"></div><div style="font-size:12px;">幽閉サテライト精選</div></div>
+                            <div><div class="playlist-card-cover" style="background:linear-gradient(135deg,#f59e0b,#ef4444);"></div><div style="font-size:12px;">Zero 啟程電台</div></div>
+                          </div>
+                        </div>
+                        <div class="SimilarSongsCardContainer_s1kbmcji">
+                          <div class="card-title" style="font-size:17px;font-weight:700;">相似歌曲</div>
+                          <div>2 FACE — MY FIRST STORY</div>
+                          <div>Cold Rain — 野宮あゆみ</div>
+                          <div>アマノジャック — Senya</div>
+                          <div>永久の迷子 — 豚乙女</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="CommentTabContainer_cxh7216" id="demo-comment-tab">
+              <div class="TrackInfoContainer_t13k44dy" id="demo-back-to-lyrics">
+                <span style="font-size:18px;">💿</span>
+                <span id="demo-comment-track-title" style="font-weight:700;">《恶魔之谜》op ed 角色曲 插曲</span>
+              </div>
+              <div class="CommentAreaContainer_ckpx9gm">
+                <span class="comment-count" id="demo-vinyl-hot-title">精彩評論</span>
+                <div class="CommentCardWrapper_ck1ls5x">
+                  <div><img id="demo-comment-avatar" style="width:38px;height:38px;border-radius:50%;object-fit:cover;" alt="avatar"></div>
+                  <div class="typography">
+                    <div class="nickname">夜空觀察者</div>
+                    <div class="comment-content">透明玻璃與環境色暈染在評論區看起來乾淨又通透，閱讀長篇樂評也不刺眼。</div>
+                    <div class="replay">引用回覆：旋律響起的瞬間彷彿置身透明極光之下。</div>
+                    <div class="footer"><span class="text time">2026-11-29 20:10</span><div class="comment-operation"><span class="icon">👍 4236</span></div></div>
+                  </div>
+                </div>
+                <span class="comment-count" id="demo-vinyl-latest-title">最新評論 <span class="number">81331</span></span>
+                <div class="CommentCardWrapper_ck1ls5x">
+                  <div><div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);"></div></div>
+                  <div class="typography">
+                    <div class="nickname">PixelWave</div>
+                    <div class="comment-content">現在切歌時封面會即時同步更新，右上彈窗與左下播放列也不再打架！</div>
+                    <div class="footer"><span class="text time">2026-11-29 20:15</span><div class="comment-operation"><span class="icon">👍 2978</span></div></div>
+                  </div>
+                </div>
+                <div class="publish">
+                  <button class="cmd-button cmd-button-surface-sec" data-testid="tid_vinyl_publish_comment_btn" style="padding:10px 24px;">✎ 發布評論</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="page-footer">
+            <div class="VinylPageBarWrapper_vrb7fao">
+              <div class="SpaceContainer_demo">
+                <div class="slider-vinyl">
+                  <div class="track" style="width:58%;height:100%;position:relative;"></div>
+                  <div class="thumb"></div>
+                </div>
+              </div>
+              <div class="mini-left">
+                <div style="font-weight:700;font-size:14px;" id="demo-vinyl-bar-title">《恶魔之谜》op ed 角色曲 插曲</div>
+              </div>
+              <div class="mini-center">
+                <button class="cmd-button" style="padding:6px 10px;">⏮</button>
+                <button class="mini-play-btn" id="demo-vinyl-play-toggle" title="暫停">⏸</button>
+                <button class="cmd-button" style="padding:6px 10px;">⏭</button>
+              </div>
+              <div class="mini-right">
+                <div data-testid="tid_playbar_soundquality"><span>标准</span></div>
+                <span>02:18 / 03:54</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Generate crisp offline procedural art for covers and a sample scenic wallpaper
+    function makeArtDataUrl(c1, c2, c3, label) {
+      var cv = document.createElement('canvas');
+      cv.width = 480;
+      cv.height = 480;
+      var ctx = cv.getContext('2d');
+      var g = ctx.createLinearGradient(0, 0, 480, 480);
+      g.addColorStop(0, c1);
+      g.addColorStop(0.55, c2);
+      g.addColorStop(1, c3);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 480, 480);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath();
+      ctx.arc(330, 140, 120, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      ctx.arc(140, 350, 150, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText(label, 34, 426);
+      return cv.toDataURL('image/png');
+    }
+
+    function makeWallpaperBlob() {
+      return new Promise(function (resolve) {
+        var cv = document.createElement('canvas');
+        cv.width = 1280;
+        cv.height = 720;
+        var ctx = cv.getContext('2d');
+        var sky = ctx.createLinearGradient(0, 0, 1280, 720);
+        sky.addColorStop(0, '#0f172a');
+        sky.addColorStop(0.45, '#3b1d60');
+        sky.addColorStop(1, '#c026d3');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Glowing moon / sun
+        var sun = ctx.createRadialGradient(920, 210, 10, 920, 210, 260);
+        sun.addColorStop(0, 'rgba(255,220,180,0.95)');
+        sun.addColorStop(0.35, 'rgba(244,114,182,0.45)');
+        sun.addColorStop(1, 'rgba(244,114,182,0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, 1280, 720);
+
+        // Mountains
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath();
+        ctx.moveTo(0, 560);
+        ctx.lineTo(260, 380);
+        ctx.lineTo(540, 520);
+        ctx.lineTo(860, 340);
+        ctx.lineTo(1280, 510);
+        ctx.lineTo(1280, 720);
+        ctx.lineTo(0, 720);
+        ctx.closePath();
+        ctx.fill();
+
+        cv.toBlob(function (blob) {
+          resolve(new File([blob], 'twilight-peaks.png', { type: 'image/png' }));
+        }, 'image/png');
+      });
+    }
+
+    var TRACKS = [
+      { title: '《恶魔之谜》op ed 角色曲 插曲', artist: 'Aurora Synthesis', dur: '03:54', art: makeArtDataUrl('#6d28d9', '#ec4899', '#06b6d4', 'STARLIGHT') },
+      { title: 'Neon Raindrops', artist: 'Sakura FM', dur: '04:12', art: makeArtDataUrl('#e11d48', '#fb7185', '#fbbf24', 'NEON RAIN') },
+      { title: 'Glacier Drift', artist: 'Nordic Echo', dur: '03:28', art: makeArtDataUrl('#0284c7', '#2dd4bf', '#1e293b', 'GLACIER') },
+      { title: 'Sunset Boulevard', artist: 'Velvet Horizon', dur: '04:41', art: makeArtDataUrl('#ea580c', '#f59e0b', '#be185d', 'SUNSET') }
+    ];
+
+    var cardsEl = document.getElementById('demo-cards');
+    var tracksEl = document.getElementById('demo-tracks');
+    TRACKS.forEach(function (t, idx) {
+      var card = document.createElement('div');
+      card.className = 'CardWrapper_demo md3e-demo-card';
+      card.innerHTML =
+        '<div class="CoverImg_demo"><img src="' + t.art + '" alt=""></div>' +
+        '<div class="card-title" style="white-space:normal;line-height:1.35;">' + t.title + '</div>' +
+        '<div class="card-sub">' + t.artist + '</div>';
+      card.addEventListener('click', function () { selectTrack(idx); });
+      cardsEl.appendChild(card);
+
+      var row = document.createElement('div');
+      row.className = 'tr' + (idx === 0 ? ' selected' : '');
+      row.innerHTML =
+        '<div>0' + (idx + 1) + '</div>' +
+        '<div><img src="' + t.art + '" alt=""></div>' +
+        '<div style="font-weight:600;">' + t.title + '</div>' +
+        '<div style="opacity:.75;">' + t.artist + '</div>' +
+        '<div style="opacity:.65;text-align:right;">' + t.dur + '</div>';
+      row.addEventListener('click', function () { selectTrack(idx); });
+      tracksEl.appendChild(row);
+    });
+
+    var currentTrack = 0;
+    function selectTrack(idx) {
+      currentTrack = (idx + TRACKS.length) % TRACKS.length;
+      var t = TRACKS[currentTrack];
+      document.getElementById('demo-mini-cover').src = t.art;
+      document.getElementById('demo-mini-title').textContent = t.title;
+      document.getElementById('demo-mini-artist').textContent = t.artist;
+      var vt = document.getElementById('demo-vinyl-title');
+      var va = document.getElementById('demo-vinyl-artist');
+      var vbt = document.getElementById('demo-vinyl-bar-title');
+      var ctt = document.getElementById('demo-comment-track-title');
+      var cav = document.getElementById('demo-comment-avatar');
+      if (vt) vt.textContent = t.title;
+      if (va) va.textContent = '歌手：' + t.artist;
+      if (vbt) vbt.textContent = t.title;
+      if (ctt) ctt.textContent = t.title + ' - ' + t.artist;
+      if (cav) cav.src = t.art;
+      document.querySelectorAll('#demo-tracks .tr').forEach(function (r, i) {
+        r.classList.toggle('selected', i === currentTrack);
+      });
+    }
+    selectTrack(0);
+
+    document.querySelectorAll('.ItemContainer_ijv59hq').forEach(function (item) {
+      item.addEventListener('click', function () {
+        document.querySelectorAll('.ItemContainer_ijv59hq').forEach(function (x) { x.classList.remove('selected'); });
+        item.classList.add('selected');
+      });
+    });
+
+    var ICON_PAUSE_SVG = '<span class="cmd-icon cmd-assignedColor-icon" style="--ic272p3-2: rgba(255,255,255,0.92);"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="0" y="0" width="24" height="24" fill="none"/><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></svg></span>';
+    var ICON_PLAY_SVG = '<span class="cmd-icon cmd-assignedColor-icon" style="--ic272p3-2: rgba(255,255,255,0.92);"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="0" y="0" width="24" height="24" fill="none"/><polygon points="7,5 19,12 7,19" fill="currentColor"/></svg></span>';
+
+    var demoNativeReg = {};
+    var demoClockSec = 12.5;
+    window.legacyNativeCmder = {
+      appendRegisterCall: function (evt, ns, fn) {
+        var key = ns + '.on' + evt;
+        if (!demoNativeReg[key]) demoNativeReg[key] = [];
+        demoNativeReg[key].push(fn);
+      },
+      _emit: function (evt, ns) {
+        var list = demoNativeReg[ns + '.on' + evt];
+        if (!list) return;
+        var args = Array.prototype.slice.call(arguments, 2);
+        list.forEach(function (fn) {
+          try { fn.apply(null, args); } catch (e) {}
+        });
+      }
+    };
+
+    function toggleDemoPlay() {
+      var playing = document.body.classList.toggle('md3e-demo-playing');
+      var b1 = document.getElementById('btn_pc_minibar_play');
+      var b2 = document.getElementById('demo-vinyl-play-toggle');
+      if (b1) {
+        b1.classList.toggle('play-pause-btn', playing);
+        b1.innerHTML = playing ? ICON_PAUSE_SVG : ICON_PLAY_SVG;
+        b1.title = playing ? '暂停 (Ctrl+P)' : '播放 (Ctrl+P)';
+      }
+      if (b2) {
+        b2.textContent = playing ? '⏸' : '▶';
+        b2.title = playing ? '暫停' : '播放';
+      }
+      if (window.legacyNativeCmder && window.legacyNativeCmder._emit) {
+        window.legacyNativeCmder._emit('PlayState', 'audioplayer', 'demo_track_' + currentTrack, 'rp', playing ? 1 : 2);
+      }
+    }
+    document.getElementById('demo-vinyl-play-toggle').addEventListener('click', toggleDemoPlay);
+    setInterval(function () {
+      if (!document.body.classList.contains('md3e-demo-playing')) return;
+      demoClockSec += 0.15;
+      if (demoClockSec > 58) demoClockSec = 1.0;
+      if (window.legacyNativeCmder && window.legacyNativeCmder._emit) {
+        window.legacyNativeCmder._emit('PlayProgress', 'audioplayer', 'demo_track_' + currentTrack, demoClockSec);
+      }
+    }, 150);
+
+    function openDemoVinyl() {
+      var lyrUl = document.getElementById('mod_pc_lyric_record');
+      if (lyrUl) lyrUl.scrollTop = 0;
+      document.getElementById('demo-vinyl-page').classList.add('is-open');
+      document.getElementById('root').classList.add('vinyl-mode');
+      document.body.classList.add('vinyl-mode');
+      document.body.classList.add('is-vinyl-open');
+      setTimeout(function () {
+        var u = document.getElementById('mod_pc_lyric_record');
+        var cur = u && u.querySelector('.line.current');
+        if (u && cur) {
+          u.scrollTo({ behavior: 'smooth', top: Math.max(0, cur.offsetTop + cur.offsetHeight / 2 - u.clientHeight / 2) });
+        }
+      }, 40);
+    }
+    function closeDemoVinyl() {
+      document.getElementById('demo-vinyl-page').classList.remove('is-open');
+      document.getElementById('root').classList.remove('vinyl-mode');
+      document.body.classList.remove('vinyl-mode');
+      document.body.classList.remove('is-vinyl-open');
+    }
+
+    var demoScrollerEl = document.querySelector('.AppScrollContainer_azgs3ah') || document.querySelector('.scrollCss_s18cj33p');
+    var demoStickyEl = document.getElementById('demo-sticky-oper');
+    var demoStickyForced = false;
+    if (demoScrollerEl && demoStickyEl) {
+      demoScrollerEl.addEventListener('scroll', function () {
+        if (!demoStickyForced) {
+          demoStickyEl.classList.toggle('sticky-oper-enter-done', demoScrollerEl.scrollTop > 120);
+        }
+      }, { passive: true });
+    }
+    var demoToggleStickyBtn = document.getElementById('demo-toggle-sticky');
+    if (demoToggleStickyBtn && demoStickyEl) {
+      demoToggleStickyBtn.addEventListener('click', function () {
+        demoStickyForced = !demoStickyEl.classList.contains('sticky-oper-enter-done');
+        demoStickyEl.classList.toggle('sticky-oper-enter-done', demoStickyForced);
+      });
+    }
+
+    function openDemoSideSheet(id) {
+      var sheet = document.getElementById(id);
+      if (!sheet) return;
+      var inner = sheet.querySelector('.cmd-sidesheet-inner');
+      sheet.classList.remove('cmd-sidesheet-hidden');
+      sheet.classList.add('is-open');
+      if (inner) {
+        inner.classList.remove('cmd-sidesheet-animation-content_hide_right');
+        inner.classList.add('cmd-sidesheet-animation-content_show_right');
+      }
+    }
+    function closeDemoSideSheet(id) {
+      var sheet = document.getElementById(id);
+      if (!sheet) return;
+      var inner = sheet.querySelector('.cmd-sidesheet-inner');
+      if (inner) {
+        inner.classList.remove('cmd-sidesheet-animation-content_show_right');
+        inner.classList.add('cmd-sidesheet-animation-content_hide_right');
+      }
+      sheet.classList.remove('is-open');
+    }
+    function openDemoPopover(pop, open) {
+      if (!pop) return;
+      pop.classList.toggle('is-open', open);
+      pop.classList.toggle('cmd-popover-wrapper-show', open);
+      pop.classList.toggle('cmd-popover-animation-show', open);
+      pop.classList.toggle('cmd-popover-animation-hide', !open);
+    }
+    // Simulate Semi Design mousedown clickOutsideHandler closing open popovers before React click runs
+    window.addEventListener('mousedown', function (ev) {
+      ['demo-quality-popover', 'demo-user-popover'].forEach(function (pid) {
+        var pop = document.getElementById(pid);
+        if (pop && pop.classList.contains('cmd-popover-wrapper-show') && !pop.contains(ev.target)) {
+          openDemoPopover(pop, false);
+        }
+      });
+    });
+
+    function bindMinibarListeners() {
+      var playBtn = document.getElementById('btn_pc_minibar_play');
+      if (playBtn && !playBtn.__demoBound) {
+        playBtn.__demoBound = true;
+        playBtn.addEventListener('click', toggleDemoPlay);
+      }
+      var vinylTrig = document.querySelector('[data-testid="tid_btn_pc_minibar_vinyl"]');
+      if (vinylTrig && !vinylTrig.__demoBound) {
+        vinylTrig.__demoBound = true;
+        vinylTrig.addEventListener('click', openDemoVinyl);
+      }
+      var defBar = document.querySelector('.DefaultBarWrapper_d196mrsa');
+      if (defBar && !defBar.__demoBound) {
+        defBar.__demoBound = true;
+        // Simulate NCM v3 .default-bar-wrapper mouseup always calling openVinylPage()
+        defBar.addEventListener('mouseup', function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest('button, input, a, #demo-popover-btn, #demo-queue-btn')) return;
+          openDemoVinyl();
+        });
+      }
+      var queueBtn = document.getElementById('demo-queue-btn');
+      if (queueBtn && !queueBtn.__demoBound) {
+        queueBtn.__demoBound = true;
+        queueBtn.addEventListener('click', function () {
+          openDemoSideSheet('demo-queue-drawer');
+        });
+      }
+      var commentBtn = document.getElementById('demo-comment-btn');
+      if (commentBtn && !commentBtn.__demoBound) {
+        commentBtn.__demoBound = true;
+        commentBtn.addEventListener('click', function () {
+          if (window.__MD3E_GLASS__) window.__MD3E_GLASS__.StudioUI.showToast('一般介面評論區');
+        });
+      }
+      var popBtn = document.getElementById('demo-popover-btn');
+      if (popBtn && !popBtn.__demoBound) {
+        popBtn.__demoBound = true;
+        popBtn.addEventListener('click', function () {
+          var p = document.getElementById('demo-quality-popover');
+          openDemoPopover(p, !p.classList.contains('cmd-popover-wrapper-show'));
+        });
+      }
+      var nextBtn = document.getElementById('demo-next');
+      if (nextBtn && !nextBtn.__demoBound) {
+        nextBtn.__demoBound = true;
+        nextBtn.addEventListener('click', function () { selectTrack(currentTrack + 1); });
+      }
+      var prevBtn = document.getElementById('demo-prev');
+      if (prevBtn && !prevBtn.__demoBound) {
+        prevBtn.__demoBound = true;
+        prevBtn.addEventListener('click', function () { selectTrack(currentTrack - 1); });
+      }
+      var moreBtn = document.getElementById('demo-more-menu-btn');
+      if (moreBtn && !moreBtn.__demoBound) {
+        moreBtn.__demoBound = true;
+        moreBtn.addEventListener('click', function () {
+          window.channel.call('winhelper.popupMenu', function () {}, [{
+            content: JSON.stringify(DEMO_MORE_MENU),
+            hotkey: 'null',
+            left_border_size: 0,
+            menu_type: 'normal'
+          }, 0]);
+        });
+      }
+    }
+
+    document.getElementById('demo-toggle-player').addEventListener('click', openDemoVinyl);
+    document.getElementById('demo-close-player').addEventListener('click', closeDemoVinyl);
+    // Simulate NCM native non-toggling openPlaylist / openMessage / openModeSwitcher calls (theme guard must close on 2nd click)
+    document.getElementById('demo-msg-btn').addEventListener('click', function () {
+      openDemoSideSheet('demo-msg-drawer');
+    });
+    document.getElementById('demo-mode-btn').addEventListener('click', function () {
+      openDemoSideSheet('demo-mode-drawer');
+    });
+    document.querySelectorAll('[data-close-drawer]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        closeDemoSideSheet(el.getAttribute('data-close-drawer'));
+      });
+    });
+    window.addEventListener('md3e:vinyl-comment-toggle', function () {
+      toggleCommentsView();
+    });
+    document.getElementById('demo-user-menu-btn').addEventListener('click', function () {
+      var p = document.getElementById('demo-user-popover');
+      openDemoPopover(p, !p.classList.contains('cmd-popover-wrapper-show'));
+    });
+
+    function toggleCommentsView(forceState) {
+      var tab = document.getElementById('demo-comment-tab');
+      var stage = document.getElementById('demo-classic-stage');
+      var nextOpen = typeof forceState === 'boolean' ? forceState : !tab.classList.contains('is-open');
+      tab.classList.toggle('is-open', nextOpen);
+      stage.style.display = nextOpen ? 'none' : 'flex';
+    }
+    document.getElementById('demo-toggle-comments').addEventListener('click', function () { toggleCommentsView(); });
+    document.getElementById('demo-tab-comments').addEventListener('click', function () { toggleCommentsView(true); });
+    document.getElementById('demo-back-to-lyrics').addEventListener('click', function () { toggleCommentsView(false); });
+    var demoTrackArea = document.getElementById('demo-track-area');
+    var demoLyricsBoxEl = document.getElementById('demo-lyrics-box');
+    var demoLyricsTemplateHtml = demoLyricsBoxEl ? demoLyricsBoxEl.outerHTML : '';
+    document.getElementById('demo-tab-similar').addEventListener('click', function () {
+      var curBox = document.getElementById('demo-lyrics-box');
+      if (curBox && curBox.parentNode === demoTrackArea) {
+        demoTrackArea.removeChild(curBox);
+      }
+      demoTrackArea.classList.remove('lyric-mode');
+      demoTrackArea.classList.add('similar-mode');
+      document.getElementById('demo-similar-box').classList.add('is-open');
+      document.getElementById('demo-tab-lyrics').classList.remove('active');
+      document.getElementById('demo-tab-similar').classList.add('active');
+    });
+    document.getElementById('demo-tab-lyrics').addEventListener('click', function () {
+      document.getElementById('demo-similar-box').classList.remove('is-open');
+      demoTrackArea.classList.remove('similar-mode');
+      demoTrackArea.classList.add('lyric-mode');
+      if (!document.getElementById('demo-lyrics-box') && demoLyricsTemplateHtml) {
+        var wrap = document.createElement('div');
+        wrap.innerHTML = demoLyricsTemplateHtml;
+        var freshBox = wrap.firstElementChild;
+        demoTrackArea.insertBefore(freshBox, demoTrackArea.firstChild);
+      }
+      document.getElementById('demo-tab-similar').classList.remove('active');
+      document.getElementById('demo-tab-lyrics').classList.add('active');
+    });
+
+    document.getElementById('demo-next-track').addEventListener('click', function () { selectTrack(currentTrack + 1); });
+
+    var simFirstPlayBtn = document.getElementById('demo-sim-first-play');
+    if (simFirstPlayBtn) {
+      simFirstPlayBtn.addEventListener('click', function () {
+        var footerEl = document.querySelector('footer');
+        var miniBar = document.getElementById('page_pc_mini_bar');
+        if (!footerEl || !miniBar) return;
+        var miniHTML = footerEl.innerHTML;
+        footerEl.innerHTML = '';
+        document.documentElement.classList.remove('minibar-shown');
+        setTimeout(function () {
+          footerEl.innerHTML = miniHTML;
+          var freshImg = document.getElementById('demo-mini-cover');
+          var trackArt = TRACKS[currentTrack].art;
+          if (freshImg) {
+            freshImg.removeAttribute('src');
+            setTimeout(function () {
+              var curImg = document.getElementById('demo-mini-cover');
+              if (curImg) curImg.src = trackArt;
+            }, 60);
+          }
+          document.documentElement.classList.add('minibar-shown');
+          bindMinibarListeners();
+        }, 350);
+      });
+    }
+
+    document.getElementById('demo-open-studio').addEventListener('click', function () {
+      if (window.__MD3E_GLASS__) window.__MD3E_GLASS__.StudioUI.togglePanel(true);
+    });
+
+    var qcModalEl = null;
+    document.getElementById('demo-qc-btn').addEventListener('click', function () {
+      if (!window.__MD3E_GLASS__) return;
+      if (!qcModalEl) {
+        qcModalEl = document.createElement('div');
+        qcModalEl.id = 'demo-qc-modal';
+        qcModalEl.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,0.58);';
+        var card = document.createElement('div');
+        card.id = 'demo-qc-card';
+        card.style.cssText = 'position:relative;border-radius:20px;background:rgba(var(--md3e-surface-high-rgb),0.92);color:var(--md3e-on-surface);border:1px solid rgba(var(--md3e-specular-rgb),0.14);box-shadow:0 24px 60px rgba(0,0,0,0.48);min-width:560px;max-width:680px;';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.id = 'demo-qc-close';
+        closeBtn.textContent = '✕';
+        closeBtn.style.cssText = 'position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(var(--md3e-specular-rgb),0.10);color:inherit;cursor:pointer;font-size:13px;';
+        closeBtn.addEventListener('click', function () { qcModalEl.style.display = 'none'; });
+        card.appendChild(closeBtn);
+        card.appendChild(window.__MD3E_GLASS__.StudioUI.createQuickConfigView());
+        qcModalEl.appendChild(card);
+        qcModalEl.addEventListener('click', function (ev) {
+          if (ev.target === qcModalEl) qcModalEl.style.display = 'none';
+        });
+        document.body.appendChild(qcModalEl);
+      }
+      qcModalEl.style.display = (qcModalEl.style.display === 'flex') ? 'none' : 'flex';
+    });
+
+    document.getElementById('demo-load-wallpaper').addEventListener('click', async function () {
+      if (!window.__MD3E_GLASS__) return;
+      var file = await makeWallpaperBlob();
+      var res = await window.__MD3E_GLASS__.BgManager.saveWallpaperFile(file);
+      window.__MD3E_GLASS__.Config.set({ bgMode: 'custom', bgCustomId: res.item.id });
+      window.__MD3E_GLASS__.StudioUI.showToast('已套用範例風景桌布！');
+    });
+
+    document.getElementById('demo-toggle-light').addEventListener('click', function () {
+      if (!window.__MD3E_GLASS__) return;
+      var cur = window.__MD3E_GLASS__.Config.get().themeAppearance;
+      var nextMode = cur === 'light' ? 'dark' : 'light';
+      window.__MD3E_GLASS__.Config.set({ themeAppearance: nextMode });
+      window.__MD3E_GLASS__.StudioUI.showToast(nextMode === 'light' ? '已切換為淺色模式' : '已切換為深色模式');
+    });
+
+    document.getElementById('demo-sim-ncm-theme').addEventListener('click', function () {
+      document.documentElement.setAttribute('style', '--colorBackground: rgb(255, 255, 255); --colorPrimary1: rgb(236, 65, 65);');
+      if (window.__MD3E_GLASS__) {
+        window.__MD3E_GLASS__.CoverTracker.scanNow();
+        window.__MD3E_GLASS__.StudioUI.showToast('已模擬網易雲原生換膚（MD3E 樣式應保持不變）');
+      }
+    });
+
+    // Simulate NCM v3 native .vinyl click opening comments (cover click must stopPropagation)
+    var vinylEl = document.querySelector('.VinylPageLayoutContainer_vwagppq .vinyl');
+    if (vinylEl) {
+      vinylEl.addEventListener('click', function () {
+        toggleCommentsView(true);
+      });
+    }
+
+    // Sample word-by-word YRC lyric data matching demo lines (includes 100ms short syllable & 980ms held note)
+    window.__MD3E_DEMO_YRC__ = [
+      '[5000,6000](5000,700,0)わたしの(5700,600,0)元へと(6300,900,0)降り立つ(7200,900,0)メロディー',
+      '[12500,6200](12500,520,0)愛(13020,100,0)を(13120,760,0)ひろい(13880,720,0)あげた(14600,680,0)手(15280,500,0)の(15780,980,0)ぬくもりが',
+      '[19000,5800](19000,750,0)離さないで(19750,700,0)繋ぐ(20450,550,0)Lを(21000,950,0)奏でてゆく',
+      '[28000,5600](28000,620,0)今(28620,480,0)も(29100,560,0)まだ(29660,720,0)残る(30380,680,0)のです',
+      '[36500,5600](36500,800,0)夜空に(37300,850,0)溶けてゆく(38150,700,0)星の(38850,900,0)囁き',
+      '[44200,5400](44200,480,0)「これ(44680,580,0)さえ(45260,780,0)あれば」(46040,520,0)と',
+      '[52000,5200](52000,700,0)君と(52700,800,0)交わした(53500,900,0)約束の歌'
+    ].join('\n');
+
+    window.addEventListener('md3e:lyric-seek', function (ev) {
+      var st = document.getElementById('demo-seek-status');
+      if (st && ev && ev.detail) {
+        demoClockSec = Number(ev.detail.time);
+        st.textContent = '已跳轉至歌詞時間：' + demoClockSec.toFixed(1) + 's';
+        if (window.legacyNativeCmder && window.legacyNativeCmder._emit) {
+          window.legacyNativeCmder._emit('Seek', 'audioplayer', 'demo_track_' + currentTrack, 'seek_id', 0, demoClockSec);
+        }
+      }
+    });
+
+    // Simulate NCM native window.channel.call("winhelper.popupMenu") for Main Window menus
+    window.__MD3E_LAST_MENU_CLICK__ = null;
+    window.__MD3E_ON_MENU_CLICK__ = function (menuId) {
+      window.__MD3E_LAST_MENU_CLICK__ = menuId;
+      if (window.__MD3E_GLASS__ && window.__MD3E_GLASS__.StudioUI) {
+        window.__MD3E_GLASS__.StudioUI.showToast('已觸發選單動作：' + menuId);
+      }
+    };
+    window.channel = {
+      call: function (name, cb) {
+        if (typeof cb === 'function') cb();
+      }
+    };
+
+    var DEMO_MORE_MENU = [
+      { text: '下載', menu_id: 'download', enable: true, checked: false },
+      { text: '分享', menu_id: 'share', enable: true },
+      { text: '一起聽', menu_id: 'listenTogether', enable: true },
+      {
+        text: '播放倍速',
+        menu_id: 'openPlaySpeed',
+        enable: true,
+        children: [
+          { text: '0.75x', menu_id: 'speed_0.75', enable: true },
+          { text: '1.0x (標準)', menu_id: 'speed_1.0', enable: true, checked: true },
+          { text: '1.25x', menu_id: 'speed_1.25', enable: true },
+          { text: '1.5x', menu_id: 'speed_1.5', enable: true }
+        ]
+      },
+      { separator: true },
+      { text: '歌手：Aurora Synthesis', menu_id: 'artist', enable: true },
+      { text: '專輯：STARLIGHT EP', menu_id: 'album', enable: true },
+      { separator: true },
+      { text: '減少推薦 (已停用範例)', menu_id: 'dislike', enable: false }
+    ];
+
+    document.getElementById('demo-tracks').addEventListener('contextmenu', function (ev) {
+      var tr = ev.target && ev.target.closest ? ev.target.closest('.tr') : null;
+      if (!tr) return;
+      ev.preventDefault();
+      window.channel.call('winhelper.popupMenu', function () {}, [{
+        content: JSON.stringify([
+          { text: '播放', menu_id: 'play', enable: true },
+          { text: '下一首播放', menu_id: 'playNext', enable: true },
+          { text: '查看評論 (48943)', menu_id: 'comment', enable: true },
+          { separator: true },
+          { text: '收藏至歌單', menu_id: 'favorite', enable: true },
+          { text: '複製連結', menu_id: 'copy', enable: true },
+          { separator: true },
+          { text: '從歌單中刪除', menu_id: 'remove', enable: true }
+        ]),
+        hotkey: 'null',
+        left_border_size: 0,
+        menu_type: 'normal'
+      }, 0]);
+    });
+
+    bindMinibarListeners();
+  </script>
+  <script src="../dist/main.js"></script>
+</body>
+</html>

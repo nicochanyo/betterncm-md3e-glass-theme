@@ -1,0 +1,601 @@
+/* ==========================================================================
+   02 — Glassmorphic NCM v3 App Shell, Sidebar, Header Bar & BetterNCM Mgr
+   ========================================================================== */
+
+html.md3e-glass-active,
+html.md3e-glass-active body.md3e-glass-theme {
+  background: transparent !important;
+  color: var(--md3e-on-surface) !important;
+  isolation: isolate;
+}
+
+html.md3e-glass-active #root {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+/* Strip opaque backgrounds strictly from NCM v3 root layout wrappers */
+body.md3e-glass-theme div[class*="AppEle_"],
+body.md3e-glass-theme div[class*="AppEle_"] > div:first-child,
+body.md3e-glass-theme .RightContainer_r8p6pvv,
+body.md3e-glass-theme .right-container-mask,
+body.md3e-glass-theme div[class*="StyledComp_"],
+body.md3e-glass-theme div[class*="StyledComp_"] > .before,
+body.md3e-glass-theme div[class*="StyledBackground_"],
+body.md3e-glass-theme div[class*="StyledBackground_"] > .before,
+body.md3e-glass-theme .RightContainer_r8p6pvv > .scrollCss_s18cj33p,
+body.md3e-glass-theme .RightContainer_r8p6pvv div[class*="ScrollContainer_"],
+body.md3e-glass-theme main.right-container,
+body.md3e-glass-theme .KeepAliveWrapper_kut5be8,
+body.md3e-glass-theme .ka-wrapper,
+body.md3e-glass-theme .ka-content,
+body.md3e-glass-theme .ka-content > .scrollCss_s18cj33p,
+body.md3e-glass-theme div[class*="Container_c1t4g"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Isolate MD3E Glass from NCM built-in skin background & transparent-glass masks */
+body.md3e-glass-theme div[class*="StyledBackground_"],
+body.md3e-glass-theme div[class*="StyledBackground_"] > .before {
+  display: none !important;
+}
+
+html.md3e-glass-active.transparent-glass-window [class*="Container_c1udi5wp"],
+html.md3e-glass-active.transparent-glass-window [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] {
+  background: transparent !important;
+}
+
+html.md3e-glass-active.transparent-glass-window.minibar-glass-blur #page_pc_main_tab,
+html.md3e-glass-active.transparent-glass-window.minibar-glass-blur .main-content-glass-mask {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Clear extra bottom padding for floating playbar while keeping full-bleed scroll behind it */
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.apb-active):not(.mq-playing) .KeepAliveWrapper_kut5be8 .scrollCss_s18cj33p,
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.apb-active):not(.mq-playing) .ka-content > .scrollCss_s18cj33p {
+  padding-bottom: var(--md3e-bottombar-clearance) !important;
+  box-sizing: border-box !important;
+}
+
+/* Hint compositor scrolling layer without layout containment (avoids trapping fixed StyledStickyOper_) */
+body.md3e-glass-theme .KeepAliveWrapper_kut5be8 .scrollCss_s18cj33p,
+body.md3e-glass-theme .ka-content > .scrollCss_s18cj33p,
+body.md3e-glass-theme .RightContainer_r8p6pvv > .scrollCss_s18cj33p {
+  will-change: scroll-position;
+  contain: style;
+}
+
+/* --------------------------------------------------------------------------
+   Frosted Glass Left Navigation Sidebar (Strictly scoped to left sidebar)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"][class*="Container_"] {
+  min-width: 224px !important;
+}
+
+body.md3e-glass-theme [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme #page_pc_main_tab.md3e-demo-sidebar {
+  background-color: rgba(var(--md3e-surface-high-rgb), var(--md3e-sidebar-alpha, 0)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 0%,
+    var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 100%
+  ) !important;
+  border-right: 1px solid rgba(var(--md3e-specular-rgb), 0.06) !important;
+  box-shadow: none !important;
+  transition: background-color 420ms var(--md3e-ease-effects) !important;
+}
+
+/* Deep-frost mode only: enable live backdrop-filter on sidebar when tinted */
+body.md3e-glass-theme.md3e-glass-deep-frost.md3e-sidebar-tinted [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-glass-deep-frost.md3e-sidebar-tinted #page_pc_main_tab.md3e-demo-sidebar {
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur)) saturate(var(--md3e-glass-saturate)) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur)) saturate(var(--md3e-glass-saturate)) !important;
+}
+
+/* Custom/image background frosted glass sidebar (enabled in Balanced & Deep-Frost when custom opacity > 0) */
+body.md3e-glass-theme.md3e-bg-image.md3e-sidebar-glass:not(.md3e-glass-ultra-fast) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-bg-image.md3e-sidebar-glass:not(.md3e-glass-ultra-fast) #page_pc_main_tab.md3e-demo-sidebar {
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.35) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.35) !important;
+  border-right: 1px solid rgba(var(--md3e-specular-rgb), 0.10) !important;
+  box-shadow: inset -1px 0 0 rgba(var(--md3e-specular-rgb), 0.05) !important;
+}
+
+body.md3e-glass-theme.md3e-light [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-light #page_pc_main_tab.md3e-demo-sidebar {
+  background-color: rgba(255, 255, 255, var(--md3e-sidebar-alpha, 0)) !important;
+  background-image: linear-gradient(
+    180deg,
+    var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 0%,
+    var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 100%
+  ) !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-bg-image.md3e-sidebar-glass:not(.md3e-glass-ultra-fast) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-light.md3e-bg-image.md3e-sidebar-glass:not(.md3e-glass-ultra-fast) #page_pc_main_tab.md3e-demo-sidebar {
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45) !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Pre-baked frosted glass sidebar for static wallpapers under Balanced + Perf-Boost (zero live backdrop-filter cost) */
+body.md3e-glass-theme.md3e-perf-boost.md3e-bg-image.md3e-sidebar-glass.md3e-sidebar-baked:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-bg-image.md3e-sidebar-glass.md3e-sidebar-baked:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) #page_pc_main_tab.md3e-demo-sidebar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg, rgba(var(--md3e-surface-high-rgb), var(--md3e-sidebar-alpha, 0.24)) 0%, rgba(var(--md3e-surface-high-rgb), var(--md3e-sidebar-alpha, 0.24)) 100%),
+    linear-gradient(180deg, var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 0%, var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 100%),
+    var(--md3e-sidebar-frost-img) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100% !important;
+  background-position: 0 0, 0 0, 0 0 !important;
+  background-repeat: no-repeat !important;
+}
+
+body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-bg-image.md3e-sidebar-glass.md3e-sidebar-baked:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"] > [class*="ContentContainer_"],
+body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-bg-image.md3e-sidebar-glass.md3e-sidebar-baked:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) #page_pc_main_tab.md3e-demo-sidebar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, var(--md3e-sidebar-alpha, 0.24)) 0%, rgba(255, 255, 255, var(--md3e-sidebar-alpha, 0.24)) 100%),
+    linear-gradient(180deg, var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 0%, var(--md3e-sidebar-lift, rgba(255, 255, 255, 0)) 100%),
+    var(--md3e-sidebar-frost-img) !important;
+  background-size: 100% 100%, 100% 100%, 100% 100% !important;
+  background-position: 0 0, 0 0, 0 0 !important;
+  background-repeat: no-repeat !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u {
+  background: transparent !important;
+  position: relative;
+  overflow-x: hidden !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u > .draggable {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u > .draggable > .content {
+  padding-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+body.md3e-glass-theme [class*="BackContainer_"] {
+  background: transparent !important;
+}
+
+/* Optional hide NCM Logo / Title */
+body.md3e-glass-theme.md3e-hide-logo [class*="BackContainer_"] .cmd-icon-logo,
+body.md3e-glass-theme.md3e-hide-logo [class*="BackContainer_"] .cmd-icon-title {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Sidebar sliding pill indicator (positioned relative to LeftScrollContainer) */
+.md3e-nav-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: var(--md3e-radius-pill);
+  background-color: rgba(var(--md3e-primary-rgb), 0.24);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border: none;
+  box-shadow: 0 4px 16px -3px rgba(var(--md3e-primary-rgb), 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    transform 380ms var(--md3e-ease-spring),
+    width 320ms var(--md3e-ease-spring),
+    height 280ms var(--md3e-ease-spring),
+    background-color 480ms var(--md3e-ease-effects),
+    box-shadow 480ms var(--md3e-ease-effects),
+    opacity 180ms var(--md3e-ease-effects);
+}
+
+/* Expressive Pill Sidebar Items (Strictly scoped to LeftScrollContainer) */
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"]:not([class*="NavItemContainer_"]) {
+  position: relative;
+  z-index: 1;
+  contain: layout style;
+  border-radius: var(--md3e-radius-pill) !important;
+  transition:
+    transform 240ms var(--md3e-ease-spring-fast),
+    background-color 480ms var(--md3e-ease-effects),
+    box-shadow 480ms var(--md3e-ease-effects),
+    color 420ms var(--md3e-ease-effects) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"]:not([class*="NavItemContainer_"]):hover:not(.selected) {
+  background: rgba(var(--md3e-specular-rgb), 0.10) !important;
+  transform: none !important;
+}
+
+body.md3e-glass-theme.md3e-light .LeftScrollContainer_lriil8u [class*="ItemContainer_"]:not([class*="NavItemContainer_"]):hover:not(.selected) {
+  background: rgba(18, 22, 36, 0.06) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"]:not([class*="NavItemContainer_"]):active {
+  transform: scale(0.97) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]) {
+  background-color: rgba(var(--md3e-primary-rgb), 0.84) !important;
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  border: none !important;
+  box-shadow: 0 6px 18px -5px rgba(var(--md3e-primary-rgb), 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+body.md3e-glass-theme.md3e-sliding-pill-ready .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]) {
+  background-color: rgba(var(--md3e-primary-rgb), 0.72) !important;
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]),
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]) [class*="Title_"],
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]) [class*="IconWrapper_"],
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="ItemContainer_"].selected:not([class*="NavItemContainer_"]) svg {
+  color: var(--md3e-on-primary) !important;
+  fill: currentColor !important;
+  font-weight: 600 !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u .mine-area .text,
+body.md3e-glass-theme .LeftScrollContainer_lriil8u p[class*="TitleContent_"],
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="TitleContainer_"] {
+  color: rgba(var(--md3e-on-surface-muted-rgb), 0.85) !important;
+  letter-spacing: 0.03em;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"] {
+  min-width: 0 !important;
+  contain: layout style;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"] .background {
+  border-radius: var(--md3e-radius-pill) !important;
+  transition:
+    background-color 480ms var(--md3e-ease-effects),
+    box-shadow 480ms var(--md3e-ease-effects),
+    color 420ms var(--md3e-ease-effects),
+    transform 220ms var(--md3e-ease-spring-fast) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"]:hover .background {
+  background: rgba(var(--md3e-specular-rgb), 0.09) !important;
+  transform: none !important;
+}
+
+body.md3e-glass-theme.md3e-light .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"]:hover .background {
+  background: rgba(18, 22, 36, 0.06) !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"].selected .background {
+  background-color: rgba(var(--md3e-primary-rgb), 0.84) !important;
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 100%
+  ) !important;
+  border: none !important;
+  box-shadow: 0 6px 18px -5px rgba(var(--md3e-primary-rgb), 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  color: var(--md3e-on-primary) !important;
+  font-weight: 600 !important;
+}
+
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"].selected .background,
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"].selected .main,
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"].selected .stick-svg,
+body.md3e-glass-theme .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"].selected .stick-svg svg {
+  color: var(--md3e-on-primary) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Seamless Transparent Top Navigation Bar (#page_pc_main_nav) & BetterNCM Fix
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme #page_pc_main_nav,
+body.md3e-glass-theme.md3e-glass-ultra-fast #page_pc_main_nav,
+body.md3e-glass-theme.md3e-glass-deep-frost #page_pc_main_nav {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  padding-right: 26px !important;
+  overflow: visible !important;
+  z-index: 60 !important;
+}
+
+/* Override BetterNCM framework.css fixed IconBar/MiniModeIconBar widths so icons never wrap or clip */
+body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
+  grid-template-columns: 32px 8px minmax(110px, 258px) 8px 36px minmax(8px, 1fr) auto 24px min-content !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"] {
+  width: auto !important;
+  min-width: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  -webkit-app-region: no-drag;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="MiniModeIconBar_"] {
+  width: auto !important;
+  min-width: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav div[class*="BadgeWrapper_"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+  width: auto !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [title="BetterNCM"] {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [title="BetterNCM"] svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="Divider_"] {
+  display: block !important;
+  height: 14px !important;
+  margin: 0 2px !important;
+  flex-shrink: 0 !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] {
+  width: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  -webkit-app-region: no-drag;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="HistoryIconBackground_"],
+body.md3e-glass-theme #page_pc_main_nav [class*="listening"] {
+  background-color: rgba(var(--md3e-specular-rgb), 0.08) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  color: var(--md3e-on-surface) !important;
+  transition: transform 240ms var(--md3e-ease-spring-fast), background-color 180ms ease !important;
+  -webkit-app-region: no-drag;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="HistoryIconBackground_"],
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="listening"] {
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  box-shadow: 0 2px 10px -4px rgba(18, 22, 36, 0.12) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="HistoryIconBackground_"]:hover:not(.disable),
+body.md3e-glass-theme #page_pc_main_nav [class*="listening"]:hover {
+  background-color: rgba(var(--md3e-specular-rgb), 0.14) !important;
+  border: none !important;
+  transform: scale(1.08) !important;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="HistoryIconBackground_"]:hover:not(.disable),
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="listening"]:hover {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="HistoryIconBackground_"]:active,
+body.md3e-glass-theme #page_pc_main_nav [class*="listening"]:active {
+  transform: scale(0.92) !important;
+}
+
+/* Search Pill */
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"],
+body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"],
+body.md3e-glass-theme #page_pc_main_nav .searchbox:not([class*="cmd-input-wrapper"]) {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  -webkit-app-region: no-drag;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"]::before,
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"]::after,
+body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"]::before,
+body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"]::after,
+body.md3e-glass-theme #page_pc_main_nav .searchbox::before,
+body.md3e-glass-theme #page_pc_main_nav .searchbox::after,
+body.md3e-glass-theme #page_pc_main_nav [class*="cmd-input-wrapper"]::before,
+body.md3e-glass-theme #page_pc_main_nav [class*="cmd-input-wrapper"]::after,
+body.md3e-glass-theme #page_pc_main_nav [class*="listening"]::before,
+body.md3e-glass-theme #page_pc_main_nav [class*="listening"]::after {
+  display: none !important;
+  content: none !important;
+  border: none !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] [class*="cmd-input-wrapper"],
+body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"] [class*="cmd-input-wrapper"] {
+  background-color: rgba(var(--md3e-specular-rgb), 0.08) !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  box-shadow: none !important;
+  transition: background-color 200ms var(--md3e-ease-effects) !important;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="SearchWrapper_"] [class*="cmd-input-wrapper"],
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="DomWarpper_"] [class*="cmd-input-wrapper"] {
+  background-color: rgba(255, 255, 255, 0.62) !important;
+  box-shadow: 0 2px 10px -4px rgba(18, 22, 36, 0.10) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] [class*="cmd-input-wrapper"]:focus-within,
+body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"] [class*="cmd-input-wrapper"]:focus-within {
+  background-color: rgba(var(--md3e-surface-high-rgb), 0.65) !important;
+  border: none !important;
+  box-shadow: 0 0 0 2px rgba(var(--md3e-primary-rgb), 0.24), 0 8px 20px -6px rgba(var(--md3e-primary-rgb), 0.28) !important;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="SearchWrapper_"] [class*="cmd-input-wrapper"]:focus-within,
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="DomWarpper_"] [class*="cmd-input-wrapper"]:focus-within {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] input.cmd-input {
+  color: var(--md3e-on-surface) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] input.cmd-input::placeholder {
+  color: rgba(var(--md3e-on-surface-muted-rgb), 0.55) !important;
+}
+
+/* User Profile Pill */
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
+  background-color: rgba(var(--md3e-specular-rgb), 0.08) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  padding: 0 12px 0 6px !important;
+  white-space: nowrap !important;
+  -webkit-app-region: no-drag;
+  transition: transform 240ms var(--md3e-ease-spring-fast), background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  box-shadow: 0 2px 10px -4px rgba(18, 22, 36, 0.12) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="Name_"] {
+  white-space: nowrap !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]):hover {
+  background-color: rgba(var(--md3e-specular-rgb), 0.14) !important;
+  border: none !important;
+}
+
+body.md3e-glass-theme.md3e-light #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]):hover {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"] .cmd-icon,
+body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] .cmd-icon {
+  color: rgba(var(--md3e-on-surface-rgb), 0.85) !important;
+  transition: transform 200ms var(--md3e-ease-spring-fast), color 160ms ease !important;
+}
+
+body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"] .cmd-icon:hover,
+body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] .cmd-icon:hover {
+  color: var(--md3e-primary) !important;
+  transform: scale(1.14);
+}
+
+body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
+  color: #ff6b81 !important;
+}
+
+/* --------------------------------------------------------------------------
+   BetterNCM Manager Frosted Glass View
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme section.better-ncm-manager.ncmm-show {
+  background: linear-gradient(
+    145deg,
+    rgba(var(--md3e-surface-rgb), calc(var(--md3e-glass-alpha) + 0.18)) 0%,
+    rgba(var(--md3e-surface-lowest-rgb), calc(var(--md3e-glass-alpha) + 0.22)) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(var(--md3e-glass-saturate)) !important;
+  backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(var(--md3e-glass-saturate)) !important;
+  border-radius: var(--md3e-radius-xl) !important;
+  border: var(--md3e-glass-border) !important;
+  box-shadow: var(--md3e-glass-shadow-float) !important;
+  margin: 12px 16px 0 0 !important;
+}
+
+body.md3e-glass-theme .bncm-mgr .loaded-plugins-list {
+  border-right: 1px solid rgba(var(--md3e-specular-rgb), 0.05);
+}
+
+body.md3e-glass-theme .bncm-mgr .plugin-btn {
+  border-radius: var(--md3e-radius-pill) !important;
+  padding: 10px 14px !important;
+  transition: transform 220ms var(--md3e-ease-spring-fast), background-color 180ms ease !important;
+}
+
+body.md3e-glass-theme .bncm-mgr .plugin-btn:not(.plugin-btn-disabled):hover {
+  background: rgba(var(--md3e-specular-rgb), 0.12) !important;
+  transform: none !important;
+}
+
+body.md3e-glass-theme .bncm-mgr .plugin-btn.selected {
+  background-color: rgba(var(--md3e-primary-rgb), 0.82) !important;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.10) 100%) !important;
+  color: var(--md3e-on-primary) !important;
+  font-weight: 600;
+}
+
+/* Cull occluded main-shell view, left sidebar & top nav while settled inside full-screen Music Stage */
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .KeepAliveWrapper_kut5be8,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_main_tab.md3e-demo-sidebar,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-settled.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_main_nav {
+  visibility: hidden !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost .LeftScrollContainer_lriil8u [class*="ItemContainer_"]:not([class*="NavItemContainer_"]),
+body.md3e-glass-theme.md3e-perf-boost .LeftScrollContainer_lriil8u [class*="PlayListItemContent_"] .background {
+  transition: background-color 140ms ease, transform 180ms ease !important;
+}

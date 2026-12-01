@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="600" height="360">
+  <defs>
+    <linearGradient id="bg-base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141128"/>
+      <stop offset="50%" stop-color="#1c1538"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="orb1" cx="25%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#9b7cff" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#9b7cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="80%" cy="25%" r="46%">
+      <stop offset="0%" stop-color="#ff6fb5" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#ff6fb5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb3" cx="62%" cy="85%" r="50%">
+      <stop offset="0%" stop-color="#4fd1c5" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#4fd1c5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="pill-accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="360" rx="22" fill="url(#bg-base)"/>
+  <rect width="600" height="360" rx="22" fill="url(#orb1)"/>
+  <rect width="600" height="360" rx="22" fill="url(#orb2)"/>
+  <rect width="600" height="360" rx="22" fill="url(#orb3)"/>
+  <rect width="600" height="360" rx="22" fill="#06070d" fill-opacity="0.28"/>
+
+  <!-- Frosted Sidebar -->
+  <rect x="16" y="16" width="124" height="258" rx="20" fill="url(#glass-fill)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="30" y="34" width="64" height="10" rx="5" fill="#ffffff" fill-opacity="0.72"/>
+  <rect x="26" y="64" width="104" height="24" rx="12" fill="url(#pill-accent)" fill-opacity="0.88"/>
+  <rect x="38" y="72" width="52" height="8" rx="4" fill="#18122b"/>
+  <rect x="32" y="102" width="76" height="8" rx="4" fill="#ffffff" fill-opacity="0.45"/>
+  <rect x="32" y="124" width="68" height="8" rx="4" fill="#ffffff" fill-opacity="0.35"/>
+  <rect x="32" y="146" width="82" height="8" rx="4" fill="#ffffff" fill-opacity="0.35"/>
+  <rect x="32" y="178" width="46" height="6" rx="3" fill="#ffffff" fill-opacity="0.25"/>
+  <rect x="32" y="198" width="74" height="8" rx="4" fill="#ffffff" fill-opacity="0.32"/>
+  <rect x="32" y="218" width="60" height="8" rx="4" fill="#ffffff" fill-opacity="0.28"/>
+
+  <!-- Frosted Header Pill -->
+  <rect x="154" y="16" width="430" height="42" rx="21" fill="url(#glass-fill)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+  <circle cx="176" cy="37" r="10" fill="#ffffff" fill-opacity="0.16"/>
+  <rect x="196" y="26" width="142" height="22" rx="11" fill="#ffffff" fill-opacity="0.14"/>
+  <circle cx="520" cy="37" r="10" fill="#a78bfa" fill-opacity="0.85"/>
+  <circle cx="546" cy="37" r="8" fill="#ffffff" fill-opacity="0.25"/>
+  <circle cx="568" cy="37" r="8" fill="#ffffff" fill-opacity="0.25"/>
+
+  <!-- Hero Glass Cards -->
+  <rect x="154" y="74" width="208" height="104" rx="20" fill="url(#glass-fill)" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1"/>
+  <rect x="168" y="88" width="72" height="76" rx="14" fill="url(#pill-accent)" fill-opacity="0.72"/>
+  <rect x="252" y="96" width="90" height="10" rx="5" fill="#ffffff" fill-opacity="0.85"/>
+  <rect x="252" y="114" width="66" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.45"/>
+  <rect x="252" y="138" width="54" height="20" rx="10" fill="#ffffff" fill-opacity="0.22"/>
+
+  <rect x="376" y="74" width="208" height="104" rx="20" fill="url(#glass-fill)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+  <rect x="390" y="88" width="72" height="76" rx="14" fill="#4fd1c5" fill-opacity="0.65"/>
+  <rect x="474" y="96" width="88" height="10" rx="5" fill="#ffffff" fill-opacity="0.85"/>
+  <rect x="474" y="114" width="58" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.45"/>
+  <rect x="474" y="138" width="54" height="20" rx="10" fill="#ffffff" fill-opacity="0.22"/>
+
+  <!-- Track Rows -->
+  <rect x="154" y="192" width="430" height="36" rx="14" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1"/>
+  <rect x="166" y="200" width="20" height="20" rx="6" fill="#a78bfa" fill-opacity="0.8"/>
+  <rect x="198" y="206" width="120" height="8" rx="4" fill="#ffffff" fill-opacity="0.8"/>
+  <rect x="498" y="206" width="64" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.4"/>
+
+  <rect x="154" y="236" width="430" height="36" rx="14" fill="#ffffff" fill-opacity="0.06"/>
+  <rect x="166" y="244" width="20" height="20" rx="6" fill="#f472b6" fill-opacity="0.65"/>
+  <rect x="198" y="250" width="96" height="8" rx="4" fill="#ffffff" fill-opacity="0.62"/>
+  <rect x="498" y="250" width="52" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.32"/>
+
+  <!-- Floating Glass Playbar -->
+  <rect x="16" y="286" width="568" height="58" rx="24" fill="url(#glass-fill)" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.2"/>
+  <rect x="30" y="297" width="36" height="36" rx="10" fill="url(#pill-accent)"/>
+  <rect x="78" y="304" width="84" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.88"/>
+  <rect x="78" y="319" width="54" height="6" rx="3" fill="#ffffff" fill-opacity="0.48"/>
+  <!-- Morphing Squircle Play FAB -->
+  <rect x="284" y="298" width="34" height="34" rx="11" fill="url(#pill-accent)"/>
+  <polygon points="298,308 298,322 310,315" fill="#18122b"/>
+  <!-- Wavy Progress Hint -->
+  <path d="M 190 288 Q 200 284 210 288 T 230 288 T 250 288 T 270 288 T 290 288 T 310 288 T 330 288" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="330" y1="288" x2="430" y2="288" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="534" cy="315" r="9" fill="#ffffff" fill-opacity="0.2"/>
+  <circle cx="558" cy="315" r="9" fill="#ffffff" fill-opacity="0.2"/>
+</svg>

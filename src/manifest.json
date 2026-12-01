@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/BetterNCM/BetterNCM-Plugins/refs/heads/master/manifest-schema.json",
+  "manifest_version": 1,
+  "name": "MD3E Expressive Glass",
+  "slug": "md3e-glass-theme",
+  "version": "1.0.0-pre-release",
+  "author": "nicochanyo",
+  "author_link": "https://github.com/nicochanyo",
+  "description": "Material 3 Expressive 動效與多層毛玻璃主題 (NCM v3)，支援 WebGL2 極光背景、專輯封面色彩網格、逐字歌詞、自訂背景與動態取色。",
+  "preview": "preview.jpg",
+  "betterncm_version": ">=1.0.0",
+  "ncm-version-req": ">=3.0.0",
+  "ncm3-compatible": true,
+  "type": "theme",
+  "injects": {
+    "Main": [
+      {
+        "file": "main.js"
+      }
+    ]
+  }
+}

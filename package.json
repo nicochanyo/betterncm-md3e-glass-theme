@@ -1,0 +1,22 @@
+{
+  "name": "md3e-glass-theme",
+  "version": "1.0.0-pre-release",
+  "description": "Material 3 Expressive + Glassmorphism theme plugin for BetterNCM (NetEase CloudMusic v3)",
+  "author": "nicochanyo",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicochanyo/md3e-glass-theme.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nicochanyo/md3e-glass-theme/issues"
+  },
+  "homepage": "https://github.com/nicochanyo/md3e-glass-theme#readme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
+    "install-plugin": "node scripts/install.mjs"
+  }
+}

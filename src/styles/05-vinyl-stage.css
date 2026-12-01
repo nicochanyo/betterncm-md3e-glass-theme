@@ -1,0 +1,1177 @@
+/* ==========================================================================
+   05 — Zero-Flicker Apple Music Ambient Now-Playing & Lyrics Stage
+   ========================================================================== */
+
+/* Opaque, flicker-free full-screen stage container (strictly below unified footer 998) */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #vinyl-page-container,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc {
+  background: rgb(var(--md3e-surface-lowest-rgb)) !important;
+  z-index: 990 !important;
+  isolation: isolate;
+}
+
+/* Zero-flicker ambient blurred cover backdrop */
+#md3e-player-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background: rgb(var(--md3e-surface-lowest-rgb));
+  transition: background-color 480ms var(--md3e-ease-effects);
+}
+
+.md3e-player-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  filter: var(--md3e-player-bg-filter, brightness(var(--md3e-player-bg-brightness, 1)));
+  transition: opacity 640ms var(--md3e-ease-effects), filter 220ms var(--md3e-ease-effects);
+}
+
+.md3e-player-bg-layer.is-active {
+  opacity: 1;
+}
+
+#md3e-player-bg-aurora {
+  position: absolute;
+  inset: -6%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.86;
+  filter: var(--md3e-player-bg-filter, brightness(var(--md3e-player-bg-brightness, 1)));
+  transition: opacity 460ms var(--md3e-ease-effects), filter 220ms var(--md3e-ease-effects);
+}
+
+#md3e-player-bg-aurora.is-orb-swapping {
+  opacity: 0 !important;
+  transition: opacity 220ms ease !important;
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb {
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+}
+
+body:not(.md3e-aurora-dynamic) #md3e-player-bg-aurora .md3e-aurora-orb {
+  will-change: auto;
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-1 {
+  width: 104%;
+  height: 84%;
+  top: -18%;
+  left: -20%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-primary-rgb), 0.62) 0%,
+    rgba(var(--md3e-primary-rgb), 0.30) 36%,
+    rgba(var(--md3e-primary-rgb), 0.08) 70%,
+    rgba(var(--md3e-primary-rgb), 0) 100%
+  );
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-2 {
+  width: 96%;
+  height: 82%;
+  top: -16%;
+  right: -20%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-tertiary-rgb), 0.54) 0%,
+    rgba(var(--md3e-tertiary-rgb), 0.25) 36%,
+    rgba(var(--md3e-tertiary-rgb), 0.07) 70%,
+    rgba(var(--md3e-tertiary-rgb), 0) 100%
+  );
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-3 {
+  width: 108%;
+  height: 82%;
+  bottom: -22%;
+  left: -2%;
+  background: radial-gradient(
+    ellipse closest-side at 50% 50%,
+    rgba(var(--md3e-secondary-rgb), 0.46) 0%,
+    rgba(var(--md3e-secondary-rgb), 0.20) 36%,
+    rgba(var(--md3e-secondary-rgb), 0.05) 70%,
+    rgba(var(--md3e-secondary-rgb), 0) 100%
+  );
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-gpu-scaled {
+  width: 160px;
+  height: 128px;
+  margin-left: -80px;
+  margin-top: -64px;
+  right: auto;
+  bottom: auto;
+  transform-origin: center center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-1.is-gpu-scaled {
+  left: 32%;
+  top: 24%;
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-2.is-gpu-scaled {
+  left: 72%;
+  top: 25%;
+}
+
+#md3e-player-bg-aurora .md3e-aurora-orb.is-3.is-gpu-scaled {
+  left: 52%;
+  top: 81%;
+}
+
+.md3e-player-bg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 32% 45%,
+    rgba(0, 0, 0, var(--md3e-player-scrim-inner, 0.14)) 0%,
+    rgba(0, 0, 0, var(--md3e-player-scrim-outer, 0.42)) 100%
+  );
+  transition: background 220ms var(--md3e-ease-effects);
+}
+
+#md3e-player-bg .md3e-bg-dither {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-size: 128px 128px;
+}
+
+#md3e-player-fluid {
+  display: none;
+}
+
+#md3e-player-bg.is-webgl-fluid #md3e-player-fluid {
+  display: block;
+}
+
+#md3e-player-bg.is-webgl-fluid .md3e-player-bg-layer,
+#md3e-player-bg.is-webgl-fluid #md3e-player-bg-aurora,
+#md3e-player-bg.is-webgl-fluid .md3e-player-bg-scrim,
+#md3e-player-bg.is-webgl-fluid .md3e-bg-dither {
+  display: none !important;
+}
+
+#md3e-player-bg.is-cover-mesh .md3e-player-bg-layer {
+  inset: -4%;
+  transform-origin: center center;
+  transform: translate3d(0, 0, 0) scale(1.06);
+  transition: opacity 680ms var(--md3e-ease-effects), filter 220ms var(--md3e-ease-effects);
+}
+
+#md3e-player-bg.is-cover-mesh #md3e-player-bg-aurora {
+  display: none !important;
+}
+
+#md3e-player-bg.is-cover-mesh .md3e-player-bg-scrim {
+  background: transparent !important;
+}
+
+/* Neutralize NCM v3 flickering native cover canvas/bg layers inside VinylPage */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > .mask,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="CoverBackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="CoverBackgroundContainer_"] > .mask {
+  background: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > canvas,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > img[class*="bg"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="CoverBackgroundContainer_"] > canvas,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="CoverBackgroundContainer_"] > img[class*="bg"] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Keep stage content above #md3e-player-bg and keep .page-header controls above stage */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header {
+  position: relative;
+  z-index: 5;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="ClassicPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentTabContainer_"] {
+  position: relative;
+  z-index: 2;
+}
+
+/* Minimalist Top Controls (Lock circular minimize button shape on hover/active) */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .cmd-button {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  transition: background-color 240ms var(--md3e-ease-effects), transform 200ms var(--md3e-ease-spring-fast) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .cmd-button:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+}
+
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn:hover,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn:active,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"],
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"]:hover,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"]:active {
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"] {
+  background: rgba(255, 255, 255, 0.10) !important;
+}
+
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn:hover,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"]:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+  transform: scale(1.06) !important;
+}
+
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close-btn:active,
+html.md3e-glass-active body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .left .close button[data-testid="tid_vinyl_unfold_btn"]:active {
+  transform: scale(0.94) !important;
+}
+
+/* Give Player Mode pill comfortable spacing before the vertical-line divider */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header [class*="DidplayModeEntryStyle"] {
+  padding: 0 14px !important;
+  height: 34px !important;
+  width: auto !important;
+  min-width: 118px !important;
+  gap: 6px !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header .right .vertical-line {
+  margin-left: 2px !important;
+  margin-right: 14px !important;
+  height: 16px !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Safe inner bottom clearance above floating playbar (never alters 100vh stage/comment translation) */
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="VinylPageLayoutContainer_"] .display {
+  padding-bottom: 112px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackDisplayContainer_"] .area {
+  padding-bottom: 36px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+/* --------------------------------------------------------------------------
+   Apple Music Rounded-Square Cover Artwork Stage (Replaces Vinyl Disc)
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .vinyl.md3e-am-active > *:not(.md3e-am-cover-stage) {
+  display: none !important;
+}
+
+/* Hard CSS shield blocking native vinyl/cover/lyric-effect modes while Apple Music Player Stage is enabled */
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CoverPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="VinylCoverContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="LyricEffectPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="SoundEffectAnimationContainer_"] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.md3e-am-cover-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  contain: layout style;
+}
+
+.md3e-am-cover-glow {
+  position: absolute;
+  width: min(400px, 36vw);
+  height: min(400px, 36vw);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--md3e-primary-rgb), 0.34) 0%, rgba(var(--md3e-primary-rgb), 0) 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.md3e-am-cover-frame {
+  position: relative;
+  z-index: 1;
+  width: min(350px, 31vw);
+  height: min(350px, 31vw);
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  background: rgba(var(--md3e-surface-high-rgb), 0.4);
+  box-shadow:
+    0 18px 34px -10px rgba(0, 0, 0, 0.56),
+    0 6px 18px -6px rgba(var(--md3e-primary-rgb), 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: scale(0.91);
+  transition: transform 520ms var(--md3e-ease-spring);
+}
+
+body.md3e-is-playing .md3e-am-cover-frame {
+  transform: scale(1);
+}
+
+.md3e-am-cover-frame:hover {
+  transform: scale(1.025);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost) .md3e-am-cover-frame {
+  box-shadow:
+    0 14px 24px -10px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+.md3e-am-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 320ms ease;
+}
+
+/* --------------------------------------------------------------------------
+   Apple Music Track Header & Luminous Lyrics Typography
+   -------------------------------------------------------------------------- */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackTitleContainer_"] .title,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="TrackTitleContainer_"] .title {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackTitleContainer_"] .info-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackTitleContainer_"] .alias {
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .tab-group {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  padding: 3px !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .tab-group .tab {
+  border-radius: var(--md3e-radius-pill) !important;
+  color: rgba(255, 255, 255, 0.62) !important;
+  transition: background-color 200ms ease, color 200ms ease !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .tab-group .tab.active {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+/* Lyrics Lines: Zero-Clip Glow Halo, Zero-Reflow Smooth Scale & Gated Depth-of-Field */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="NoLyricContainer_"] {
+  color: rgba(255, 255, 255, 0.45) !important;
+  overflow: visible !important;
+}
+
+/* Horizontal 26px buffer prevents text-shadow clipping; constant 10%/86% vertical fade mask stops NCM React edge-mask flicker */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric {
+  padding-left: 26px !important;
+  padding-right: 54px !important;
+  margin-left: -26px !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%) !important;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 86%, transparent 100%) !important;
+}
+
+/* Synchronous pre-paint guard: keeps brand-new unpositioned ul invisible for 0ms while metrics compute before first paint */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric:not(.md3e-lyric-positioned):not([data-md3e-positioned="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric:not(.md3e-lyric-positioned):not([data-md3e-positioned="1"]) {
+  visibility: hidden !important;
+}
+
+/* Float right-side LyricOperatorContainer out of flex flow so hover icons never narrow .lyric or wrap lines */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] [class*="LyricOperatorContainer_"] {
+  position: absolute !important;
+  top: 0 !important;
+  right: 4px !important;
+  height: 100% !important;
+  z-index: 6 !important;
+  padding: 10px 0 80px !important;
+}
+
+/* Floating "回到正在播放" button revealed on manual lyric scroll */
+.md3e-lyric-back-btn {
+  position: absolute;
+  right: 56px;
+  bottom: 18px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--md3e-radius-pill);
+  background: rgba(var(--md3e-surface-high-rgb), 0.52);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 200ms var(--md3e-ease-effects),
+    transform 240ms var(--md3e-ease-spring-fast),
+    background-color 160ms ease,
+    visibility 0s linear 200ms;
+}
+
+.md3e-lyric-back-btn.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0s, 0s, 0s, 0s;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) .md3e-lyric-back-btn.is-visible {
+  background: linear-gradient(
+    155deg,
+    rgba(var(--md3e-surface-high-rgb), 0.78) 0%,
+    rgba(var(--md3e-surface-rgb), 0.68) 100%
+  );
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 22px -8px rgba(0, 0, 0, 0.44);
+}
+
+.md3e-lyric-back-btn:hover {
+  background: rgba(var(--md3e-primary-rgb), 0.36);
+}
+
+.md3e-lyric-back-btn:active {
+  transform: scale(0.95);
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] [class*="LyricOperatorContainer_"] .part .icon {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 200ms var(--md3e-ease-spring-fast) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] [class*="LyricOperatorContainer_"] .part .icon:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] [class*="LyricOperatorContainer_"] .part .icon.enabled {
+  background: rgba(var(--md3e-primary-rgb), 0.24) !important;
+  border-color: rgba(var(--md3e-primary-rgb), 0.56) !important;
+}
+
+/* Base inactive/offscreen lines stay unblurred (2D transform keeps 100+ lines off GPU layer promotion) */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line {
+  font-size: calc(var(--l1o4576w-5, 24px) * 1.26) !important;
+  font-weight: 700 !important;
+  line-height: 1.46 !important;
+  margin: 18px 0 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  opacity: 0.15 !important;
+  filter: none;
+  contain: layout style;
+  transform-origin: left center !important;
+  transform: scale(0.76) !important;
+  cursor: pointer !important;
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.lyric.md3e-no-transition .line,
+.lyric.md3e-no-transition .lyric-line,
+.lyric.md3e-no-transition .md3e-yrc-word {
+  transition: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line > p:not(:first-of-type) {
+  font-size: 0.66em !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  margin-top: 5px !important;
+  opacity: 0.78;
+}
+
+/* Gate uniform soft blur strictly to open Vinyl stage + visible near 1..6 lines; keep non-active scale uniform at 0.76 */
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="6"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="6"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-6,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="6"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-6,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="6"] {
+  opacity: 0.18 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="5"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="5"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-5,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="5"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-5,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="5"] {
+  opacity: 0.22 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="4"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="4"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-4,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="4"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-4,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="4"] {
+  opacity: 0.28 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="3"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="3"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-3,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="3"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-3,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="3"] {
+  opacity: 0.35 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="2"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="2"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-2,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="2"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-2,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="2"] {
+  opacity: 0.42 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="1"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near="1"],
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-1,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="1"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-1,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="1"] {
+  opacity: 0.50 !important;
+  filter: blur(1.5px);
+  transform: scale(0.76) !important;
+}
+
+/* Zero-RenderSurface glyph-atlas soft blur for Balanced + Perf-Boost (eliminates 12 offscreen blur surfaces) */
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near] {
+  filter: none !important;
+  color: transparent !important;
+  text-shadow: 0 0 3.8px rgba(255, 255, 255, 0.94) !important;
+  will-change: auto;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.selected,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.current,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-active="1"] {
+  opacity: 1 !important;
+  filter: none !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-shadow: none !important;
+  transform: scale(1) translate3d(0, -3px, 0) !important;
+  will-change: transform, opacity;
+}
+
+/* Clock authority: prevent premature NCM React .current toggle from causing 1-frame scale bounce */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.current:not(.md3e-active):not([data-md3e-active="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.active:not(.md3e-active):not([data-md3e-active="1"]) {
+  opacity: 0.46 !important;
+  transform: scale(0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not([class*="md3e-near-"]):not([data-md3e-near]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not([class*="md3e-near-"]):not([data-md3e-near]) {
+  opacity: 0.18 !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"])[data-md3e-near],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"])[data-md3e-near] {
+  color: transparent !important;
+  text-shadow: 0 0 3.8px rgba(255, 255, 255, 0.94) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric:hover .line:not(.current):not(.selected):not(.md3e-active):not([data-md3e-active="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric:hover .line:not(.current):not(.selected):not(.md3e-active):not([data-md3e-active="1"]) {
+  filter: none !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  text-shadow: none !important;
+  opacity: 0.60 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line:hover {
+  filter: none !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  text-shadow: none !important;
+  opacity: 0.90 !important;
+  transform: scale(0.82) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-lyric-scrolling .line:not(.current):not(.selected):not(.md3e-active):not([data-md3e-active="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-lyric-scrolling .lyric-line:not(.active):not(.current):not(.md3e-active):not([data-md3e-active="1"]) {
+  filter: none !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+  text-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line,
+body.md3e-glass-theme.md3e-motion-reduced .lyric-line,
+body.md3e-glass-theme.md3e-lyric-blur-off .lyric .line,
+body.md3e-glass-theme.md3e-lyric-blur-off .lyric-line {
+  filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line.current .md3e-yrc-word,
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line.selected .md3e-yrc-word,
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line.md3e-active .md3e-yrc-word,
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line[data-md3e-active="1"] .md3e-yrc-word {
+  color: #ffffff !important;
+  transform: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]) {
+  color: #ffffff !important;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.34), 0 0 28px rgba(var(--md3e-primary-rgb), 0.30) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"] > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"] > p {
+  color: #ffffff !important;
+}
+
+/* Word-by-Word (YRC) Two-Layer Masked Glow & Monotonic Zero-Bounce Float-Up */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-has-yrc,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-has-yrc="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-has-yrc > p:first-of-type,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-has-yrc="1"] > p:first-of-type {
+  display: none !important;
+}
+
+.md3e-yrc-line {
+  order: -1;
+  display: block;
+  line-height: 1.46;
+  overflow: visible;
+}
+
+.md3e-yrc-word {
+  position: relative;
+  display: inline-block;
+  white-space: pre-wrap;
+  color: inherit;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lyric .line.current .md3e-yrc-word,
+.lyric .line.selected .md3e-yrc-word,
+.lyric .line.md3e-active .md3e-yrc-word,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word {
+  color: rgba(255, 255, 255, 0.36);
+  transform: none;
+}
+
+.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word {
+  color: inherit;
+}
+
+.lyric .line.current .md3e-yrc-word.is-sung,
+.lyric .line.selected .md3e-yrc-word.is-sung,
+.lyric .line.md3e-active .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+  color: #ffffff;
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing::after,
+.lyric .line.current .md3e-yrc-word.is-sung::after,
+.lyric .line.selected .md3e-yrc-word.is-singing::after,
+.lyric .line.selected .md3e-yrc-word.is-sung::after,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
+.lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 6px 4px;
+  margin: -6px -4px;
+  white-space: pre-wrap;
+  pointer-events: none;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.36);
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing,
+.lyric .line.selected .md3e-yrc-word.is-singing,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing {
+  will-change: transform;
+  transform: translate3d(0, -3.6px, 0);
+}
+
+.lyric .line.current .md3e-yrc-word.is-sung,
+.lyric .line.selected .md3e-yrc-word.is-sung,
+.lyric .line.md3e-active .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+  transform: translateY(-3.6px);
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing.is-long-hold,
+.lyric .line.selected .md3e-yrc-word.is-singing.is-long-hold,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing.is-long-hold,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold {
+  transform: translate3d(0, -4.6px, 0) scale(1.028);
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing::after,
+.lyric .line.selected .md3e-yrc-word.is-singing::after,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after {
+  contain: style;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000000 0%,
+    #000000 42%,
+    transparent 58%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000000 0%,
+    #000000 42%,
+    transparent 58%,
+    transparent 100%
+  );
+  -webkit-mask-size: 240% 100%;
+  mask-size: 240% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: var(--md3e-mp, 86%) 0;
+  mask-position: var(--md3e-mp, 86%) 0;
+}
+
+.lyric .line.current .md3e-yrc-word.is-sung::after,
+.lyric .line.selected .md3e-yrc-word.is-sung::after,
+.lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+  -webkit-mask-image: none;
+  mask-image: none;
+  -webkit-mask-size: auto;
+  mask-size: auto;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+}
+
+/* Zero-Paint Compositor-Thread WAAPI Counter-Translating Word Sweep */
+.md3e-yrc-clip {
+  position: absolute;
+  left: -4px;
+  right: -12px;
+  top: -6px;
+  bottom: -6px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 10px), transparent 100%);
+}
+
+.md3e-yrc-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px 12px 6px 4px;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.36);
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
+.lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip {
+  visibility: visible;
+  will-change: transform;
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
+.lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill {
+  will-change: transform;
+}
+
+.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word > .md3e-yrc-clip {
+  visibility: hidden;
+}
+
+.lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
+.lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
+.lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep::after {
+  content: none !important;
+  display: none !important;
+}
+
+body.md3e-glass-theme:not(.md3e-is-playing) .lyric .line .md3e-yrc-word.is-singing,
+body.md3e-glass-theme:not(.md3e-is-playing) .lyric .line[data-md3e-active="1"] {
+  will-change: auto !important;
+}
+
+/* Balanced + Perf-Boost: Seamless continuous-glow YRC sweep, zero .is-sung::after duplicates & collapsed compositor surfaces */
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.selected,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.active,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.current,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-active,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-active="1"] {
+  will-change: auto !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line .md3e-yrc-word {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-sung::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+  content: none !important;
+  display: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing {
+  will-change: auto;
+  transform: translateY(-3.6px);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing.is-long-hold,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing.is-long-hold,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing.is-long-hold,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold {
+  transform: translateY(-4.4px);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after {
+  padding: 5px 4px;
+  margin: -5px -4px;
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .md3e-yrc-fill {
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-sung,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-sung,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+  color: #ffffff;
+  text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);
+}
+
+/* Beautified Comment View, Track Pill & Similar/Wiki Sub-Tab Glass Cards inside Player Stage */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"] {
+  background: rgba(255, 255, 255, 0.10) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(var(--md3e-glass-saturate)) !important;
+  backdrop-filter: blur(14px) saturate(var(--md3e-glass-saturate)) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.34) !important;
+  transition: background-color 180ms ease, transform 220ms var(--md3e-ease-spring-fast) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.13) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] {
+  padding: 0 72px 156px 72px !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .comment-count {
+  display: block !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  margin-top: 24px !important;
+  margin-bottom: 16px !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  line-height: 1.4 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .comment-count:first-child {
+  margin-top: 6px !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 0 !important;
+  padding: 20px 4px !important;
+  margin: 0 !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 112px;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x > :first-child img,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo > :first-child img {
+  border: none !important;
+  border-radius: 50% !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .nickname,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .nickname {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-weight: 600 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .nickname:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .nickname:hover {
+  color: rgb(var(--md3e-primary-rgb)) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .comment-content,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .comment-content {
+  color: rgba(255, 255, 255, 0.94) !important;
+  line-height: 1.65 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .replay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .replay {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-left: 2px solid rgba(var(--md3e-primary-rgb), 0.72) !important;
+  border-radius: 0 8px 8px 0 !important;
+  padding: 8px 12px !important;
+  margin: 10px 0 8px !important;
+  color: rgba(255, 255, 255, 0.76) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .footer .text.time,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .footer .text.time {
+  color: rgba(255, 255, 255, 0.56) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_ck1ls5x .typography .footer .comment-operation .icon:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CommentCardWrapper_demo .typography .footer .comment-operation .icon:hover {
+  color: rgb(var(--md3e-primary-rgb)) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .publish {
+  bottom: 108px !important;
+  z-index: 5 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .publish button,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [data-testid="tid_vinyl_publish_comment_btn"] {
+  background: rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(var(--md3e-glass-saturate)) !important;
+  backdrop-filter: blur(20px) saturate(var(--md3e-glass-saturate)) !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+  border: none !important;
+  border-radius: var(--md3e-radius-pill) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.36) !important;
+  transition: background-color 180ms ease, transform 220ms var(--md3e-ease-spring) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .publish button:hover,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [data-testid="tid_vinyl_publish_comment_btn"]:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  transform: scale(1.03) !important;
+  filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentAreaContainer_"] .publish button,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [data-testid="tid_vinyl_publish_comment_btn"] {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="ScrollableTabContainer_"] {
+  padding-top: 6px !important;
+  padding-right: 26px !important;
+  box-sizing: border-box !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="SimilarSongsCardContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .IncludeSongCardContainer_i1ky83x,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="BaiKeCardContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .CollectCardContainer_c163p56w,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .RcmdCardContainer_r19tcxbq,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .SongCardContainer_sjzhikc {
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: none !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.30) !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="SimilarSongsCardContainer_"] {
+  margin-bottom: 28px !important;
+}
