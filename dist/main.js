@@ -10886,8 +10886,8 @@ MD3E.StudioUI = (function () {
   var conflictDetected = false;
   var fileInputEl = null;
   var importInputEl = null;
-  var REPO_URL = 'https://github.com/nicochanyo/md3e-glass-theme';
-  var ISSUES_URL = 'https://github.com/nicochanyo/md3e-glass-theme/issues';
+  var REPO_URL = 'https://github.com/nicochanyo/betterncm-md3e-glass-theme';
+  var ISSUES_URL = 'https://github.com/nicochanyo/betterncm-md3e-glass-theme/issues';
 
   function openExternalUrl(url) {
     if (!url) return;

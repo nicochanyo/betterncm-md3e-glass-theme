@@ -6,12 +6,12 @@
   "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nicochanyo/md3e-glass-theme.git"
+    "url": "https://github.com/nicochanyo/betterncm-md3e-glass-theme.git"
   },
   "bugs": {
-    "url": "https://github.com/nicochanyo/md3e-glass-theme/issues"
+    "url": "https://github.com/nicochanyo/betterncm-md3e-glass-theme/issues"
   },
-  "homepage": "https://github.com/nicochanyo/md3e-glass-theme#readme",
+  "homepage": "https://github.com/nicochanyo/betterncm-md3e-glass-theme#readme",
   "private": true,
   "type": "module",
   "scripts": {

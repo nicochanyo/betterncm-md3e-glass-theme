@@ -36,8 +36,8 @@
 需求：Node.js 18+
 
 ```bash
-git clone https://github.com/nicochanyo/md3e-glass-theme.git
-cd md3e-glass-theme
+git clone https://github.com/nicochanyo/betterncm-md3e-glass-theme.git
+cd betterncm-md3e-glass-theme
 node scripts/build.mjs
 node scripts/verify.mjs
 ```
@@ -51,5 +51,5 @@ node scripts/verify.mjs
 
 ## 問題回饋與開源協議
 
-- **問題回饋 / 功能建議**：[GitHub Issues](https://github.com/nicochanyo/md3e-glass-theme/issues)
+- **問題回饋 / 功能建議**：[GitHub Issues](https://github.com/nicochanyo/betterncm-md3e-glass-theme/issues)
 - **開源協議**：本專案遵循 [GNU General Public License v3.0](LICENSE)（GPL-3.0）釋出，符合 BetterNCM 外掛開源規範。
