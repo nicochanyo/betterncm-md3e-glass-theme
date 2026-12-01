@@ -6,7 +6,7 @@
   "version": "1.0.0-pre-release",
   "author": "nicochanyo",
   "author_link": "https://github.com/nicochanyo",
-  "description": "Material 3 Expressive 動效與多層毛玻璃主題 (NCM v3)，支援 WebGL2 極光背景、專輯封面色彩網格、逐字歌詞、自訂背景與動態取色。",
+  "description": "適用於網易雲音樂 v3 的毛玻璃與 Material 3 風格主題，提供動態極光與專輯背景、逐字歌詞、動態取色及自訂外觀控制面板。",
   "preview": "preview.jpg",
   "betterncm_version": ">=1.0.0",
   "ncm-version-req": ">=3.0.0",

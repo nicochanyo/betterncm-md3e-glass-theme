@@ -1,7 +1,7 @@
 {
   "name": "md3e-glass-theme",
   "version": "1.0.0-pre-release",
-  "description": "Material 3 Expressive + Glassmorphism theme plugin for BetterNCM (NetEase CloudMusic v3)",
+  "description": "Glassmorphism and Material 3 theme plugin for NetEase CloudMusic v3 (BetterNCM)",
   "author": "nicochanyo",
   "license": "GPL-3.0-only",
   "repository": {
