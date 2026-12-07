@@ -2305,6 +2305,14 @@ MD3E.LyricEngine = (function () {
       }
     }
     activeOverlapLineEls = nextOverlaps;
+    if (ul.__md3eOverlapClamped && nextOverlaps.length === 0 && !userScrollActive && activeLineEl && ul.clientHeight > 40) {
+      ul.__md3eOverlapClamped = false;
+      var recenterTop = getLineCenterScrollTop(ul, activeLineEl);
+      if (Math.abs((ul.scrollTop || 0) - recenterTop) > 6) {
+        if (typeof ul.__md3eGlideTo === 'function') ul.__md3eGlideTo(recenterTop, 520);
+        else setUlScrollTop(ul, recenterTop);
+      }
+    }
     return {
       anyActive: nextOverlaps.length > 0,
       allSung: ovAllSung,
@@ -2748,7 +2756,29 @@ MD3E.LyricEngine = (function () {
 
     if (needLineChange || needScroll) {
       // Pre-compute scroll target BEFORE mutating .current / .md3e-active / .md3e-near-* classes (avoids forced sync layout flush)
-      var scrollTargetTop = needScroll ? getLineCenterScrollTop(ul, targetEl) : null;
+      var scrollOverlaps = null;
+      if (needScroll && ul.classList && ul.classList.contains('md3e-ttml-stage')) {
+        var tWord = getWordTimeMs();
+        var sFrom = Math.max(0, targetIdx - 8);
+        for (var so = sFrom; so < targetIdx; so++) {
+          var adjOv = entries[so];
+          if (!adjOv || !adjOv.el) continue;
+          var adjOvEnd = Number(adjOv.el.__md3eLineEndMs) || 0;
+          if (adjOv.el.__md3eBgWords && adjOv.el.__md3eBgWords.length > 0) {
+            var ovBgEnd = adjOv.el.__md3eBgWords[adjOv.el.__md3eBgWords.length - 1].endMs;
+            if (ovBgEnd > adjOvEnd) adjOvEnd = ovBgEnd;
+          }
+          if (adjOv.el.__md3eYrcWords && adjOv.el.__md3eYrcWords.length > 0) {
+            var ovMainEnd = adjOv.el.__md3eYrcWords[adjOv.el.__md3eYrcWords.length - 1].endMs;
+            if (ovMainEnd > adjOvEnd) adjOvEnd = ovMainEnd;
+          }
+          if (adjOv.startMs <= tWord + 40 && adjOvEnd > tWord - 60 && (adjOv.el.__md3eYrcWords || adjOv.el.__md3eBgWords)) {
+            if (!scrollOverlaps) scrollOverlaps = [];
+            scrollOverlaps.push(adjOv.el);
+          }
+        }
+      }
+      var scrollTargetTop = needScroll ? getLineCenterScrollTop(ul, targetEl, scrollOverlaps) : null;
       if (needLineChange) {
         var prevActiveEl = activeLineEl;
         isApplyingClockClass = true;
@@ -2879,20 +2909,59 @@ MD3E.LyricEngine = (function () {
     backBtnEl.textContent = MD3E.I18n ? MD3E.I18n.t('lyric.backBtn') : '↺ 回到正在播放';
   }
 
-  function getLineCenterScrollTop(ul, line) {
-    if (!ul || !line) return 0;
-    if (typeof ul.getBoundingClientRect === 'function' && typeof line.getBoundingClientRect === 'function') {
+  function getElementUlBounds(ul, el) {
+    if (!ul || !el) return { top: 0, bottom: 0, height: 0, ulHeight: 0 };
+    if (typeof ul.getBoundingClientRect === 'function' && typeof el.getBoundingClientRect === 'function') {
       var ulRect = ul.getBoundingClientRect();
-      var lineRect = line.getBoundingClientRect();
-      if (ulRect && lineRect && ulRect.height > 40 && lineRect.height > 0) {
-        var centerDelta = (lineRect.top + lineRect.height / 2) - (ulRect.top + ulRect.height * ACTIVE_LINE_ANCHOR_RATIO);
-        return Math.max(0, Math.round((ul.scrollTop || 0) + centerDelta));
+      var elRect = el.getBoundingClientRect();
+      if (ulRect && elRect && ulRect.height > 40 && elRect.height > 0) {
+        var topPos = (ul.scrollTop || 0) + (elRect.top - ulRect.top);
+        return {
+          top: topPos,
+          bottom: (ul.scrollTop || 0) + (elRect.bottom - ulRect.top),
+          height: elRect.height,
+          ulHeight: ulRect.height
+        };
       }
     }
-    var relTop = (line.offsetParent && line.offsetParent === ul.offsetParent && typeof ul.offsetTop === 'number')
-      ? (line.offsetTop - ul.offsetTop)
-      : line.offsetTop;
-    return Math.max(0, Math.round(relTop + line.offsetHeight / 2 - ul.clientHeight * ACTIVE_LINE_ANCHOR_RATIO));
+    var relTop = (el.offsetParent && el.offsetParent === ul.offsetParent && typeof ul.offsetTop === 'number')
+      ? (el.offsetTop - ul.offsetTop)
+      : (el.offsetTop || 0);
+    var h = el.offsetHeight || 0;
+    return {
+      top: relTop,
+      bottom: relTop + h,
+      height: h,
+      ulHeight: ul.clientHeight || 0
+    };
+  }
+
+  function getLineCenterScrollTop(ul, line, overlapEls) {
+    if (!ul || !line) return 0;
+    var lineB = getElementUlBounds(ul, line);
+    var baseTop = Math.max(0, Math.round(lineB.top + lineB.height / 2 - lineB.ulHeight * ACTIVE_LINE_ANCHOR_RATIO));
+    if (overlapEls && overlapEls.length > 0 && lineB.ulHeight > 40) {
+      var minOvTop = Infinity;
+      for (var i = 0; i < overlapEls.length; i++) {
+        var ov = overlapEls[i];
+        if (!ov || ov === line || ov.isConnected === false) continue;
+        var ovB = getElementUlBounds(ul, ov);
+        if (ovB.top < lineB.top && ovB.top < minOvTop) {
+          minOvTop = ovB.top;
+        }
+      }
+      if (minOvTop < lineB.top) {
+        var topSafeMargin = Math.max(28, Math.round(lineB.ulHeight * 0.14));
+        var maxScrollForOv = Math.max(0, Math.round(minOvTop - topSafeMargin));
+        var minScrollForTarget = Math.max(0, Math.round(lineB.bottom - lineB.ulHeight * 0.82));
+        if (baseTop > maxScrollForOv) {
+          ul.__md3eOverlapClamped = true;
+          return Math.max(minScrollForTarget, maxScrollForOv);
+        }
+      }
+    }
+    ul.__md3eOverlapClamped = false;
+    return baseTop;
   }
 
   function recenterActiveLineInstant(ul, thresholdPx, allowInterruptGlide) {
@@ -2902,7 +2971,7 @@ MD3E.LyricEngine = (function () {
       ? activeLineEl
       : findTargetActiveLine(ul);
     if (!line) return false;
-    var targetTop = getLineCenterScrollTop(ul, line);
+    var targetTop = getLineCenterScrollTop(ul, line, activeOverlapLineEls);
     var minDelta = typeof thresholdPx === 'number' ? thresholdPx : 4;
     if (Math.abs((ul.scrollTop || 0) - targetTop) > minDelta) {
       if (typeof ul.__md3eCancelScroll === 'function') ul.__md3eCancelScroll();

@@ -1048,6 +1048,9 @@ MD3E.MotionEngine = (function () {
       var targetEl = nativeStageFreezeEl;
       nativeStageFadeTimer = setTimeout(function () {
         nativeStageFadeTimer = null;
+        if (targetEl && targetEl.parentNode && targetEl.parentNode.classList) {
+          targetEl.parentNode.classList.remove('md3e-has-stage-freeze');
+        }
         if (targetEl && targetEl.classList) {
           targetEl.classList.add('is-fading');
         }
@@ -1267,9 +1270,13 @@ MD3E.MotionEngine = (function () {
       var hasCssBg = Boolean(!isMediaTag && nCs && nCs.backgroundImage && nCs.backgroundImage !== 'none');
       if (!isMediaTag && !hasCssBg) continue;
       var nRect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
-      var inBgContainer = Boolean(node.closest && node.closest(
-        '[class*="CoverBackgroundContainer_"], [class*="BackgroundContainer_"], [class*="BgContainer_"], [class*="EffectBackground"]'
-      ));
+      var parentCls = (node.parentElement && typeof node.parentElement.className === 'string') ? node.parentElement.className : '';
+      var nodeCls = (typeof node.className === 'string') ? node.className : '';
+      var isDirectCoverBgChild = parentCls.indexOf('CoverBackgroundContainer_') !== -1 && nodeCls.indexOf('ClassicPageContainer_') === -1;
+      var inBgContainer = Boolean(
+        isDirectCoverBgChild ||
+        (node.closest && node.closest('[class*="BgContainer_"], [class*="EffectBackground"]'))
+      );
       var coversStage = Boolean(nRect && nRect.width >= vw * 0.55 && nRect.height >= vh * 0.55);
       if (inBgContainer || coversStage) {
         bgPassNodes.push(node);
@@ -1355,7 +1362,11 @@ MD3E.MotionEngine = (function () {
       return null;
     }
     vinyl.classList.add('md3e-has-stage-freeze');
-    vinyl.appendChild(freezeCanvas);
+    if (vinyl.firstChild && typeof vinyl.insertBefore === 'function') {
+      vinyl.insertBefore(freezeCanvas, vinyl.firstChild);
+    } else {
+      vinyl.appendChild(freezeCanvas);
+    }
     nativeStageFreezeEl = freezeCanvas;
     nativeStageFreezeTimer = setTimeout(function () {
       nativeStageFreezeTimer = null;

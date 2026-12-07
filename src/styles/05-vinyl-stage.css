@@ -27,11 +27,7 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
 }
 
 /* Snapshot canvas preserving native Artist/Creative background & vinyl artwork while NCM unmounts canvas during open/close */
-[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="CoverBackgroundContainer_"] {
-  z-index: 0 !important;
-  opacity: 0 !important;
-}
-
+[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="CoverBackgroundContainer_"],
 [class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="ClassicPageContainer_"],
 [class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="VinylPageLayoutContainer_"],
 [class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="CoverPageContainer_"],
@@ -49,7 +45,7 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
   bottom: 0 !important;
   width: 100% !important;
   height: 100% !important;
-  z-index: 1 !important;
+  z-index: 0 !important;
   pointer-events: none !important;
   opacity: 1 !important;
   transition: opacity 220ms ease-out !important;
@@ -256,9 +252,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   pointer-events: none !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"],
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] *,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="BackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] > video,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="BgContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="EffectBackground"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] > video,

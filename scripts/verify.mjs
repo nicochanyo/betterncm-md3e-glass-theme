@@ -818,6 +818,11 @@ function checkRegressionGuards() {
     motionJs.includes('syncSpecialStageBgSuppression') &&
     motionJs.includes('playerForceCustomOnSpecial') &&
     vinylCss.includes('.md3e-suppressed-stage-bg') &&
+    !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
+    !vinylCss.includes('[class*="BackgroundContainer_"]') &&
+    !/\[class\*="CoverBackgroundContainer_"\]\s*(?:,|\{)[^}]*opacity:\s*0/i.test(vinylCss) &&
+    lyricJs.includes('getElementUlBounds') &&
+    lyricJs.includes('__md3eOverlapClamped') &&
     motionJs.includes('LAST_VINYL_KIND_KEY') &&
     motionJs.includes("vp.pageState === 'closing'") &&
     vinylCss.includes('.md3e-stage-freeze') &&
@@ -2974,6 +2979,7 @@ function unitTestLyricEngine() {
     return node;
   };
   let ttmlNow = 80000;
+  const ttmlRafCbs = [];
   const ttmlReg = {};
   const tHost = makeFullNode('div');
   tHost.clientHeight = 400;
@@ -2999,7 +3005,7 @@ function unitTestLyricEngine() {
       legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { ttmlReg[ns + '.' + evt] = fn; } }
     },
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
-    requestAnimationFrame: () => 1,
+    requestAnimationFrame: (cb) => { ttmlRafCbs.push(cb); return ttmlRafCbs.length; },
     cancelAnimationFrame: () => {},
     setTimeout,
     clearTimeout,
@@ -3028,23 +3034,39 @@ function unitTestLyricEngine() {
   assert.ok(mountedUl && mountedUl.children.length === 2);
   const tLi0 = mountedUl.children[0];
   const tLi1 = mountedUl.children[1];
-  tLi0.offsetTop = 80;
-  tLi1.offsetTop = 180;
+  tLi0.offsetTop = 120;
+  tLi0.offsetHeight = 130;
+  tLi1.offsetTop = 260;
+  tLi1.offsetHeight = 80;
   mountedUl.clientHeight = 360;
+  mountedUl.scrollTop = 0;
+  const flushTtmlRaf = () => {
+    for (let tr = 0; tr < 120 && ttmlRafCbs.length > 0; tr++) {
+      ttmlNow += 16;
+      const fn = ttmlRafCbs.shift();
+      if (typeof fn === 'function') fn(ttmlNow);
+    }
+  };
   ttmlNow += 200;
   ttmlReg['audioplayer.PlayProgress']('ttml_pid', 1.20);
+  flushTtmlRaf();
   assert.equal(tLi0.classList.contains('md3e-active'), true, 'Expected TTML line 0 active at 1.20s');
   // Advance to 3.60s: duet line 1 is active while line 0 x-bg (2.5s..5.8s) is still mid-singing!
   ttmlNow += 2400;
   ttmlReg['audioplayer.PlayProgress']('ttml_pid', 3.60);
+  flushTtmlRaf();
   assert.equal(tLi1.classList.contains('md3e-active'), true, 'Expected TTML duet line 1 to become active at 3.60s');
   assert.equal(tLi0.classList.contains('md3e-duet-overlap'), true, 'Expected line 0 with active x-bg to keep .md3e-duet-overlap');
   assert.equal(tLi0.getAttribute('data-md3e-overlap'), '1', 'Expected line 0 with active x-bg to carry data-md3e-overlap="1"');
   assert.equal(tLi0.__md3eBgWords[0].el.classList.contains('is-singing'), true, 'Expected ongoing x-bg word to keep sweeping while overlap is active');
-  // Advance past 5.80s (line 0 + x-bg finished) -> overlap clears
+  assert.equal(mountedUl.__md3eOverlapClamped, true, 'Expected scroll clamp to engage when upper overlap line would be pushed above top mask');
+  assert.ok(tLi0.offsetTop - mountedUl.scrollTop >= Math.round(360 * 0.14) - 2, 'Expected upper still-singing duet line NOT to be pushed into top fade mask');
+  // Advance past 5.80s (line 0 + x-bg finished) -> overlap clears & clamp releases
   ttmlNow += 2800;
   ttmlReg['audioplayer.PlayProgress']('ttml_pid', 6.40);
+  flushTtmlRaf();
   assert.equal(tLi0.classList.contains('md3e-duet-overlap'), false, 'Expected line 0 .md3e-duet-overlap to clear once x-bg ends');
+  assert.equal(mountedUl.__md3eOverlapClamped, false, 'Expected __md3eOverlapClamped to clear once overlap finishes');
 
   console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap): PASS');
 }
