@@ -118,7 +118,11 @@
   }
 
   function syncNativeSkinPacket(palette, cfg) {
-    if (!cfg.nativeMenuTint) return;
+    if (!cfg.nativeMenuTint || !cfg.playerCustomBg) return;
+    try {
+      var curTheme = typeof localStorage !== 'undefined' && localStorage.getItem('currentTheme');
+      if (curTheme && curTheme !== 'dark' && curTheme !== 'light' && curTheme !== 'red') return;
+    } catch (e) {}
     if (typeof channel === 'undefined' || !channel || typeof channel.call !== 'function') return;
     var key = palette.mode + ':' + palette.primary.join(',');
     if (key === lastMenuSyncKey) return;
@@ -277,13 +281,7 @@
       },
       onNativeStyleChange: function () {
         if (Date.now() - lastNativeSkinCallAt < 1500) return;
-        if (remaining.indexOf('appleMusicPlayer') !== -1 || remaining.indexOf('vinylGlass') !== -1) {
-        applyBodyConfigFlags(cfg);
-        MD3E.MotionEngine.syncBodyClasses(cfg);
-        MD3E.MotionEngine.syncAppleMusicPlayer(MD3E.CoverTracker.getState().highResCover);
-      }
-
-      scheduleApplyThemeState();
+        scheduleApplyThemeState();
       }
     });
 

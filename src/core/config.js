@@ -34,7 +34,7 @@ MD3E.Config = (function () {
     colorScheme: 'expressive',   // 'expressive' | 'vibrant' | 'tonal-spot' | 'fidelity'
     presetId: 'electric-violet',
     customSeedHex: '#9b7cff',
-    nativeMenuTint: true,
+    nativeMenuTint: false,
 
     // 毛玻璃質感
     glassQuality: 'balanced',    // 'ultra-fast' | 'balanced' | 'deep-frost'

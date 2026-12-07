@@ -65,14 +65,6 @@ MD3E.MotionEngine = (function () {
   })();
   var MAX_TRACK_IMG_CACHE = 24;
   var trackImgCache = typeof Map !== 'undefined' ? new Map() : null;
-  var nativeStageFreezeEl = null;
-  var nativeStageFreezeTimer = null;
-  var nativeStageWarmTimer = null;
-  var nativeStageFadeTimer = null;
-  var nativeStageSnapCache = null;
-  var nativeStageCloseRaf = 0;
-  var nativeStageReadyRaf = 0;
-  var nativeStageFadingOut = false;
   var keepAliveCollapsed = false;
   var keepAliveParked = false;
   var keepAliveParkTimer = null;
@@ -83,115 +75,6 @@ MD3E.MotionEngine = (function () {
   var keepAliveSavedHtmlMainHidden = false;
   var keepAliveSavedBodyVinylMode = false;
   var keepAliveSavedBodyMainHidden = false;
-
-  function shouldSkipNcmWebglFrame(gl) {
-    if (!gl) return false;
-    if (!gl.__md3eFrameActive) {
-      gl.__md3eFrameActive = true;
-      if (typeof Promise === 'function') {
-        Promise.resolve().then(function () {
-          gl.__md3eFrameActive = false;
-        });
-      } else {
-        gl.__md3eFrameActive = false;
-      }
-      if (keepAliveParked) {
-        gl.__md3eSkipThisFrame = true;
-      } else if ((gl.__md3eRenderedFrames || 0) >= 12) {
-        var now = glarePerf();
-        var isSlide = Boolean(document.body && document.body.classList.contains('md3e-vinyl-transitioning'));
-        var cfgNow = peekCfg();
-        var minInterval = isSlide ? 48 : (cfgNow && cfgNow.perfBoost !== false ? 28 : 0);
-        if (minInterval > 0 && (now - (gl.__md3eLastRenderedAt || 0)) < minInterval) {
-          gl.__md3eSkipThisFrame = true;
-        } else {
-          gl.__md3eSkipThisFrame = false;
-          gl.__md3eLastRenderedAt = now;
-          gl.__md3eRenderedFrames = (gl.__md3eRenderedFrames || 0) + 1;
-        }
-      } else {
-        gl.__md3eSkipThisFrame = false;
-        gl.__md3eLastRenderedAt = glarePerf();
-        gl.__md3eRenderedFrames = (gl.__md3eRenderedFrames || 0) + 1;
-      }
-    }
-    return Boolean(gl.__md3eSkipThisFrame);
-  }
-
-  function wrapNcmWebglContext(gl) {
-    if (!gl || gl.__md3eGpuGuarded) return gl;
-    gl.__md3eGpuGuarded = true;
-    var methodNames = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear', 'blitFramebuffer'];
-    for (var i = 0; i < methodNames.length; i++) {
-      (function (name) {
-        var orig = gl[name];
-        if (typeof orig !== 'function') return;
-        gl[name] = function () {
-          if (shouldSkipNcmWebglFrame(this)) return;
-          return orig.apply(this, arguments);
-        };
-      })(methodNames[i]);
-    }
-    return gl;
-  }
-
-  function wrapNcm2dContext(ctx, canvasEl) {
-    if (!ctx || ctx.__md3e2dGuarded) return ctx;
-    ctx.__md3e2dGuarded = true;
-    var methodNames = ['clearRect', 'drawImage', 'fillRect'];
-    for (var i = 0; i < methodNames.length; i++) {
-      (function (name) {
-        var orig = ctx[name];
-        if (typeof orig !== 'function') return;
-        ctx[name] = function () {
-          if (keepAliveParked && canvasEl && canvasEl.isConnected && canvasEl.closest && canvasEl.closest('[class*="VinylPageContainer_"]')) {
-            return;
-          }
-          return orig.apply(this, arguments);
-        };
-      })(methodNames[i]);
-    }
-    return ctx;
-  }
-
-  function installWebglPreserveBufferHook() {
-    try {
-      if (typeof HTMLCanvasElement === 'undefined' || !HTMLCanvasElement.prototype) return;
-      var proto = HTMLCanvasElement.prototype;
-      if (proto.__md3ePreserveHooked) return;
-      var origGetContext = proto.getContext;
-      if (typeof origGetContext !== 'function') return;
-      proto.__md3ePreserveHooked = true;
-      proto.getContext = function (type, attrs) {
-        var isMd3eOwned = Boolean(
-          (this.id && String(this.id).indexOf('md3e-') === 0) ||
-          (typeof this.className === 'string' && (this.className.indexOf('md3e-') !== -1 || this.className.indexOf('md3e-stage-freeze') !== -1)) ||
-          (typeof this.getAttribute === 'function' && this.getAttribute('data-md3e-internal') === '1')
-        );
-        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
-          if (!isMd3eOwned) {
-            var nextAttrs = {};
-            if (attrs && typeof attrs === 'object') {
-              for (var k in attrs) {
-                if (Object.prototype.hasOwnProperty.call(attrs, k)) {
-                  nextAttrs[k] = attrs[k];
-                }
-              }
-            }
-            nextAttrs.preserveDrawingBuffer = true;
-            var gl = origGetContext.call(this, type, nextAttrs);
-            return wrapNcmWebglContext(gl);
-          }
-        } else if (type === '2d' && !isMd3eOwned) {
-          var ctx2d = origGetContext.call(this, type, attrs);
-          return wrapNcm2dContext(ctx2d, this);
-        }
-        return origGetContext.call(this, type, attrs);
-      };
-    } catch (e) {}
-  }
-
-  installWebglPreserveBufferHook();
 
   var RIPPLE_TARGETS = [
     '.cmd-button',
@@ -501,7 +384,6 @@ MD3E.MotionEngine = (function () {
         var ps = vp ? vp.pageState : null;
         var dm = ve ? ve.displayMode : null;
         var rid = ve ? ve.currentResourceId : null;
-        var curBgKey = getNativeStageBgKey();
         if (dm !== lastDisplayMode || rid !== lastResourceId) {
           if (pendingCardClickKind && (Date.now() - pendingCardClickAt) < 2500 &&
               ((rid && rid !== lastResourceId) || (dm && dm !== lastDisplayMode))) {
@@ -511,10 +393,6 @@ MD3E.MotionEngine = (function () {
           lastDisplayMode = dm;
           lastResourceId = rid;
           syncVinylEffectState(store);
-          curBgKey = getNativeStageBgKey();
-          if (nativeStageSnapCache && nativeStageSnapCache.bgKey !== curBgKey) {
-            nativeStageSnapCache = null;
-          }
         } else {
           lastDisplayMode = dm;
           lastResourceId = rid;
@@ -535,22 +413,6 @@ MD3E.MotionEngine = (function () {
             var nextTrackStr = String(nextTrackId);
             if (lastTrackId && nextTrackStr !== String(lastTrackId)) {
               lastTrackId = nextTrackStr;
-              if (nativeStageSnapCache && nativeStageSnapCache.bgKey === curBgKey && nativeStageSnapCache.bgCanvas) {
-                nativeStageSnapCache = {
-                  key: '',
-                  bgKey: nativeStageSnapCache.bgKey,
-                  canvas: null,
-                  bgCanvas: nativeStageSnapCache.bgCanvas,
-                  width: nativeStageSnapCache.width,
-                  height: nativeStageSnapCache.height
-                };
-              } else {
-                nativeStageSnapCache = null;
-              }
-              cancelNativeStageWarmCapture();
-              if (isVinylOpenNow() && isNativePlayerBgShowing()) {
-                scheduleNativeStageWarmCapture(750);
-              }
               if (MD3E.LyricEngine && typeof MD3E.LyricEngine.onTrackChange === 'function') {
                 MD3E.LyricEngine.onTrackChange(nextTrackStr);
               }
@@ -590,7 +452,6 @@ MD3E.MotionEngine = (function () {
             }
             clearVinylSettled();
           }
-          syncNativeStageForPageState(ps);
           detectVinylOpen();
           if ((ps === 'opening' || ps === 'opened') && wasOpenBefore &&
               MD3E.LyricEngine && typeof MD3E.LyricEngine.onVinylOpening === 'function') {
@@ -736,6 +597,9 @@ MD3E.MotionEngine = (function () {
     }
 
     var vinylRoot = document.querySelector('[class*="VinylPageContainer_"], #page_pc_songplay, #vinyl-page-container');
+    if (!ve && !vinylRoot) {
+      return currentVinylEffectKind || 'classic-vinyl';
+    }
     var rid = ve && ve.currentResourceId != null ? String(ve.currentResourceId) : '';
     var dm = ve && ve.displayMode != null ? String(ve.displayMode) : '';
     var map = loadVinylStyleMap();
@@ -812,14 +676,8 @@ MD3E.MotionEngine = (function () {
     var prevYield = document.body.classList.contains('md3e-player-native-bg-yield');
     var prevCoverActive = document.body.classList.contains('md3e-am-cover-active');
 
-    var prevKind = currentVinylEffectKind;
     currentVinylEffectKind = nextKind;
     persistLastVinylKind(nextKind);
-    if (prevKind !== nextKind) {
-      nativeStageSnapCache = null;
-      cancelNativeStageWarmCapture();
-      clearNativeStageFreeze(0);
-    }
     if (document.body && document.body.classList) {
       if (prevCoverActive !== coverActive) document.body.classList.toggle('md3e-am-cover-active', coverActive);
       if (prevYield !== yieldBg) document.body.classList.toggle('md3e-player-native-bg-yield', yieldBg);
@@ -1064,680 +922,6 @@ MD3E.MotionEngine = (function () {
     );
   }
 
-  function getNativeStageSnapKey() {
-    return [
-      currentVinylEffectKind || '',
-      lastResourceId || '',
-      lastAmCoverUrl || '',
-      lastTrackId || ''
-    ].join('|');
-  }
-
-  function getNativeStageBgKey() {
-    return [
-      currentVinylEffectKind || '',
-      lastResourceId || ''
-    ].join('|');
-  }
-
-  function storeNativeStageSnap(snap, key) {
-    if (!snap || !snap.hasPixels) return;
-    nativeStageSnapCache = {
-      key: key || getNativeStageSnapKey(),
-      bgKey: getNativeStageBgKey(),
-      canvas: snap.canvas,
-      bgCanvas: snap.bgCanvas || null,
-      width: snap.width,
-      height: snap.height
-    };
-  }
-
-  function cancelNativeStageWarmCapture() {
-    if (nativeStageWarmTimer !== null) {
-      clearTimeout(nativeStageWarmTimer);
-      nativeStageWarmTimer = null;
-    }
-  }
-
-  function clearNativeStageFreeze(fadeDelayMs) {
-    if (nativeStageReadyRaf && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(nativeStageReadyRaf);
-      nativeStageReadyRaf = 0;
-    }
-    if (nativeStageCloseRaf && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(nativeStageCloseRaf);
-      nativeStageCloseRaf = 0;
-    }
-    if (nativeStageFreezeTimer !== null) {
-      clearTimeout(nativeStageFreezeTimer);
-      nativeStageFreezeTimer = null;
-    }
-    if (nativeStageFadeTimer !== null) {
-      clearTimeout(nativeStageFadeTimer);
-      nativeStageFadeTimer = null;
-    }
-
-    function removeNow() {
-      nativeStageFadingOut = false;
-      var el = nativeStageFreezeEl;
-      nativeStageFreezeEl = null;
-      if (el && el.parentNode) {
-        if (el.parentNode.classList) el.parentNode.classList.remove('md3e-has-stage-freeze', 'md3e-freeze-opening', 'md3e-freeze-closing', 'md3e-freeze-full');
-        el.parentNode.removeChild(el);
-      }
-      var leftovers = document.querySelectorAll('.md3e-stage-freeze');
-      for (var i = 0; i < leftovers.length; i++) {
-        var lf = leftovers[i];
-        if (lf.parentNode) {
-          if (lf.parentNode.classList) lf.parentNode.classList.remove('md3e-has-stage-freeze', 'md3e-freeze-opening', 'md3e-freeze-closing', 'md3e-freeze-full');
-          lf.parentNode.removeChild(lf);
-        }
-      }
-      var looseHost = document.querySelector('[class*="VinylPageContainer_"]');
-      if (looseHost && looseHost.classList) {
-        looseHost.classList.remove('md3e-has-stage-freeze', 'md3e-freeze-opening', 'md3e-freeze-closing', 'md3e-freeze-full');
-      }
-    }
-
-    if (!nativeStageFreezeEl) {
-      removeNow();
-      return;
-    }
-    if (typeof fadeDelayMs === 'number' && fadeDelayMs > 0) {
-      nativeStageFadingOut = true;
-      var targetEl = nativeStageFreezeEl;
-      nativeStageFadeTimer = setTimeout(function () {
-        nativeStageFadeTimer = null;
-        if (targetEl && targetEl.parentNode && targetEl.parentNode.classList) {
-          targetEl.parentNode.classList.remove('md3e-freeze-opening', 'md3e-freeze-closing', 'md3e-freeze-full');
-        }
-        nativeStageFreezeTimer = setTimeout(function () {
-          nativeStageFreezeTimer = null;
-          removeNow();
-        }, 260);
-      }, fadeDelayMs);
-      return;
-    }
-    removeNow();
-  }
-
-  function getEffectiveOpacity(el, stopRoot) {
-    var eff = 1;
-    var cur = el;
-    while (cur && cur !== stopRoot && cur !== document.body && cur !== document.documentElement) {
-      var cs = window.getComputedStyle(cur);
-      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return 0;
-      var op = parseFloat(cs.opacity || '1');
-      if (isNaN(op) || op <= 0.02) return 0;
-      eff *= op;
-      if (eff <= 0.02) return 0;
-      cur = cur.parentElement;
-    }
-    return eff;
-  }
-
-  function isExcludedStageSnapEl(el) {
-    if (!el || !el.closest) return false;
-    return Boolean(el.closest(
-      '.page-header, .page-footer, .lyric, [class*="LyricDisplay"], [class*="LyricDefault"], ' +
-      '[class*="TrackTitleContainer_"], [class*="TrackDisplayContainer_"], ' +
-      '[class*="CommentTabContainer_"], [class*="CommentAreaContainer_"], ' +
-      '[class*="LyricOperatorContainer_"], [class*="ModeSwitcher"], ' +
-      '[class*="Avatar"], [class*="avatar"], [class*="Together"], [class*="together"], ' +
-      '[class*="ListenWith"], [class*="Invite"], [class*="Badge"], [class*="Loading"], [class*="Spinner"], ' +
-      '#md3e-player-bg, .md3e-stage-freeze, .md3e-am-cover-stage, .md3e-mode-drawer-stage, button'
-    ));
-  }
-
-  function parseRotationRadians(transformStr) {
-    if (!transformStr || transformStr === 'none') return 0;
-    if (transformStr.indexOf('matrix(') === 0) {
-      var parts = transformStr.slice(7, -1).split(',');
-      if (parts.length >= 2) {
-        var a = parseFloat(parts[0]);
-        var b = parseFloat(parts[1]);
-        if (!isNaN(a) && !isNaN(b)) return Math.atan2(b, a);
-      }
-    }
-    return 0;
-  }
-
-  function extractCssUrl(bgImage) {
-    if (!bgImage || bgImage === 'none') return '';
-    var match = /url\(\s*["']?([^"')]+)["']?\s*\)/i.exec(bgImage);
-    return match ? match[1] : '';
-  }
-
-  function findLoadedImgBySrc(url) {
-    if (!url) return null;
-    var imgs = document.images;
-    for (var i = 0; i < imgs.length; i++) {
-      var im = imgs[i];
-      if ((im.currentSrc === url || im.src === url) && im.complete && im.naturalWidth > 0) {
-        return im;
-      }
-    }
-    var probe = new Image();
-    probe.src = url;
-    if (probe.complete && probe.naturalWidth > 0) return probe;
-    return null;
-  }
-
-  function drawMediaFitted(ctx, media, mw, mh, dx, dy, dw, dh, mode) {
-    if (!media || !mw || !mh || !dw || !dh) return false;
-    try {
-      if (mode === 'contain') {
-        var cScale = Math.min(dw / mw, dh / mh);
-        var tw = mw * cScale;
-        var th = mh * cScale;
-        ctx.drawImage(media, dx + (dw - tw) / 2, dy + (dh - th) / 2, tw, th);
-      } else if (mode === 'fill') {
-        ctx.drawImage(media, dx, dy, dw, dh);
-      } else {
-        var mediaRatio = mw / mh;
-        var destRatio = dw / dh;
-        var sx = 0;
-        var sy = 0;
-        var sw = mw;
-        var sh = mh;
-        if (mediaRatio > destRatio) {
-          sw = mh * destRatio;
-          sx = (mw - sw) / 2;
-        } else if (mediaRatio < destRatio) {
-          sh = mw / destRatio;
-          sy = (mh - sh) / 2;
-        }
-        ctx.drawImage(media, sx, sy, sw, sh, dx, dy, dw, dh);
-      }
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function captureNativeStageCanvas(vinyl) {
-    if (!vinyl || !vinyl.getBoundingClientRect) return null;
-    var vinylRect = vinyl.getBoundingClientRect();
-    var vw = vinylRect.width;
-    var vh = vinylRect.height;
-    if (vw < 80 || vh < 80) return null;
-
-    var scale = Math.min(1, 1280 / vw, 720 / vh);
-    var cw = Math.max(2, Math.round(vw * scale));
-    var ch = Math.max(2, Math.round(vh * scale));
-    var canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
-    var ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.scale(scale, scale);
-
-    var drawnBgMedia = 0;
-
-    function drawNodeVisual(el, defaultFitMode, isBgPass) {
-      if (!el || isExcludedStageSnapEl(el)) return;
-      var rect = el.getBoundingClientRect();
-      if (rect.width < 2 || rect.height < 2) return;
-      if (rect.right < vinylRect.left || rect.left > vinylRect.right ||
-          rect.bottom < vinylRect.top || rect.top > vinylRect.bottom) {
-        return;
-      }
-      var op = getEffectiveOpacity(el, vinyl);
-      if (op <= 0.02) return;
-      var cs = window.getComputedStyle(el);
-
-      var dx = rect.left - vinylRect.left;
-      var dy = rect.top - vinylRect.top;
-      var dw = rect.width;
-      var dh = rect.height;
-      var isLargeBg = Boolean(isBgPass || (dw >= vw * 0.5 && dh >= vh * 0.5));
-      var rad = parseFloat(cs.borderRadius || '0') || 0;
-      var rot = parseRotationRadians(cs.transform);
-
-      ctx.save();
-      ctx.globalAlpha = op;
-      if (cs.filter && cs.filter !== 'none' && 'filter' in ctx) {
-        ctx.filter = cs.filter;
-      }
-      var blend = cs.mixBlendMode;
-      if (blend === 'screen' || blend === 'lighter' || blend === 'multiply' || blend === 'overlay') {
-        ctx.globalCompositeOperation = blend;
-      }
-      if (rot) {
-        var cx = dx + dw / 2;
-        var cy = dy + dh / 2;
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        ctx.translate(-cx, -cy);
-      }
-      if (rad > 2) {
-        var r = Math.min(rad, dw / 2, dh / 2);
-        ctx.beginPath();
-        if (r >= Math.min(dw, dh) * 0.48 && Math.abs(dw - dh) < 4) {
-          ctx.arc(dx + dw / 2, dy + dh / 2, r, 0, Math.PI * 2);
-        } else {
-          ctx.moveTo(dx + r, dy);
-          ctx.lineTo(dx + dw - r, dy);
-          ctx.quadraticCurveTo(dx + dw, dy, dx + dw, dy + r);
-          ctx.lineTo(dx + dw, dy + dh - r);
-          ctx.quadraticCurveTo(dx + dw, dy + dh, dx + dw - r, dy + dh);
-          ctx.lineTo(dx + r, dy + dh);
-          ctx.quadraticCurveTo(dx, dy + dh, dx, dy + dh - r);
-          ctx.lineTo(dx, dy + r);
-          ctx.quadraticCurveTo(dx, dy, dx + r, dy);
-        }
-        ctx.closePath();
-        ctx.clip();
-      }
-
-      var bgUrl = extractCssUrl(cs.backgroundImage);
-      if (bgUrl) {
-        var bgImg = findLoadedImgBySrc(bgUrl);
-        if (bgImg) {
-          var bgFit = cs.backgroundSize === 'contain' ? 'contain' : (cs.backgroundSize === '100% 100%' ? 'fill' : 'cover');
-          if (drawMediaFitted(ctx, bgImg, bgImg.naturalWidth, bgImg.naturalHeight, dx, dy, dw, dh, bgFit) && isLargeBg) {
-            drawnBgMedia++;
-          }
-        }
-      }
-
-      var tag = el.tagName;
-      if (tag === 'CANVAS') {
-        if (el.width > 0 && el.height > 0) {
-          try {
-            ctx.drawImage(el, dx, dy, dw, dh);
-            if (isLargeBg) drawnBgMedia++;
-          } catch (e) {}
-        }
-      } else if (tag === 'VIDEO') {
-        if (el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0) {
-          var vFit = cs.objectFit || defaultFitMode || 'cover';
-          if (drawMediaFitted(ctx, el, el.videoWidth, el.videoHeight, dx, dy, dw, dh, vFit) && isLargeBg) {
-            drawnBgMedia++;
-          }
-        }
-      } else if (tag === 'IMG') {
-        if (el.complete && el.naturalWidth > 0) {
-          var iFit = cs.objectFit || defaultFitMode || 'cover';
-          if (drawMediaFitted(ctx, el, el.naturalWidth, el.naturalHeight, dx, dy, dw, dh, iFit) && isLargeBg) {
-            drawnBgMedia++;
-          }
-        }
-      }
-      ctx.restore();
-    }
-
-    // Walk full tree cleanly: Pass 1 captures fullscreen/native bg layers, Pass 2 captures left-stage vinyl & artwork
-    var allNodes = vinyl.querySelectorAll('*');
-    var bgPassNodes = [];
-    var fgPassNodes = [];
-    for (var nIdx = 0; nIdx < allNodes.length; nIdx++) {
-      var node = allNodes[nIdx];
-      if (!node || isExcludedStageSnapEl(node)) continue;
-      var nTag = node.tagName;
-      if (nTag === 'PATH' || nTag === 'CIRCLE' || nTag === 'RECT' || nTag === 'LINE' || nTag === 'POLYGON' || nTag === 'SPAN' || nTag === 'P' || nTag === 'LI' || nTag === 'UL') {
-        continue;
-      }
-      var isMediaTag = (nTag === 'CANVAS' || nTag === 'VIDEO' || nTag === 'IMG');
-      var nCs = isMediaTag ? null : window.getComputedStyle(node);
-      var hasCssBg = Boolean(!isMediaTag && nCs && nCs.backgroundImage && nCs.backgroundImage !== 'none');
-      if (!isMediaTag && !hasCssBg) continue;
-      var nRect = node.getBoundingClientRect ? node.getBoundingClientRect() : null;
-      var parentCls = (node.parentElement && typeof node.parentElement.className === 'string') ? node.parentElement.className : '';
-      var nodeCls = (typeof node.className === 'string') ? node.className : '';
-      var isDirectCoverBgChild = parentCls.indexOf('CoverBackgroundContainer_') !== -1 && nodeCls.indexOf('ClassicPageContainer_') === -1;
-      var inBgContainer = Boolean(
-        isDirectCoverBgChild ||
-        (node.closest && node.closest('[class*="BgContainer_"], [class*="EffectBackground"]'))
-      );
-      var coversStage = Boolean(nRect && nRect.width >= vw * 0.55 && nRect.height >= vh * 0.55);
-      if (inBgContainer || coversStage) {
-        bgPassNodes.push(node);
-      } else {
-        var isStageArtwork = Boolean(node.closest && node.closest(
-          '.vinyl, [class*="VinylCoverContainer_"], [class*="Disc"], [class*="Needle"], [class*="AlbumCover"]'
-        ));
-        if (isStageArtwork && nRect && nRect.width >= 64 && nRect.height >= 64) {
-          fgPassNodes.push(node);
-        }
-      }
-    }
-    for (var i = 0; i < bgPassNodes.length; i++) {
-      drawNodeVisual(bgPassNodes[i], 'cover', true);
-    }
-    var bgCanvas = document.createElement('canvas');
-    bgCanvas.width = cw;
-    bgCanvas.height = ch;
-    var bgCtx = bgCanvas.getContext('2d');
-    if (bgCtx) {
-      try {
-        bgCtx.drawImage(canvas, 0, 0);
-      } catch (e) {}
-    }
-    for (var j = 0; j < fgPassNodes.length; j++) {
-      var fn = fgPassNodes[j];
-      var fTag = fn.tagName;
-      drawNodeVisual(fn, (fTag === 'IMG' || fTag === 'CANVAS' || fTag === 'VIDEO') ? 'contain' : 'cover', false);
-    }
-
-    // Verify rendered canvas actually has non-flat artwork/pixels (catch blank WebGL backbuffer or teal slab)
-    var hasPixels = false;
-    var tainted = false;
-    var minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
-    var anyAlpha = false;
-    var coords = [0.2, 0.5, 0.8];
-    try {
-      for (var pyi = 0; pyi < coords.length; pyi++) {
-        for (var pxi = 0; pxi < coords.length; pxi++) {
-          var px = Math.min(cw - 1, Math.max(0, Math.floor(cw * coords[pxi])));
-          var py = Math.min(ch - 1, Math.max(0, Math.floor(ch * coords[pyi])));
-          var d = ctx.getImageData(px, py, 1, 1).data;
-          if (d[3] > 8) {
-            anyAlpha = true;
-            if (d[0] < minR) minR = d[0];
-            if (d[0] > maxR) maxR = d[0];
-            if (d[1] < minG) minG = d[1];
-            if (d[1] > maxG) maxG = d[1];
-            if (d[2] < minB) minB = d[2];
-            if (d[2] > maxB) maxB = d[2];
-          }
-        }
-      }
-    } catch (e) {
-      tainted = true;
-    }
-
-    if (tainted) {
-      hasPixels = drawnBgMedia > 0;
-    } else if (anyAlpha) {
-      var variance = Math.max(maxR - minR, maxG - minG, maxB - minB);
-      hasPixels = variance >= 6;
-    }
-
-    if (hasPixels) {
-      var coverBgHost = vinyl.querySelector ? vinyl.querySelector('[class*="CoverBackgroundContainer_"]') : null;
-      var coverBgCs = coverBgHost ? window.getComputedStyle(coverBgHost) : null;
-      var vinylCs = window.getComputedStyle(vinyl);
-      var coverBgColor = coverBgCs && coverBgCs.backgroundColor;
-      var vinylBgColor = vinylCs && vinylCs.backgroundColor;
-      var baseBg = (coverBgColor && coverBgColor !== 'rgba(0, 0, 0, 0)' && coverBgColor !== 'transparent')
-        ? coverBgColor
-        : vinylBgColor;
-      if (baseBg && baseBg !== 'rgba(0, 0, 0, 0)' && baseBg !== 'transparent') {
-        ctx.save();
-        ctx.globalCompositeOperation = 'destination-over';
-        ctx.fillStyle = baseBg;
-        ctx.fillRect(0, 0, vw, vh);
-        ctx.restore();
-        if (bgCtx) {
-          bgCtx.save();
-          bgCtx.globalCompositeOperation = 'destination-over';
-          bgCtx.fillStyle = baseBg;
-          bgCtx.fillRect(0, 0, cw, ch);
-          bgCtx.restore();
-        }
-      }
-    }
-
-    return {
-      canvas: canvas,
-      bgCanvas: bgCanvas,
-      width: cw,
-      height: ch,
-      hasPixels: hasPixels
-    };
-  }
-
-  function mountNativeStageFreeze(vinyl, sourceCanvas, phase, isFullSnap) {
-    if (!vinyl || !sourceCanvas) return null;
-    if (nativeStageFreezeEl && nativeStageFreezeEl.isConnected && nativeStageFreezeEl.parentNode === vinyl &&
-        !nativeStageFadingOut && phase === 'opening' && vinyl.classList.contains('md3e-freeze-opening')) {
-      return nativeStageFreezeEl;
-    }
-    nativeStageFadingOut = false;
-    clearNativeStageFreeze(0);
-    var freezeCanvas = document.createElement('canvas');
-    freezeCanvas.className = 'md3e-stage-freeze';
-    freezeCanvas.width = sourceCanvas.width;
-    freezeCanvas.height = sourceCanvas.height;
-    var fCtx = freezeCanvas.getContext('2d');
-    if (!fCtx) return null;
-    try {
-      fCtx.drawImage(sourceCanvas, 0, 0);
-    } catch (e) {
-      return null;
-    }
-    vinyl.classList.add('md3e-has-stage-freeze');
-    vinyl.classList.remove('md3e-freeze-opening', 'md3e-freeze-closing', 'md3e-freeze-full');
-    if (isFullSnap !== false) {
-      vinyl.classList.add('md3e-freeze-full');
-    }
-    if (phase === 'opening') {
-      vinyl.classList.add('md3e-freeze-opening');
-    } else if (phase === 'closing') {
-      vinyl.classList.add('md3e-freeze-closing');
-    }
-    if (vinyl.firstChild && typeof vinyl.insertBefore === 'function') {
-      vinyl.insertBefore(freezeCanvas, vinyl.firstChild);
-    } else {
-      vinyl.appendChild(freezeCanvas);
-    }
-    nativeStageFreezeEl = freezeCanvas;
-    nativeStageFreezeTimer = setTimeout(function () {
-      nativeStageFreezeTimer = null;
-      clearNativeStageFreeze(0);
-    }, 2000);
-    return freezeCanvas;
-  }
-
-  function isLiveNativeStageReady(vinyl) {
-    if (!vinyl || !vinyl.querySelectorAll || !vinyl.getBoundingClientRect) return false;
-    var vinylRect = vinyl.getBoundingClientRect();
-    if (vinylRect.width < 120 || vinylRect.height < 120) return false;
-
-    function probeMediaHasArtwork(el) {
-      try {
-        var probeCanvas = document.createElement('canvas');
-        probeCanvas.width = 6;
-        probeCanvas.height = 6;
-        var pCtx = probeCanvas.getContext('2d');
-        if (!pCtx) return false;
-        pCtx.drawImage(el, 0, 0, 6, 6);
-        try {
-          var imgData = pCtx.getImageData(0, 0, 6, 6).data;
-          var opaqueCount = 0;
-          var minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
-          for (var p = 0; p < imgData.length; p += 4) {
-            if (imgData[p + 3] > 8) {
-              opaqueCount++;
-              var r = imgData[p];
-              var g = imgData[p + 1];
-              var b = imgData[p + 2];
-              if (r < minR) minR = r;
-              if (r > maxR) maxR = r;
-              if (g < minG) minG = g;
-              if (g > maxG) maxG = g;
-              if (b < minB) minB = b;
-              if (b > maxB) maxB = b;
-            }
-          }
-          if (opaqueCount >= 18) {
-            var variance = Math.max(maxR - minR, maxG - minG, maxB - minB);
-            return variance >= 16;
-          }
-        } catch (secErr) {
-          return true;
-        }
-      } catch (e) {}
-      return false;
-    }
-
-    var largeCanvases = [];
-    var largeVideos = [];
-    var largeImgs = [];
-    var media = vinyl.querySelectorAll('canvas, video, img');
-    for (var i = 0; i < media.length; i++) {
-      var el = media[i];
-      if (!el || (el.classList && el.classList.contains('md3e-stage-freeze')) || isExcludedStageSnapEl(el)) continue;
-      var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-      if (!rect || rect.width < vinylRect.width * 0.55 || rect.height < vinylRect.height * 0.55) continue;
-      var elCs = window.getComputedStyle(el);
-      if (!elCs || elCs.display === 'none' || elCs.visibility === 'hidden') continue;
-      var tag = el.tagName;
-      if (tag === 'CANVAS') {
-        largeCanvases.push(el);
-      } else if (tag === 'VIDEO') {
-        largeVideos.push(el);
-      } else if (tag === 'IMG') {
-        largeImgs.push(el);
-      }
-    }
-
-    if (largeCanvases.length > 0) {
-      for (var c = 0; c < largeCanvases.length; c++) {
-        var cv = largeCanvases[c];
-        if (cv.width > 0 && cv.height > 0 && probeMediaHasArtwork(cv)) return true;
-      }
-      return false;
-    }
-    if (largeVideos.length > 0) {
-      for (var v = 0; v < largeVideos.length; v++) {
-        var vd = largeVideos[v];
-        if (vd.readyState >= 2 && vd.videoWidth > 0 && probeMediaHasArtwork(vd)) return true;
-      }
-      return false;
-    }
-    if (largeImgs.length > 0) {
-      for (var m = 0; m < largeImgs.length; m++) {
-        var im = largeImgs[m];
-        if (im.complete && im.naturalWidth > 0 && probeMediaHasArtwork(im)) return true;
-      }
-      return false;
-    }
-    return false;
-  }
-
-  function waitForNativeStageReadyAndClear(maxWaitMs) {
-    if (nativeStageReadyRaf && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(nativeStageReadyRaf);
-      nativeStageReadyRaf = 0;
-    }
-    if (!nativeStageFreezeEl || nativeStageFadingOut) return;
-    var startAt = Date.now();
-    var limit = typeof maxWaitMs === 'number' ? maxWaitMs : 1500;
-    var readyStreak = 0;
-    function checkFrame() {
-      nativeStageReadyRaf = 0;
-      if (!nativeStageFreezeEl || nativeStageFadingOut) return;
-      var elapsed = Date.now() - startAt;
-      var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-      if (elapsed >= 120) {
-        if (isLiveNativeStageReady(vinyl)) readyStreak++;
-        else readyStreak = 0;
-      }
-      if (elapsed >= limit || readyStreak >= 2) {
-        clearNativeStageFreeze(16);
-        return;
-      }
-      if (typeof requestAnimationFrame === 'function') {
-        nativeStageReadyRaf = requestAnimationFrame(checkFrame);
-      } else {
-        clearNativeStageFreeze(16);
-      }
-    }
-    if (typeof requestAnimationFrame === 'function') {
-      nativeStageReadyRaf = requestAnimationFrame(checkFrame);
-    } else {
-      clearNativeStageFreeze(16);
-    }
-  }
-
-  function scheduleNativeStageWarmCapture(delayMs) {
-    try {
-      cancelNativeStageWarmCapture();
-      if (!isVinylOpenNow() || !isNativePlayerBgShowing()) return;
-      nativeStageWarmTimer = setTimeout(function () {
-        nativeStageWarmTimer = null;
-        try {
-          if (!isVinylOpenNow() || !isNativePlayerBgShowing()) return;
-          var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-          var snap = captureNativeStageCanvas(vinyl);
-          storeNativeStageSnap(snap, getNativeStageSnapKey());
-        } catch (e) {}
-      }, typeof delayMs === 'number' ? delayMs : 650);
-    } catch (e) {}
-  }
-
-  function freezeNativeStageForClose(allowRetry) {
-    try {
-      cancelNativeStageWarmCapture();
-      if (!isNativePlayerBgShowing()) return;
-      var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-      if (!vinyl) return;
-
-      var key = getNativeStageSnapKey();
-      var snap = captureNativeStageCanvas(vinyl);
-      if (snap && snap.hasPixels) {
-        storeNativeStageSnap(snap, key);
-        mountNativeStageFreeze(vinyl, snap.canvas, 'closing', true);
-        return;
-      }
-
-      if (nativeStageSnapCache && nativeStageSnapCache.key === key && nativeStageSnapCache.canvas) {
-        mountNativeStageFreeze(vinyl, nativeStageSnapCache.canvas, 'closing', true);
-        return;
-      }
-      if (nativeStageSnapCache && nativeStageSnapCache.bgKey === getNativeStageBgKey() && nativeStageSnapCache.bgCanvas) {
-        mountNativeStageFreeze(vinyl, nativeStageSnapCache.bgCanvas, 'closing', false);
-        return;
-      }
-
-      if (allowRetry !== false && typeof requestAnimationFrame === 'function') {
-        if (nativeStageCloseRaf && typeof cancelAnimationFrame === 'function') {
-          cancelAnimationFrame(nativeStageCloseRaf);
-        }
-        nativeStageCloseRaf = requestAnimationFrame(function () {
-          nativeStageCloseRaf = 0;
-          freezeNativeStageForClose(false);
-        });
-      }
-    } catch (e) {}
-  }
-
-  function syncNativeStageForPageState(ps) {
-    if (ps === 'opened') {
-      if (isNativePlayerBgShowing()) {
-        waitForNativeStageReadyAndClear(1500);
-        scheduleNativeStageWarmCapture(650);
-      } else {
-        clearNativeStageFreeze(0);
-      }
-    } else if (ps === 'closing') {
-      cancelNativeStageWarmCapture();
-      if (!nativeStageFreezeEl || !nativeStageFreezeEl.isConnected) {
-        freezeNativeStageForClose();
-      }
-    } else if (ps === 'opening') {
-      showNativeStageFreezeForOpen();
-    } else if (ps === 'closed') {
-      clearNativeStageFreeze(0);
-    }
-  }
-
-  function showNativeStageFreezeForOpen() {
-    try {
-      if (!isNativePlayerBgShowing()) return;
-      if (!nativeStageSnapCache) return;
-      var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-      if (!vinyl) return;
-      if (nativeStageSnapCache.key === getNativeStageSnapKey() && nativeStageSnapCache.canvas) {
-        mountNativeStageFreeze(vinyl, nativeStageSnapCache.canvas, 'opening', true);
-      } else if (nativeStageSnapCache.bgKey === getNativeStageBgKey() && nativeStageSnapCache.bgCanvas) {
-        mountNativeStageFreeze(vinyl, nativeStageSnapCache.bgCanvas, 'opening', false);
-      }
-    } catch (e) {}
-  }
-
   function cancelKeepAliveAnim() {
     if (keepAliveAnim) {
       try { keepAliveAnim.onfinish = null; } catch (e) {}
@@ -1824,7 +1008,7 @@ MD3E.MotionEngine = (function () {
     if (body.classList.contains('rnp-lyric-page-open') || body.classList.contains('refined-now-playing')) {
       return false;
     }
-    if (currentVinylEffectKind !== 'special-bg') return false;
+    if (!isNativePlayerBgShowing()) return false;
     var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
     if (!vinyl || vinyl.isConnected === false) return false;
     var store = getReduxStore();
@@ -1849,8 +1033,6 @@ MD3E.MotionEngine = (function () {
       startY = Math.max(0, Math.min(vh, Math.round(curRect.top || 0)));
     }
     clearKeepAliveTimers();
-    clearNativeStageFreeze(0);
-    cancelNativeStageWarmCapture();
     keepAliveCollapsed = true;
     keepAliveParked = false;
     stripNcmVinylShellClassesForKeepAlive(true);
@@ -2130,13 +1312,6 @@ MD3E.MotionEngine = (function () {
     var fallbackUrl = trackerState.coverSrc || '';
     var targetUrl = (typeof coverUrl === 'string' && coverUrl) ? coverUrl : (trackerState.highResCover || fallbackUrl);
     if (targetUrl) {
-      if (targetUrl !== lastAmCoverUrl) {
-        nativeStageSnapCache = null;
-        cancelNativeStageWarmCapture();
-        if (isVinylOpenNow() && isNativePlayerBgShowing()) {
-          scheduleNativeStageWarmCapture(750);
-        }
-      }
       lastAmCoverUrl = targetUrl;
     }
 
@@ -2627,15 +1802,8 @@ MD3E.MotionEngine = (function () {
             detectVinylOpen();
             if (isVinylOpenNow()) {
               scheduleVinylSettled(currentVinylEffectKind === 'special-bg' ? 600 : 1200);
-              if (isNativePlayerBgShowing()) {
-                waitForNativeStageReadyAndClear(1500);
-                scheduleNativeStageWarmCapture(650);
-              } else {
-                clearNativeStageFreeze(0);
-              }
             } else {
               clearVinylSettled();
-              clearNativeStageFreeze(0);
             }
           }
         });
@@ -2909,7 +2077,6 @@ MD3E.MotionEngine = (function () {
       collapseKeepAliveStage();
       return;
     }
-    freezeNativeStageForClose();
     beginVinylTransition(420);
     clearVinylSettled(true);
     var closeBtn = findVinylCloseButton();
@@ -2945,7 +2112,6 @@ MD3E.MotionEngine = (function () {
     if (document.body) {
       document.body.classList.add('md3e-vinyl-open');
     }
-    showNativeStageFreezeForOpen();
     if (MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
       MD3E.LyricEngine.prepareForVinylOpen();
     }
@@ -3029,7 +2195,6 @@ MD3E.MotionEngine = (function () {
           ev.preventDefault();
           return;
         }
-        freezeNativeStageForClose();
         beginVinylTransition(420);
         clearVinylSettled(true);
       }
@@ -3042,15 +2207,6 @@ MD3E.MotionEngine = (function () {
         }
         if (!isVinylOpenNow() && MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
           MD3E.LyricEngine.prepareForVinylOpen();
-        } else if (isVinylOpenNow() && isNativePlayerBgShowing() && !canUseKeepAliveStage()) {
-          try {
-            var downInfo = classifyPlaybarTarget(ev.target);
-            if (downInfo.isCoverExpand || !downInfo.isInteractive) {
-              var downVinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-              var downSnap = captureNativeStageCanvas(downVinyl);
-              storeNativeStageSnap(downSnap, getNativeStageSnapKey());
-            }
-          } catch (e) {}
         }
       }
     }, true);
@@ -3064,7 +2220,6 @@ MD3E.MotionEngine = (function () {
           collapseKeepAliveStage();
           return;
         }
-        freezeNativeStageForClose();
         beginVinylTransition(420);
         clearVinylSettled(true);
       }
@@ -3419,10 +2574,28 @@ MD3E.MotionEngine = (function () {
     trackImgCache.set(src, pin);
   }
 
+  var STAGE_CFG_KEYS = {
+    vinylGlass: 1,
+    appleMusicPlayer: 1,
+    playerCustomBg: 1,
+    playerBgMode: 1,
+    playerBgBrightness: 1,
+    playerBgContrast: 1,
+    playerBgScrim: 1,
+    language: 1
+  };
+
+  function hasStageCfgChange(changedKeys) {
+    if (!Array.isArray(changedKeys) || !changedKeys.length) return true;
+    for (var i = 0; i < changedKeys.length; i++) {
+      if (STAGE_CFG_KEYS[changedKeys[i]]) return true;
+    }
+    return false;
+  }
+
   function start() {
     if (started) return;
     started = true;
-    installWebglPreserveBufferHook();
     initCursorGlare();
     initPopupToggleGuards();
     initPlaybarVinylControls();
@@ -3440,7 +2613,8 @@ MD3E.MotionEngine = (function () {
     }, { passive: true });
 
     if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
-      MD3E.Config.subscribe(function () {
+      MD3E.Config.subscribe(function (cfg, changedKeys) {
+        if (!hasStageCfgChange(changedKeys)) return;
         syncVinylEffectState();
         syncModeDrawerStagePanel();
       });

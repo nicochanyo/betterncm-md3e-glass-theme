@@ -294,7 +294,9 @@ MD3E.CoverTracker = (function () {
       }
     }
 
-    var htmlStyleAttr = document.documentElement.getAttribute('style') || '';
+    var htmlStyleAttr = (document.documentElement.getAttribute('style') || '')
+      .replace(/--md3e-[^:;]+:\s*[^;]*;?/g, '')
+      .trim();
     if (htmlStyleAttr !== lastHtmlStyleAttr) {
       var hadPrevStyle = lastHtmlStyleAttr !== '';
       lastHtmlStyleAttr = htmlStyleAttr;

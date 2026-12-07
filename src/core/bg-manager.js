@@ -774,19 +774,21 @@ MD3E.BgManager = (function () {
 
     if (!initResources()) return null;
 
+    function onContextLost(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      state.contextLost = true;
+      state.ready = false;
+      if (opts && typeof opts.onLost === 'function') opts.onLost();
+    }
+    function onContextRestored() {
+      state.contextLost = false;
+      if (initResources()) {
+        if (opts && typeof opts.onRestored === 'function') opts.onRestored();
+      }
+    }
     if (typeof canvas.addEventListener === 'function') {
-      canvas.addEventListener('webglcontextlost', function (ev) {
-        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
-        state.contextLost = true;
-        state.ready = false;
-        if (opts && typeof opts.onLost === 'function') opts.onLost();
-      }, false);
-      canvas.addEventListener('webglcontextrestored', function () {
-        state.contextLost = false;
-        if (initResources()) {
-          if (opts && typeof opts.onRestored === 'function') opts.onRestored();
-        }
-      }, false);
+      canvas.addEventListener('webglcontextlost', onContextLost, false);
+      canvas.addEventListener('webglcontextrestored', onContextRestored, false);
     }
 
     function setPalette(palette, instant) {
@@ -973,6 +975,40 @@ MD3E.BgManager = (function () {
       return state.morphing || state.coverCrossfading;
     }
 
+    function destroy() {
+      if (typeof canvas.removeEventListener === 'function') {
+        canvas.removeEventListener('webglcontextlost', onContextLost, false);
+        canvas.removeEventListener('webglcontextrestored', onContextRestored, false);
+      }
+      if (gl && glRes) {
+        try {
+          for (var i = 0; i < glRes.fbos.length; i++) {
+            if (typeof gl.deleteFramebuffer === 'function') gl.deleteFramebuffer(glRes.fbos[i].fbo);
+            if (typeof gl.deleteTexture === 'function') gl.deleteTexture(glRes.fbos[i].tex);
+          }
+          if (typeof gl.deleteTexture === 'function') {
+            gl.deleteTexture(glRes.coverTexPrev);
+            gl.deleteTexture(glRes.coverTexCurr);
+          }
+          if (glRes.vao && typeof gl.deleteVertexArray === 'function') {
+            gl.deleteVertexArray(glRes.vao);
+          }
+          if (typeof gl.deleteProgram === 'function') {
+            gl.deleteProgram(glRes.aurora.prog);
+            gl.deleteProgram(glRes.coverMesh.prog);
+            gl.deleteProgram(glRes.down.prog);
+            gl.deleteProgram(glRes.up.prog);
+            gl.deleteProgram(glRes.finalPass.prog);
+          }
+          var ext = typeof gl.getExtension === 'function' ? gl.getExtension('WEBGL_lose_context') : null;
+          if (ext && typeof ext.loseContext === 'function') ext.loseContext();
+        } catch (e) {}
+      }
+      glRes = null;
+      state.ready = false;
+      state.contextLost = true;
+    }
+
     return {
       isReady: function () { return state.ready && !state.contextLost; },
       isMorphing: function () { return state.morphing; },
@@ -990,6 +1026,7 @@ MD3E.BgManager = (function () {
       markDirty: function () { state.dirty = true; },
       setPalette: setPalette,
       render: render,
+      destroy: destroy,
       _getLabs: function () { return { curr: currLab, target: targetLab }; }
     };
   }
@@ -2812,6 +2849,14 @@ MD3E.BgManager = (function () {
     }
     if (!isPlayerCustomBgAllowed(cfg)) {
       pendingPlayerBg = null;
+      if (playerFluidEngine && typeof playerFluidEngine.destroy === 'function') {
+        playerFluidEngine.destroy();
+        playerFluidEngine = null;
+      }
+      if (playerFluidCanvas && playerFluidCanvas.parentNode) {
+        playerFluidCanvas.parentNode.removeChild(playerFluidCanvas);
+      }
+      playerFluidCanvas = null;
       if (playerBgEl && playerBgEl.style) {
         playerBgEl.style.display = 'none';
       }
