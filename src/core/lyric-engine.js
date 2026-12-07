@@ -322,6 +322,25 @@ MD3E.LyricEngine = (function () {
     return buf.join('');
   }
 
+  function collectDirectVocalText(node) {
+    if (!node) return '';
+    if (node.type === 'text' || node.nodeType === 3 || node.nodeType === 4) {
+      return node.type === 'text' ? (node.text || '') : (node.nodeValue || '');
+    }
+    if ((node.type === 'el' || node.nodeType === 1) && getXmlTagLocal(node) === 'span') {
+      var role = getXmlNodeAttr(node, 'ttm:role');
+      if (role === 'x-translation' || role === 'x-roman' || role === 'x-bg') {
+        return '';
+      }
+    }
+    var children = getXmlChildren(node);
+    var buf = [];
+    for (var i = 0; i < children.length; i++) {
+      buf.push(collectDirectVocalText(children[i]));
+    }
+    return buf.join('');
+  }
+
   function collectXmlElementsByLocal(node, localName, out) {
     var list = out || [];
     var children = getXmlChildren(node);
@@ -565,7 +584,7 @@ MD3E.LyricEngine = (function () {
       }
       var mainText = words.length > 0
         ? words.map(function (w) { return w.text; }).join('').trim()
-        : collectXmlText(pEl).replace(/\s+/g, ' ').trim();
+        : collectDirectVocalText(pEl).replace(/\s+/g, ' ').trim();
       var translation = pickPreferredTtmlTranslation(content.translations);
       var roman = content.romans.join(' ').trim();
       if (!mainText && !content.bgVocals.length) continue;
@@ -1320,6 +1339,9 @@ MD3E.LyricEngine = (function () {
   function setLineHasYrcMark(li, on) {
     if (!li) return;
     var flag = Boolean(on);
+    if (flag && typeof li.querySelector === 'function' && !li.querySelector('.md3e-yrc-line')) {
+      flag = false;
+    }
     if (li.classList) {
       if (li.classList.contains('md3e-has-yrc') !== flag) {
         li.classList.toggle('md3e-has-yrc', flag);
@@ -2252,7 +2274,14 @@ MD3E.LyricEngine = (function () {
         }
         if (nextActiveEl.__md3eYrcWords && activeYrcSig && nextActiveEl.__md3eYrcSig === activeYrcSig &&
             nextActiveEl.__md3eYrcBlockedSig !== activeYrcSig) {
-          setLineHasYrcMark(nextActiveEl, true);
+          if (typeof nextActiveEl.querySelector === 'function' && !nextActiveEl.querySelector('.md3e-yrc-line')) {
+            nextActiveEl.__md3eYrcWords = null;
+            nextActiveEl.__md3eYrcSig = '';
+            nextActiveEl.__md3eYrcLineKey = '';
+            setLineHasYrcMark(nextActiveEl, false);
+          } else {
+            setLineHasYrcMark(nextActiveEl, true);
+          }
         }
       } finally {
         isApplyingClockClass = prevApplying;
@@ -2931,6 +2960,14 @@ MD3E.LyricEngine = (function () {
         updateLineFocusClasses(ul);
       }
       if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig && activeLineEl.__md3eYrcBlockedSig !== activeYrcSig) {
+        if (activeLineEl.__md3eYrcWords && !activeLineEl.classList.contains('md3e-ttml-line') &&
+            typeof activeLineEl.querySelector === 'function' && !activeLineEl.querySelector('.md3e-yrc-line')) {
+          activeLineEl.__md3eYrcWords = null;
+          activeLineEl.__md3eYrcSig = '';
+          activeLineEl.__md3eYrcLineKey = '';
+          setLineHasYrcMark(activeLineEl, false);
+          activeWords = null;
+        }
         if (!activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig) {
           hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(ul, activeYrcSig), 0, activeYrcLrcOffsetMs);
         } else if (activeLineEl.__md3eYrcWords && activeLineEl.classList &&
@@ -3173,9 +3210,6 @@ MD3E.LyricEngine = (function () {
     ttmlMountEl = null;
     ttmlNativeHostEl = null;
     activeTtmlSignature = '';
-    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.syncModeSwitcherShieldBanner === 'function') {
-      MD3E.MotionEngine.syncModeSwitcherShieldBanner();
-    }
   }
 
   function buildWordSpansInto(container, rawWords) {
@@ -3311,16 +3345,13 @@ MD3E.LyricEngine = (function () {
     } else {
       host.appendChild(ul);
     }
+    ensureUlVerticalPadding(ul);
 
     ttmlMountEl = ul;
     ttmlNativeHostEl = host;
     activeTtmlData = ttmlData;
     activeTtmlSongId = songId || '';
     activeTtmlSignature = sig;
-
-    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.syncModeSwitcherShieldBanner === 'function') {
-      MD3E.MotionEngine.syncModeSwitcherShieldBanner();
-    }
     return ul;
   }
 
@@ -3462,9 +3493,6 @@ MD3E.LyricEngine = (function () {
       }
     } else {
       unmountTtmlStage();
-    }
-    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.syncModeSwitcherShieldBanner === 'function') {
-      MD3E.MotionEngine.syncModeSwitcherShieldBanner();
     }
   }
 

@@ -317,7 +317,7 @@ function checkRegressionGuards() {
   assert.ok(vinylCss.includes('.is-long-hold') && !/\.md3e-yrc-word\.is-singing\s*\{[^}]*transition:\s*none/i.test(vinylCss), '05-vinyl-stage.css must style .is-long-hold and preserve smooth compositor float transitions on .is-singing');
   assert.ok(vinylCss.includes('[class*="LyricOperatorContainer_"]') && vinylCss.includes('padding-right: 54px !important;'), '05-vinyl-stage.css must float LyricOperatorContainer out of flex flow so hover icons never wrap lines');
   assert.ok(vinylCss.includes('.page-header .right .vertical-line') && vinylCss.includes('DidplayModeEntryStyle'), '05-vinyl-stage.css must add breathing room before vertical-line divider in player header');
-  assert.ok(vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on'), '05-vinyl-stage.css must shield conflicting native cover/vinyl/effect layers when Apple Music stage is active');
+  assert.ok(vinylCss.includes('[class*="VinylCoverContainer_"].md3e-am-active > *:not(.md3e-am-cover-stage)') && vinylCss.includes('body:not(.md3e-am-cover-active) .md3e-am-cover-stage'), '05-vinyl-stage.css must cleanly isolate Large Cover Stage to NCM Album Cover mode without blocking other player styles');
   assert.ok(vinylCss.includes('padding-left: 26px !important;') && vinylCss.includes('margin-left: -26px !important;'), '05-vinyl-stage.css must apply 26px horizontal glow buffer to avoid edge clipping');
   assert.ok(vinylCss.includes('overflow: visible !important;'), '05-vinyl-stage.css must keep .display and LyricDisplayInnerContainer_ overflow visible');
   assert.equal(/\.line\.current\s+span\s*\{[^}]*color:\s*#ffffff/i.test(vinylCss), false, '05-vinyl-stage.css must not force solid white color onto .line.current span (breaks YRC sweep)');
@@ -333,7 +333,7 @@ function checkRegressionGuards() {
   assert.ok(motionJs.includes('ev.stopPropagation()'), 'motion-engine.js must stopPropagation on cover art clicks');
   assert.ok(motionJs.includes('tid_playbar_comment_btn') && motionJs.includes('classicModeTab'), 'motion-engine.js must toggle Player View classicModeTab on comment click inside vinyl mode');
   assert.ok(motionJs.includes('tid_btn_pc_minibar_vinyl') && motionJs.includes('tid_vinyl_unfold_btn') && motionJs.includes('mouseup') && motionJs.includes('rect.top'), 'motion-engine.js must intercept mouseup+click and use rect.top + tid_vinyl_unfold_btn for playbar open/collapse toggle');
-  assert.ok(motionJs.includes('page:vinylEffect') && motionJs.includes('md3e-mode-shield-banner'), 'motion-engine.js must shield player mode switcher when Apple Music stage is active');
+  assert.ok(motionJs.includes('page:vinylEffect') && motionJs.includes('md3e-am-cover-active') && motionJs.includes('md3e-player-native-bg-yield'), 'motion-engine.js must track page:vinylEffect for Large Cover Card replacement and special-background auto-yield');
   assert.ok(motionJs.includes("type: 'playing/setPlayingPosition'"), 'motion-engine.js must dispatch playing/setPlayingPosition on lyric click');
   assert.ok(motionJs.includes('initPopupToggleGuards') && motionJs.includes('onVinylOpening'), 'motion-engine.js must wire popup toggle-close guards and lyric pre-positioning');
   assert.ok(motionJs.includes('trackImgCache') && motionJs.includes("decoding = 'async'"), 'motion-engine.js must maintain bounded async trackImgCache for playlist scroll performance');
@@ -787,16 +787,25 @@ function checkRegressionGuards() {
     !(/\[class\^="Bar_"\]:not\(\[class\*="IconBar_"\]\):not\(\[class\*="SearchWrapper_"\]\)\s*\{[^}]*(?:max-width|box-sizing:\s*border-box)/i.test(shellCss)) &&
     shellCss.includes('auto 20px min-content !important;') &&
     motionJs.includes('.md3e-am-cover-stage') &&
-    motionJs.includes('data-action="disable-stage"') &&
-    motionJs.includes('bgAudioReactive') &&
-    motionJs.includes('lyricAmllTtml') &&
-    motionJs.includes('lyricDuetAlign') &&
-    motionJs.includes('lyricBgVocals') &&
-    motionJs.includes('lyricRomaji') &&
-    vinylCss.includes('body:not(.md3e-am-player-on) .md3e-am-cover-stage') &&
-    vinylCss.includes('.md3e-ttml-stage .line.is-duet') &&
+    !motionJs.includes('renderStageOptionsBanner') &&
+    !contentCss.includes('.md3e-stage-opt-row') &&
+    configJs.includes('playerCustomBg') &&
+    studioJs.includes('playerCustomBg') &&
+    studioJs.includes('bgAudioReactive') &&
+    studioJs.includes('lyricAmllTtml') &&
+    studioJs.includes('lyricDuetAlign') &&
+    studioJs.includes('lyricBgVocals') &&
+    studioJs.includes('lyricRomaji') &&
+    bgMgrJs.includes('isPlayerCustomBgAllowed') &&
+    vinylCss.includes('md3e-player-native-bg-yield') &&
+    vinylCss.includes('md3e-player-bg-native') &&
+    vinylCss.includes('body:not(.md3e-am-cover-active) .md3e-am-cover-stage') &&
+    vinylCss.includes(':not(.md3e-ttml-line) > p:first-of-type') &&
+    vinylCss.includes('.lyric.md3e-ttml-stage .line.is-duet') &&
     vinylCss.includes('.md3e-bg-vocal-line') &&
     vinylCss.includes('.md3e-roma-line') &&
+    lyricJs.includes('collectDirectVocalText') &&
+    lyricJs.includes("li.querySelector('.md3e-yrc-line')") &&
     lyricJs.includes('https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/') &&
     fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
@@ -2652,10 +2661,11 @@ function unitTestLyricEngine() {
           '<span begin="00:09.000" end="00:09.800">From</span> <span begin="00:09.800" end="00:11.200">sister</span>' +
           '<span ttm:role="x-translation" xml:lang="zh-CN">来自姐姐</span>' +
         '</p>' +
+        '<p begin="00:12.000" end="00:14.000" ttm:agent="v1">Plain line<span ttm:role="x-translation" xml:lang="zh-CN">纯文本行</span></p>' +
       '</div></body>' +
     '</tt>';
   const ttmlParsed = LEO.parseTtml(sampleTtml);
-  assert.ok(ttmlParsed && ttmlParsed.lines.length === 2, 'Expected parseTtml to return 2 sorted lines');
+  assert.ok(ttmlParsed && ttmlParsed.lines.length === 3, 'Expected parseTtml to return 3 sorted lines');
   assert.equal(ttmlParsed.hasDuet, true, 'Expected v1 + v2 to enable hasDuet');
   assert.equal(ttmlParsed.hasBgVocals, true, 'Expected x-bg span to set hasBgVocals');
   assert.equal(ttmlParsed.hasRoman, true, 'Expected x-roman span to set hasRoman');
@@ -2668,6 +2678,8 @@ function unitTestLyricEngine() {
   assert.equal(ttmlParsed.lines[0].bgVocals.length, 1, 'Expected 1 nested x-bg vocal item');
   assert.equal(ttmlParsed.lines[0].bgVocals[0].words.length, 3, 'Expected nested word timings inside x-bg');
   assert.equal(ttmlParsed.lines[0].bgVocals[0].translation, '敬新娘', 'Expected nested translation inside x-bg');
+  assert.equal(ttmlParsed.lines[2].text, 'Plain line', 'Expected plain <p> line NOT to duplicate x-translation into mainText');
+  assert.equal(ttmlParsed.lines[2].translation, '纯文本行');
 
   const parsedRomaLrc = LEO.parseRomaLrc('[00:05.10]ki mi ga\n[00:09.00]yo bu koe');
   assert.equal(parsedRomaLrc.length, 2);

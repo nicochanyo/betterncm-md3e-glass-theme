@@ -58,7 +58,7 @@ MD3E.StudioUI = (function () {
   var SECTION_RESET_MAP = {
     'bg-source': { labelKey: 'section.bg-source', keys: ['bgMode', 'bgCustomId', 'bgUrl'] },
     'bg-aurora': { labelKey: 'section.bg-aurora', keys: ['auroraDynamic', 'auroraBrightness', 'auroraContrast', 'auroraSpeed', 'auroraFps'] },
-    'bg-player': { labelKey: 'section.bg-player', keys: ['playerBgMode', 'playerBgBrightness', 'playerBgContrast', 'playerBgScrim'] },
+    'bg-player': { labelKey: 'section.bg-player', keys: ['playerCustomBg', 'playerBgMode', 'playerBgBrightness', 'playerBgContrast', 'playerBgScrim', 'bgAudioReactive', 'bgAudioIntensity'] },
     'bg-blur-scrim': { labelKey: 'section.bg-blur-scrim', keys: ['bgBlur', 'bgScrimOpacity', 'bgScrimStyle', 'bgBrightness', 'bgSaturate'] },
     'bg-display': { labelKey: 'section.bg-display', keys: ['bgFit', 'bgPosition', 'bgParallax', 'bgKenBurns'] },
     'color-appearance': { labelKey: 'section.color-appearance', keys: ['themeAppearance'] },
@@ -69,7 +69,7 @@ MD3E.StudioUI = (function () {
     'glass-material': { labelKey: 'section.glass-material', keys: ['glassBlur', 'glassOpacity', 'glassRim', 'glassTint'] },
     'glass-sidebar': { labelKey: 'section.glass-sidebar', keys: ['sidebarCustomOpacity', 'sidebarOpacity', 'sidebarBrightness'] },
     'glass-corner': { labelKey: 'section.glass-corner', keys: ['cornerStyle'] },
-    'glass-layout': { labelKey: 'section.glass-layout', keys: ['perfBoost', 'floatingPlaybar', 'vinylGlass', 'appleMusicPlayer', 'lyricBlur', 'filmGrain', 'hideLogo'] },
+    'glass-layout': { labelKey: 'section.glass-layout', keys: ['perfBoost', 'floatingPlaybar', 'vinylGlass', 'appleMusicPlayer', 'lyricBlur', 'lyricAmllTtml', 'lyricDuetAlign', 'lyricBgVocals', 'lyricRomaji', 'filmGrain', 'hideLogo'] },
     'motion-intensity': { labelKey: 'section.motion-intensity', keys: ['motionIntensity'] },
     'motion-effects': { labelKey: 'section.motion-effects', keys: ['enableFlowProgress', 'enableShapeMorph', 'enableSlidingPill', 'enableGlare', 'enableRipple'] }
   };
@@ -379,6 +379,9 @@ MD3E.StudioUI = (function () {
 
           '<div class="md3e-card">' +
             makeCardTitle(t('section.bg-player'), 'bg-player') +
+            '<div class="md3e-switch-list" style="margin-bottom:10px;">' +
+              makeSwitch('playerCustomBg', t('bg.playerCustomBg'), t('bg.playerCustomBgDesc'), cfg.playerCustomBg !== false) +
+            '</div>' +
             '<div class="md3e-field-block" style="margin-top:0;">' +
               '<div class="md3e-field-label" style="margin-top:0;">' + escapeHtml(t('bg.playerBgMode')) + '</div>' +
               makeSegGroup('playerBgMode', [
@@ -389,6 +392,10 @@ MD3E.StudioUI = (function () {
             makeSlider('playerBgBrightness', t('bg.playerBgBrightness'), 40, 160, 1, cfg.playerBgBrightness, '%') +
             makeSlider('playerBgContrast', t('bg.playerBgContrast'), 50, 160, 1, cfg.playerBgContrast != null ? cfg.playerBgContrast : 100, '%') +
             makeSlider('playerBgScrim', t('bg.playerBgScrim'), 0, 85, 1, cfg.playerBgScrim, '%') +
+            '<div class="md3e-switch-list" style="margin-top:10px;">' +
+              makeSwitch('bgAudioReactive', t('stagePanel.audioReactive'), t('stagePanel.audioReactiveDesc'), cfg.bgAudioReactive) +
+            '</div>' +
+            makeSlider('bgAudioIntensity', t('stagePanel.audioIntensity'), 20, 160, 5, cfg.bgAudioIntensity != null ? cfg.bgAudioIntensity : 100, '%') +
           '</div>' +
 
           '<div class="md3e-card">' +
@@ -527,6 +534,10 @@ MD3E.StudioUI = (function () {
               makeSwitch('vinylGlass', t('glass.vinylGlass'), t('glass.vinylGlassDesc'), cfg.vinylGlass) +
               makeSwitch('appleMusicPlayer', t('glass.appleMusicPlayer'), t('glass.appleMusicPlayerDesc'), cfg.appleMusicPlayer) +
               makeSwitch('lyricBlur', t('glass.lyricBlur'), t('glass.lyricBlurDesc'), cfg.lyricBlur) +
+              makeSwitch('lyricAmllTtml', t('stagePanel.amllTtml'), t('stagePanel.amllTtmlDesc'), cfg.lyricAmllTtml) +
+              makeSwitch('lyricDuetAlign', t('stagePanel.duetAlign'), t('stagePanel.duetAlignDesc'), cfg.lyricDuetAlign !== false) +
+              makeSwitch('lyricBgVocals', t('stagePanel.bgVocals'), t('stagePanel.bgVocalsDesc'), cfg.lyricBgVocals !== false) +
+              makeSwitch('lyricRomaji', t('stagePanel.romaji'), t('stagePanel.romajiDesc'), cfg.lyricRomaji) +
               makeSwitch('filmGrain', t('glass.filmGrain'), t('glass.filmGrainDesc'), cfg.filmGrain) +
               makeSwitch('hideLogo', t('glass.hideLogo'), t('glass.hideLogoDesc'), cfg.hideLogo) +
             '</div>' +

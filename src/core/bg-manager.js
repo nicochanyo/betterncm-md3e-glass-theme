@@ -2791,9 +2791,29 @@ MD3E.BgManager = (function () {
     });
   }
 
+  function isPlayerCustomBgAllowed(cfg) {
+    var c = cfg || (MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get());
+    if (!c || !c.vinylGlass || c.playerCustomBg === false) return false;
+    if (typeof document !== 'undefined' && document.body && document.body.classList) {
+      if (document.body.classList.contains('md3e-player-bg-native') ||
+          document.body.classList.contains('md3e-player-native-bg-yield')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function syncPlayerStageBackground(coverUrl, cfg, thumbImg) {
     if (!cfg || !cfg.vinylGlass) return;
     if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing')) {
+      return;
+    }
+    if (!isPlayerCustomBgAllowed(cfg)) {
+      pendingPlayerBg = null;
+      if (playerBgEl && playerBgEl.style) {
+        playerBgEl.style.display = 'none';
+      }
+      syncAuroraAnimationState();
       return;
     }
     var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
@@ -2805,6 +2825,9 @@ MD3E.BgManager = (function () {
 
     var host = ensurePlayerStageBg();
     if (!host) return;
+    if (host.style && host.style.display === 'none') {
+      host.style.display = '';
+    }
 
     var mode = cfg.playerBgMode || 'cover-mesh';
     host.classList.toggle('is-cover-mesh', mode !== 'theme-bg');
@@ -3242,7 +3265,7 @@ MD3E.BgManager = (function () {
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
     var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
-    if (isVinylVisible && cfg.vinylGlass && !isRnp) {
+    if (isVinylVisible && cfg.vinylGlass && !isRnp && isPlayerCustomBgAllowed(cfg)) {
       if (playerBgEl && playerBgEl.classList.contains('is-webgl-fluid') && playerFluidEngine && playerFluidEngine.isReady()) {
         return { mode: 'player-fluid', engine: playerFluidEngine };
       }

@@ -38,12 +38,16 @@ MD3E.MotionEngine = (function () {
   var storeSubscribed = false;
   var portalObserver = null;
   var observedPortal = null;
-  var lastModeGuardAt = 0;
   var lastPlaybarToggleAt = 0;
   var isSyntheticPlaybarClick = false;
   var playbarPointerDown = null;
   var playbarMoved = false;
   var lastAmCoverUrl = '';
+  var VINYL_STYLE_MAP_KEY = 'md3e-glass-theme.vinylStyleMap.v1';
+  var learnedStyleMap = null;
+  var pendingCardClickKind = '';
+  var pendingCardClickAt = 0;
+  var currentVinylEffectKind = 'classic-vinyl';
   var MAX_TRACK_IMG_CACHE = 24;
   var trackImgCache = typeof Map !== 'undefined' ? new Map() : null;
 
@@ -385,10 +389,14 @@ MD3E.MotionEngine = (function () {
             scheduleScan();
           }
         }
-        if ((dm !== lastDisplayMode || rid !== lastResourceId) && (ps === 'opened' || ps === 'opening')) {
+        if (dm !== lastDisplayMode || rid !== lastResourceId) {
+          if (pendingCardClickKind && (Date.now() - pendingCardClickAt) < 2500 && rid && rid !== lastResourceId) {
+            recordVinylStyleKind(rid, pendingCardClickKind);
+            pendingCardClickKind = '';
+          }
           lastDisplayMode = dm;
           lastResourceId = rid;
-          enforceAppleMusicPlayerMode();
+          syncVinylEffectState(store);
         } else {
           lastDisplayMode = dm;
           lastResourceId = rid;
@@ -470,223 +478,161 @@ MD3E.MotionEngine = (function () {
     return document.body.classList.contains('vinyl-mode');
   }
 
-  function enforceAppleMusicPlayerMode() {
-    var cfg = peekCfg();
-    var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
-    if (!cfg.vinylGlass || !cfg.appleMusicPlayer || isRnp) return;
-
-    var now = Date.now();
-    if (now - lastModeGuardAt < 350) return;
-
-    var store = getReduxStore();
-    if (!store || typeof store.getState !== 'function' || typeof store.dispatch !== 'function') return;
+  function loadVinylStyleMap() {
+    if (learnedStyleMap) return learnedStyleMap;
+    learnedStyleMap = {};
     try {
-      var ve = store.getState()['page:vinylEffect'];
-      if (!ve) return;
-      if (ve.displayMode && ve.displayMode !== 'classic') {
-        lastModeGuardAt = now;
-        store.dispatch({
-          type: 'page:vinylEffect/updateDisplayMode',
-          payload: { newDisplayMode: 'classic' }
-        });
-      } else if (ve.currentResourceId && ve.currentResourceId !== 'default') {
-        lastModeGuardAt = now;
-        store.dispatch({
-          type: 'page:vinylEffect/startEffect',
-          payload: { displayMode: 'classic', resourceId: 'default', fallbackToDefaultIfNoPrivilege: true }
-        });
+      var raw = typeof localStorage !== 'undefined' && localStorage.getItem(VINYL_STYLE_MAP_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') learnedStyleMap = parsed;
+      }
+    } catch (e) {}
+    return learnedStyleMap;
+  }
+
+  function recordVinylStyleKind(rid, kind) {
+    if (!rid || !kind) return;
+    var map = loadVinylStyleMap();
+    var key = String(rid);
+    if (map[key] === kind) return;
+    map[key] = kind;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(VINYL_STYLE_MAP_KEY, JSON.stringify(map));
       }
     } catch (e) {}
   }
 
-  function getStageLocaleText(key, fallback) {
-    if (MD3E.I18n && typeof MD3E.I18n.t === 'function') {
-      var val = MD3E.I18n.t(key);
-      if (val && val !== key) return val;
+  function classifyStyleLabel(text) {
+    var txt = String(text || '').replace(/\s+/g, '').trim();
+    if (!txt) return '';
+    if (txt.indexOf('唱片封面') !== -1 && txt.indexOf('全屏') === -1) return 'record-cover';
+    if (txt.indexOf('经典黑胶') !== -1 || txt.indexOf('經典黑膠') !== -1 ||
+        txt.indexOf('光影黑胶') !== -1 || txt.indexOf('光影黑膠') !== -1) {
+      return 'classic-vinyl';
     }
-    return fallback;
+    return 'special-bg';
   }
 
-  function renderStageOptionsBanner(banner, cfg) {
-    var curLocale = (cfg && cfg.language) || 'zh-TW';
-    if (banner.getAttribute('data-md3e-panel') !== 'stage-options' || banner.getAttribute('data-locale') !== curLocale) {
-      banner.setAttribute('data-md3e-panel', 'stage-options');
-      banner.setAttribute('data-locale', curLocale);
-      banner.innerHTML =
-        '<div class="md3e-stage-opt-header">' +
-          '<span class="md3e-stage-opt-title">' + getStageLocaleText('stagePanel.title', 'MD3E 播放舞台選項') + '</span>' +
-          '<span class="md3e-stage-opt-badge" data-role="source-badge"></span>' +
-        '</div>' +
-        '<div class="md3e-stage-opt-sub">' + getStageLocaleText('stagePanel.subtitle', '') + '</div>' +
-        '<div class="md3e-stage-opt-list">' +
-          '<div class="md3e-stage-opt-group">' +
-            '<label class="md3e-stage-opt-row">' +
-              '<span class="md3e-stage-opt-text">' +
-                '<span class="md3e-stage-opt-label-line">' +
-                  '<span class="md3e-stage-opt-label">' + getStageLocaleText('stagePanel.audioReactive', '背景跟隨音訊律動') + '</span>' +
-                  '<span class="md3e-stage-opt-pill" data-role="audio-mode-badge"></span>' +
-                '</span>' +
-                '<span class="md3e-stage-opt-desc">' + getStageLocaleText('stagePanel.audioReactiveDesc', '') + '</span>' +
-              '</span>' +
-              '<span class="md3e-stage-opt-switch"><input type="checkbox" data-cfg-toggle="bgAudioReactive"><span class="md3e-stage-opt-slider-track"></span></span>' +
-            '</label>' +
-            '<div class="md3e-stage-opt-subrow" data-role="audio-intensity-row">' +
-              '<span class="md3e-stage-opt-sublabel">' + getStageLocaleText('stagePanel.audioIntensity', '律動強度') + '</span>' +
-              '<input type="range" class="md3e-stage-opt-range" min="20" max="160" step="5" data-cfg-range="bgAudioIntensity">' +
-              '<span class="md3e-stage-opt-val" data-role="intensity-val">100%</span>' +
-            '</div>' +
-          '</div>' +
-          '<label class="md3e-stage-opt-row">' +
-            '<span class="md3e-stage-opt-text">' +
-              '<span class="md3e-stage-opt-label">' + getStageLocaleText('stagePanel.amllTtml', 'AMLL TTML 歌詞源') + '</span>' +
-              '<span class="md3e-stage-opt-desc">' + getStageLocaleText('stagePanel.amllTtmlDesc', '') + '</span>' +
-            '</span>' +
-            '<span class="md3e-stage-opt-switch"><input type="checkbox" data-cfg-toggle="lyricAmllTtml"><span class="md3e-stage-opt-slider-track"></span></span>' +
-          '</label>' +
-          '<label class="md3e-stage-opt-row">' +
-            '<span class="md3e-stage-opt-text">' +
-              '<span class="md3e-stage-opt-label">' + getStageLocaleText('stagePanel.duetAlign', '對唱左右雙聲道對齊') + '</span>' +
-              '<span class="md3e-stage-opt-desc">' + getStageLocaleText('stagePanel.duetAlignDesc', '') + '</span>' +
-            '</span>' +
-            '<span class="md3e-stage-opt-switch"><input type="checkbox" data-cfg-toggle="lyricDuetAlign"><span class="md3e-stage-opt-slider-track"></span></span>' +
-          '</label>' +
-          '<label class="md3e-stage-opt-row">' +
-            '<span class="md3e-stage-opt-text">' +
-              '<span class="md3e-stage-opt-label">' + getStageLocaleText('stagePanel.bgVocals', '背景人聲小字（和聲）') + '</span>' +
-              '<span class="md3e-stage-opt-desc">' + getStageLocaleText('stagePanel.bgVocalsDesc', '') + '</span>' +
-            '</span>' +
-            '<span class="md3e-stage-opt-switch"><input type="checkbox" data-cfg-toggle="lyricBgVocals"><span class="md3e-stage-opt-slider-track"></span></span>' +
-          '</label>' +
-          '<label class="md3e-stage-opt-row">' +
-            '<span class="md3e-stage-opt-text">' +
-              '<span class="md3e-stage-opt-label">' + getStageLocaleText('stagePanel.romaji', '顯示羅馬音音譯') + '</span>' +
-              '<span class="md3e-stage-opt-desc">' + getStageLocaleText('stagePanel.romajiDesc', '') + '</span>' +
-            '</span>' +
-            '<span class="md3e-stage-opt-switch"><input type="checkbox" data-cfg-toggle="lyricRomaji"><span class="md3e-stage-opt-slider-track"></span></span>' +
-          '</label>' +
-        '</div>' +
-        '<div class="md3e-stage-opt-hint" data-role="ttml-hint"></div>' +
-        '<button type="button" class="md3e-stage-opt-footer-btn" data-action="disable-stage">' +
-          getStageLocaleText('stagePanel.disableStageBtn', '關閉大封面版面以使用原版樣式') +
-        '</button>';
-
-      if (!banner.__md3eBound) {
-        banner.__md3eBound = true;
-        banner.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          var btn = ev.target && ev.target.closest ? ev.target.closest('[data-action="disable-stage"]') : null;
-          if (btn && MD3E.Config && typeof MD3E.Config.set === 'function') {
-            ev.preventDefault();
-            MD3E.Config.set({ appleMusicPlayer: false });
-          }
-        });
-        banner.addEventListener('change', function (ev) {
-          var target = ev.target;
-          if (!target || !MD3E.Config || typeof MD3E.Config.set !== 'function') return;
-          var toggleKey = target.getAttribute('data-cfg-toggle');
-          if (toggleKey) {
-            var patch = {};
-            patch[toggleKey] = Boolean(target.checked);
-            MD3E.Config.set(patch);
-            return;
-          }
-          var rangeKey = target.getAttribute('data-cfg-range');
-          if (rangeKey) {
-            var rPatch = {};
-            rPatch[rangeKey] = Number(target.value);
-            MD3E.Config.set(rPatch);
-          }
-        });
-        banner.addEventListener('input', function (ev) {
-          var target = ev.target;
-          if (!target || target.getAttribute('data-cfg-range') !== 'bgAudioIntensity') return;
-          var valEl = banner.querySelector('[data-role="intensity-val"]');
-          if (valEl) valEl.textContent = Math.round(Number(target.value) || 100) + '%';
-          if (MD3E.Config && typeof MD3E.Config.set === 'function') {
-            MD3E.Config.set({ bgAudioIntensity: Number(target.value) });
-          }
-        });
+  function findEffectTitleInRedux(ve, rid) {
+    if (!ve || typeof ve !== 'object' || !rid) return '';
+    var keys = Object.keys(ve);
+    for (var i = 0; i < keys.length; i++) {
+      var val = ve[keys[i]];
+      if (!Array.isArray(val)) continue;
+      for (var j = 0; j < val.length; j++) {
+        var item = val[j];
+        if (!item || typeof item !== 'object') continue;
+        var itemId = item.resourceId || item.id || item.effectId;
+        if (itemId != null && String(itemId) === String(rid)) {
+          return String(item.name || item.title || item.resourceName || '');
+        }
       }
     }
-
-    var toggles = banner.querySelectorAll('input[data-cfg-toggle]');
-    for (var ti = 0; ti < toggles.length; ti++) {
-      var tk = toggles[ti].getAttribute('data-cfg-toggle');
-      var checked = (tk === 'lyricDuetAlign' || tk === 'lyricBgVocals')
-        ? (cfg[tk] !== false)
-        : Boolean(cfg[tk]);
-      if (toggles[ti].checked !== checked) toggles[ti].checked = checked;
-    }
-
-    var intensityRow = banner.querySelector('[data-role="audio-intensity-row"]');
-    var rangeEl = banner.querySelector('input[data-cfg-range="bgAudioIntensity"]');
-    var valEl = banner.querySelector('[data-role="intensity-val"]');
-    var intensityVal = cfg.bgAudioIntensity != null ? Number(cfg.bgAudioIntensity) : 100;
-    if (intensityRow) {
-      intensityRow.style.display = cfg.bgAudioReactive ? 'flex' : 'none';
-    }
-    if (rangeEl && Number(rangeEl.value) !== intensityVal) {
-      rangeEl.value = String(intensityVal);
-    }
-    if (valEl) {
-      valEl.textContent = Math.round(intensityVal) + '%';
-    }
-
-    var audioBadge = banner.querySelector('[data-role="audio-mode-badge"]');
-    if (audioBadge) {
-      if (!cfg.bgAudioReactive) {
-        audioBadge.style.display = 'none';
-      } else {
-        var audioMode = (MD3E.BgManager && typeof MD3E.BgManager.getAudioReactiveMode === 'function')
-          ? MD3E.BgManager.getAudioReactiveMode()
-          : 'rhythm';
-        audioBadge.style.display = 'inline-flex';
-        audioBadge.textContent = audioMode === 'fft'
-          ? getStageLocaleText('stagePanel.audioModeFft', '即時 FFT')
-          : getStageLocaleText('stagePanel.audioModeRhythm', '節奏律動');
-      }
-    }
-
-    var sourceBadge = banner.querySelector('[data-role="source-badge"]');
-    if (sourceBadge) {
-      var srcInfo = (MD3E.LyricEngine && typeof MD3E.LyricEngine.getActiveSourceInfo === 'function')
-        ? MD3E.LyricEngine.getActiveSourceInfo()
-        : { source: 'yrc' };
-      var badgeKey = srcInfo.source === 'ttml'
-        ? 'stagePanel.sourceTtml'
-        : (srcInfo.source === 'yrc' ? 'stagePanel.sourceYrc' : 'stagePanel.sourceLrc');
-      sourceBadge.textContent = getStageLocaleText(badgeKey, '');
-      sourceBadge.classList.toggle('is-ttml', srcInfo.source === 'ttml');
-    }
-
-    var hintEl = banner.querySelector('[data-role="ttml-hint"]');
-    if (hintEl) {
-      var needHint = Boolean(!cfg.lyricAmllTtml && (cfg.lyricDuetAlign !== false || cfg.lyricBgVocals !== false));
-      hintEl.style.display = needHint ? 'block' : 'none';
-      if (needHint) {
-        hintEl.textContent = getStageLocaleText('stagePanel.needTtmlHint', '');
-      }
-    }
+    return '';
   }
 
-  function syncModeSwitcherShieldBanner() {
+  function detectVinylEffectKind(store) {
+    var s = store || getReduxStore();
+    var ve = null;
+    if (s && typeof s.getState === 'function') {
+      try {
+        ve = s.getState()['page:vinylEffect'];
+      } catch (e) {}
+    }
+
+    var vinylRoot = document.querySelector('[class*="VinylPageContainer_"], #page_pc_songplay, #vinyl-page-container');
+    var rid = ve && ve.currentResourceId != null ? String(ve.currentResourceId) : '';
+    var dm = ve && ve.displayMode != null ? String(ve.displayMode) : '';
+    var map = loadVinylStyleMap();
+
     var panel = document.querySelector('#page_pc_songplay_style_card_choose, [class*="ModeSwitcherSideContainer_"]');
-    if (!panel) return;
+    if (panel) {
+      var selCard = panel.querySelector('[class*="EffectCardContainer_"] .selected');
+      if (selCard) {
+        var cardWrap = selCard.closest ? selCard.closest('[class*="EffectCardContainer_"]') : null;
+        var selKind = classifyStyleLabel(cardWrap ? cardWrap.textContent : '');
+        if (selKind) {
+          if (rid) recordVinylStyleKind(rid, selKind);
+          return selKind;
+        }
+      }
+    }
+
+    if (rid && map[rid]) {
+      return map[rid];
+    }
+
+    if (rid && ve) {
+      var reduxTitle = findEffectTitleInRedux(ve, rid);
+      if (reduxTitle) {
+        var reduxKind = classifyStyleLabel(reduxTitle);
+        if (reduxKind) {
+          recordVinylStyleKind(rid, reduxKind);
+          return reduxKind;
+        }
+      }
+    }
+
+    if (vinylRoot) {
+      if (vinylRoot.querySelector('[class*="CoverPageContainer_"], [class*="LyricEffectPageContainer_"], [class*="SoundEffectAnimationContainer_"]')) {
+        return 'special-bg';
+      }
+      if (vinylRoot.querySelector('[class*="VinylCoverContainer_"]')) {
+        return 'record-cover';
+      }
+    }
+
+    if (rid && /^(?:album_?cover|vinyl_?cover|cover_?card|record_?cover|cover)$/i.test(rid)) {
+      return 'record-cover';
+    }
+    if (dm && dm !== 'classic' && dm !== 'standard' && dm !== 'vinyl' && dm !== 'default') {
+      return 'special-bg';
+    }
+    if (!rid || rid === 'default' || rid === 'classic') {
+      return 'classic-vinyl';
+    }
+    return 'special-bg';
+  }
+
+  function syncVinylEffectState(store) {
+    var nextKind = detectVinylEffectKind(store);
     var cfg = peekCfg();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
-    var shouldShield = Boolean(cfg.vinylGlass && cfg.appleMusicPlayer) && !isRnp;
-    panel.classList.toggle('md3e-mode-shielded', shouldShield);
+    var coverActive = Boolean(cfg.vinylGlass && cfg.appleMusicPlayer && !isRnp && nextKind === 'record-cover');
+    var yieldBg = Boolean(!isRnp && nextKind === 'special-bg');
+    var prevYield = document.body.classList.contains('md3e-player-native-bg-yield');
+    var prevCoverActive = document.body.classList.contains('md3e-am-cover-active');
 
-    var banner = panel.querySelector('.md3e-mode-shield-banner');
-    if (shouldShield) {
-      if (!banner) {
-        banner = document.createElement('div');
-        banner.className = 'md3e-mode-shield-banner';
-        panel.insertBefore(banner, panel.firstChild);
+    currentVinylEffectKind = nextKind;
+    if (document.body && document.body.classList) {
+      if (prevCoverActive !== coverActive) document.body.classList.toggle('md3e-am-cover-active', coverActive);
+      if (prevYield !== yieldBg) document.body.classList.toggle('md3e-player-native-bg-yield', yieldBg);
+    }
+
+    if (prevCoverActive !== coverActive) {
+      syncAppleMusicPlayer();
+    }
+    if (prevYield !== yieldBg && MD3E.BgManager) {
+      var ts = MD3E.CoverTracker ? MD3E.CoverTracker.getState() : {};
+      if (typeof MD3E.BgManager.syncPlayerStageBackground === 'function') {
+        MD3E.BgManager.syncPlayerStageBackground(ts.highResCover, cfg, ts.coverImgEl);
       }
-      renderStageOptionsBanner(banner, cfg);
-    } else if (banner && banner.parentNode === panel) {
-      panel.removeChild(banner);
+      if (typeof MD3E.BgManager.syncAuroraAnimationState === 'function') {
+        MD3E.BgManager.syncAuroraAnimationState();
+      }
+    }
+  }
+
+  function removeLegacyModeShieldBanner() {
+    var banners = document.querySelectorAll('.md3e-mode-shield-banner');
+    for (var i = 0; i < banners.length; i++) {
+      if (banners[i] && banners[i].parentNode) banners[i].parentNode.removeChild(banners[i]);
+    }
+    var shielded = document.querySelectorAll('.md3e-mode-shielded');
+    for (var j = 0; j < shielded.length; j++) {
+      shielded[j].classList.remove('md3e-mode-shielded');
     }
   }
 
@@ -805,7 +751,7 @@ MD3E.MotionEngine = (function () {
       clearVinylSettled();
     }
     if (isOpen) {
-      enforceAppleMusicPlayerMode();
+      syncVinylEffectState();
       if (!wasOpen) {
         syncAppleMusicPlayer();
         if (MD3E.BgManager && typeof MD3E.BgManager.flushPendingPlayerBg === 'function') {
@@ -835,8 +781,9 @@ MD3E.MotionEngine = (function () {
 
     var cfg = peekCfg();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
-    if (!cfg.vinylGlass || !cfg.appleMusicPlayer || isRnp) {
-      var allVinylHosts = document.querySelectorAll('[class*="VinylPageContainer_"] .vinyl, #page_pc_songplay .vinyl');
+    var coverModeOn = Boolean(cfg.vinylGlass && cfg.appleMusicPlayer && !isRnp && currentVinylEffectKind === 'record-cover');
+    if (!coverModeOn) {
+      var allVinylHosts = document.querySelectorAll('[class*="VinylPageContainer_"] .vinyl, [class*="VinylPageContainer_"] [class*="VinylCoverContainer_"], #page_pc_songplay .vinyl');
       for (var vh = 0; vh < allVinylHosts.length; vh++) {
         allVinylHosts[vh].classList.remove('md3e-am-active');
       }
@@ -851,9 +798,15 @@ MD3E.MotionEngine = (function () {
     var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
     if (!isVinylVisible) return;
 
-    var vinylHost = document.querySelector('[class*="VinylPageContainer_"] .vinyl') ||
+    var vinylHost = document.querySelector('[class*="VinylPageContainer_"] [class*="VinylCoverContainer_"]') ||
+      document.querySelector('[class*="VinylPageContainer_"] .vinyl') ||
       document.querySelector('#page_pc_songplay .vinyl');
     if (!vinylHost) return;
+
+    var staleHosts = document.querySelectorAll('[class*="VinylPageContainer_"] .vinyl.md3e-am-active, [class*="VinylPageContainer_"] [class*="VinylCoverContainer_"].md3e-am-active, #page_pc_songplay .vinyl.md3e-am-active');
+    for (var sh = 0; sh < staleHosts.length; sh++) {
+      if (staleHosts[sh] !== vinylHost) staleHosts[sh].classList.remove('md3e-am-active');
+    }
 
     vinylHost.classList.add('md3e-am-active');
     var stage = vinylHost.querySelector('.md3e-am-cover-stage');
@@ -1445,11 +1398,12 @@ MD3E.MotionEngine = (function () {
 
   function scanDom() {
     attachScopedObservers();
+    removeLegacyModeShieldBanner();
+    syncVinylEffectState();
     detectVinylOpen();
     syncPlaybarAndFab();
     ensureFlowProgress();
     syncAppleMusicPlayer();
-    syncModeSwitcherShieldBanner();
     if (MD3E.BgManager && MD3E.CoverTracker) {
       var ts = MD3E.CoverTracker.getState();
       MD3E.BgManager.syncPlayerStageBackground(ts.highResCover, peekCfg(), ts.coverImgEl);
@@ -1494,11 +1448,8 @@ MD3E.MotionEngine = (function () {
     toggleClassIfNeeded(document.body, 'md3e-flow-enabled', Boolean(cfg.enableFlowProgress) && cfg.motionIntensity !== 'reduced');
     toggleClassIfNeeded(document.body, 'md3e-morph-enabled', Boolean(cfg.enableShapeMorph) && cfg.motionIntensity !== 'reduced');
     toggleClassIfNeeded(document.body, 'md3e-am-player-on', Boolean(cfg.vinylGlass && cfg.appleMusicPlayer));
+    syncVinylEffectState();
     syncAppleMusicPlayer();
-    if (cfg.vinylGlass && cfg.appleMusicPlayer && isVinylOpenNow()) {
-      enforceAppleMusicPlayerMode();
-    }
-    syncModeSwitcherShieldBanner();
     updateSidebarSlidingPill();
   }
 
@@ -1683,28 +1634,24 @@ MD3E.MotionEngine = (function () {
         clearVinylSettled();
       }
 
+      var effectCard = ev.target.closest('#page_pc_songplay_style_card_choose [class*="EffectCardContainer_"], [class*="ModeSwitcherSideContainer_"] [class*="EffectCardContainer_"]');
+      if (effectCard) {
+        var clickedKind = classifyStyleLabel(effectCard.textContent);
+        if (clickedKind) {
+          pendingCardClickKind = clickedKind;
+          pendingCardClickAt = Date.now();
+          setTimeout(function () { syncVinylEffectState(); }, 40);
+          setTimeout(function () { syncVinylEffectState(); }, 180);
+        }
+      }
+
       if (ev.target.closest('[class*="DidplayModeEntryStyle"], #demo-mode-btn')) {
-        setTimeout(syncModeSwitcherShieldBanner, 50);
-        setTimeout(syncModeSwitcherShieldBanner, 220);
+        setTimeout(function () { syncVinylEffectState(); }, 60);
+        setTimeout(function () { syncVinylEffectState(); }, 240);
       }
 
       var cfg = peekCfg();
       var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
-
-      if (cfg.vinylGlass && cfg.appleMusicPlayer && !isRnp) {
-        var shieldedItem = ev.target.closest(
-          '.md3e-mode-shielded .modes, ' +
-          '.md3e-mode-shielded .effect-wrapper, ' +
-          '.md3e-mode-shielded [class*="Header_h1ftwja3"]'
-        );
-        if (shieldedItem) {
-          if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
-          ev.stopPropagation();
-          ev.preventDefault();
-          enforceAppleMusicPlayerMode();
-          return;
-        }
-      }
 
       if (!cfg.vinylGlass || isRnp) return;
 
@@ -1983,7 +1930,6 @@ MD3E.MotionEngine = (function () {
   }
 
   function refreshLocale() {
-    syncModeSwitcherShieldBanner();
     var frame = document.querySelector('.md3e-am-cover-frame');
     if (frame && MD3E.I18n && typeof MD3E.I18n.t === 'function') {
       frame.title = MD3E.I18n.t('motion.coverTitle');
@@ -1995,9 +1941,9 @@ MD3E.MotionEngine = (function () {
     scanDom: scanDom,
     syncPlaybarAndFab: syncPlaybarAndFab,
     detectVinylOpen: detectVinylOpen,
+    syncVinylEffectState: syncVinylEffectState,
     syncBodyClasses: syncBodyClasses,
     syncAppleMusicPlayer: syncAppleMusicPlayer,
-    syncModeSwitcherShieldBanner: syncModeSwitcherShieldBanner,
     refreshLocale: refreshLocale,
     generateSpringKeyframes: generateSpringKeyframes,
     animateSpringScale: animateSpringScale,
