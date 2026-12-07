@@ -22,6 +22,8 @@ html.md3e-glass-active {
   --md3e-ease-spring-slow: cubic-bezier(0.28, 1.22, 0.22, 1);
   --md3e-ease-effects: cubic-bezier(0.2, 0, 0, 1);
   --md3e-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md3e-vinyl-motion-dur: 320ms;
+  --md3e-vinyl-motion-ease: ease;
 
   /* Corner Radii (scaled dynamically by cornerStyle class) */
   --md3e-radius-scale: 1;

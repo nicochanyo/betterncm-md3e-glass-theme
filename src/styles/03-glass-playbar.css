@@ -14,7 +14,7 @@ html.md3e-glass-active body.md3e-glass-theme:not(.md3e-has-minibar):not(.rnp-lyr
   border: none !important;
   box-shadow: none !important;
   overflow: visible !important;
-  transition: color 360ms var(--md3e-ease-effects);
+  transition: color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease);
 }
 
 html.md3e-glass-active body.md3e-glass-theme.md3e-floating-playbar:not(.md3e-has-minibar):not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer {
@@ -54,7 +54,7 @@ html.md3e-glass-active .vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-min
   border: none !important;
   box-shadow: none !important;
   overflow: visible !important;
-  transition: color 360ms var(--md3e-ease-effects);
+  transition: color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease);
 }
 
 /* Keep hidden .page-footer in layout aligned with unified footer so its anchored popovers (Sound Quality, etc.) open at exact coordinates */
@@ -103,7 +103,7 @@ body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.refined-no
   backdrop-filter: blur(var(--md3e-glass-blur-md)) saturate(1.45);
   border: 1px solid rgba(var(--md3e-specular-rgb), var(--md3e-glass-border-alpha));
   box-shadow: inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.16), var(--md3e-glass-shadow-float);
-  transition: background-color 420ms var(--md3e-ease-effects), border-color 420ms var(--md3e-ease-effects), box-shadow 420ms var(--md3e-ease-effects);
+  transition: background-color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease), border-color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease), box-shadow var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease);
 }
 
 body.md3e-glass-theme.md3e-light.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vinyl-open):not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer::before {

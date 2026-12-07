@@ -342,7 +342,7 @@ function checkRegressionGuards() {
   assert.equal(/^\s*\.md3e-yrc-word\s*\{[^}]*will-change:\s*transform/im.test(vinylCss), false, '05-vinyl-stage.css must not put will-change: transform on base .md3e-yrc-word');
   assert.equal(/\.lyric\s+\.line\.current\s+\.md3e-yrc-word,\s*\n\.lyric\s+\.line\.selected\s+\.md3e-yrc-word\s*\{[^}]*will-change:\s*transform/im.test(vinylCss), false, '05-vinyl-stage.css must not put will-change: transform on all .line.current .md3e-yrc-word spans (only on .is-singing)');
   assert.ok(/\.lyric\s+\.line\.current\s+\.md3e-yrc-word\.is-singing[^}]*will-change:\s*transform/i.test(vinylCss) && /\.md3e-near-1[^{]*\{[^}]*filter:\s*blur\(1\.5px\)[\s\S]{0,120}scale\(0\.76\)/i.test(vinylCss) && /\.md3e-near-6[^{]*\{[^}]*filter:\s*blur\(1\.5px\)[\s\S]{0,120}scale\(0\.76\)/i.test(vinylCss) && !/\.lyric\s+\.line\s*\{[^}]*transition:[^}]*text-shadow/i.test(vinylCss), '05-vinyl-stage.css must scope will-change: transform to .is-singing only, apply uniform blur(1.5px) + scale(0.76) on .md3e-near-1..6, and remove text-shadow transition on .lyric .line');
-  assert.ok(/if\s*\(\s*ps\s*!==\s*lastPageState\s*\)\s*\{[\s\S]{0,1100}detectVinylOpen\(\)[\s\S]{0,220}onVinylOpening\(\)/.test(motionJs), 'motion-engine.js must call detectVinylOpen() before onVinylOpening() in ensureStoreSubscription');
+  assert.ok(/if\s*\(\s*ps\s*!==\s*lastPageState\s*\)\s*\{[\s\S]{0,1600}detectVinylOpen\(\)[\s\S]{0,220}onVinylOpening\(\)/.test(motionJs), 'motion-engine.js must call detectVinylOpen() before onVinylOpening() in ensureStoreSubscription');
   assert.equal(mainJs.includes('onPlayingStateChange(isPlaying ? 1 : 2)'), false, 'main.js must pass Boolean(isPlaying) instead of ambiguous 1/2 code');
   assert.ok(mainJs.includes('onPlayingStateChange(Boolean(isPlaying))'), 'main.js must pass Boolean(isPlaying) to LyricEngine.onPlayingStateChange');
   assert.ok(ctxJs.includes('winhelper.popupMenu') && ctxJs.includes('appMode') && ctxJs.includes('cb()') && ctxJs.includes('async:action/doAction') && ctxJs.includes('suppressedUntil'), 'context-menu.js must intercept winhelper.popupMenu for appMode 0, resolve cb() immediately, dispatch async:action/doAction, and suppress second-click reopen');
@@ -466,7 +466,9 @@ function checkRegressionGuards() {
     !contentCss.includes('inset 0 0 0 1px rgba(var(--md3e-specular-rgb), 0.05)') &&
     playbarCss.includes('var(--md3e-glass-alpha-high)') &&
     !playbarCss.includes('rgba(var(--md3e-surface-rgb), calc(var(--md3e-glass-alpha) + 0.14))') &&
-    playbarCss.includes('box-shadow 420ms var(--md3e-ease-effects)') &&
+    playbarCss.includes('box-shadow var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease)') &&
+    tokensCss.includes('--md3e-vinyl-motion-dur: 320ms;') &&
+    tokensCss.includes('--md3e-vinyl-motion-ease: ease;') &&
     !vinylCss.includes('md3e-vinyl-transitioning .lyric .line') &&
     !/md3e-vinyl-transitioning\s+\.VinylPageContainer[\s\S]{0,160}contain:\s*layout/i.test(vinylCss) &&
     motionJs.includes('beginVinylTransition') &&
@@ -829,6 +831,11 @@ function checkRegressionGuards() {
     motionJs.includes('expandKeepAliveStage') &&
     motionJs.includes('vinyl.animate(') &&
     motionJs.includes('md3e-stage-keepalive-parked') &&
+    motionJs.includes('readNativeVinylMotion') &&
+    motionJs.includes('captureNativeVinylMotion') &&
+    motionJs.includes('applyVinylMotionCssVars') &&
+    motionJs.includes('keepAliveExpandRaf') &&
+    !motionJs.includes('restoreNcmVinylShellClassesFromKeepAlive(false)') &&
     !/md3e-stage-keepalive-parked\s*\[class\*="VinylPageContainer_"\]\s*,[\s\S]{0,160}content-visibility:\s*hidden/i.test(vinylCss) &&
     vinylCss.includes('.md3e-stage-keepalive-hidden') &&
     vinylCss.includes('.md3e-stage-keepalive-parked') &&
@@ -3569,13 +3576,30 @@ async function unitTestMotionPlaybarSpecialBg() {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
   };
   let vinylStageFreezeEl = null;
+  let mockVinylTopOverride = null;
   const keepAliveAnims = [];
   const vinylEl = {
     isConnected: true,
     firstChild: coverBgHostEl,
     classList: makeClassList(['VinylPageContainer_demo']),
-    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundColor: 'rgb(30, 74, 103)' },
-    getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
+    __mockStyle: {
+      display: 'block',
+      visibility: 'visible',
+      opacity: '1',
+      transform: 'none',
+      backgroundColor: 'rgb(30, 74, 103)',
+      transitionProperty: 'opacity, transform',
+      transitionDuration: '0.2s, 0.32s',
+      transitionTimingFunction: 'linear, cubic-bezier(0.4, 0, 0.2, 1)'
+    },
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: mockVinylTopOverride !== null ? mockVinylTopOverride : (pageState === 'opened' ? 0 : 720),
+      width: 1280,
+      height: 720,
+      right: 1280,
+      bottom: 720
+    }),
     animate: (keyframes, opts) => {
       const anim = {
         keyframes,
@@ -3723,6 +3747,7 @@ async function unitTestMotionPlaybarSpecialBg() {
     return createMock2DCanvas().getContext('2d');
   };
 
+  const rootVars = {};
   const htmlClassList = makeClassList(['vinyl-mode', 'vinyl-mainpage-hidden']);
   const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open', 'vinyl-mode', 'vinyl-mainpage-hidden']);
   const sandbox = {
@@ -3750,7 +3775,7 @@ async function unitTestMotionPlaybarSpecialBg() {
       hidden: false,
       images: [],
       body: { classList: bodyClassList },
-      documentElement: { classList: htmlClassList, style: { setProperty: () => {} } },
+      documentElement: { classList: htmlClassList, style: { setProperty: (k, v) => { rootVars[k] = v; } } },
       getElementById: (id) => (id === 'root' ? footerEl : null),
       addEventListener: (evt, fn) => {
         if (!docListeners[evt]) docListeners[evt] = [];
@@ -3775,7 +3800,20 @@ async function unitTestMotionPlaybarSpecialBg() {
       innerHeight: 720,
       innerWidth: 1280,
       addEventListener: () => {},
-      getComputedStyle: (el) => ((el && el.__mockStyle) ? el.__mockStyle : { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', position: 'relative' }),
+      getComputedStyle: (el) => {
+        if (el === vinylEl && bodyClassList.contains('md3e-stage-keepalive-animating')) {
+          return {
+            display: 'block',
+            visibility: 'visible',
+            opacity: '1',
+            transform: 'none',
+            transitionProperty: 'none',
+            transitionDuration: '0s',
+            transitionTimingFunction: 'ease'
+          };
+        }
+        return (el && el.__mockStyle) ? el.__mockStyle : { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', position: 'relative' };
+      },
       getSelection: () => ''
     },
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
@@ -3837,12 +3875,15 @@ async function unitTestMotionPlaybarSpecialBg() {
   assert.equal(keepAliveAnims.length, 1, 'Expected Keep-Alive collapse to drive GPU WAAPI slide animation');
   assert.equal(keepAliveAnims[0].keyframes[0].transform, 'translate3d(0, 0px, 0)');
   assert.equal(keepAliveAnims[0].keyframes[1].transform, 'translate3d(0, 100%, 0)');
-  assert.equal(keepAliveAnims[0].opts.duration, 380);
+  assert.equal(keepAliveAnims[0].opts.duration, 320);
+  assert.equal(keepAliveAnims[0].opts.easing, 'cubic-bezier(0.4, 0, 0.2, 1)');
+  assert.equal(rootVars['--md3e-vinyl-motion-dur'], '320ms');
+  assert.equal(rootVars['--md3e-vinyl-motion-ease'], 'cubic-bezier(0.4, 0, 0.2, 1)');
 
-  advanceMockClock(420);
-  assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), true, 'Expected Keep-Alive stage parked after 380ms slide-down');
+  advanceMockClock(370);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), true, 'Expected Keep-Alive stage parked after 320ms native-matched slide-down');
 
-  // Expand Keep-Alive stage back from footer click (ZERO reload/remount, synchronous WAAPI slide-up)
+  // Expand Keep-Alive stage back from footer click (ZERO reload/remount, synchronous WAAPI slide-up matching native curve)
   const prevPrepareCalls = prepareOpenCalls;
   for (const fn of docListeners.mousedown || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
@@ -3855,15 +3896,43 @@ async function unitTestMotionPlaybarSpecialBg() {
   assert.equal(keepAliveAnims.length, 2, 'Expected Keep-Alive expand to start synchronous GPU WAAPI slide-up');
   assert.equal(keepAliveAnims[1].keyframes[0].transform, 'translate3d(0, 100%, 0)');
   assert.equal(keepAliveAnims[1].keyframes[1].transform, 'translate3d(0, 0, 0)');
-  assert.equal(keepAliveAnims[1].opts.duration, 380);
+  assert.equal(keepAliveAnims[1].opts.duration, 320);
+  assert.equal(keepAliveAnims[1].opts.easing, 'cubic-bezier(0.4, 0, 0.2, 1)');
   assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false);
   assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), false);
   assert.equal(bodyClassList.contains('md3e-vinyl-open'), true);
-  assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected Keep-Alive expand to restore vinyl-mode immediately for playbar glass');
-  assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), false, 'Expected main shell to stay visible behind rising stage during 380ms WAAPI expand');
+  assert.equal(bodyClassList.contains('vinyl-mode'), false, 'Expected vinyl-mode deferred until expand finishes so nav bar & shell do not hitch mid-slide');
+  assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), false, 'Expected main shell to stay visible behind rising stage during WAAPI expand');
 
-  advanceMockClock(420);
+  flushRafTicks(1);
+  advanceMockClock(370);
+  assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected vinyl-mode restored once Keep-Alive expand finishes');
   assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), true, 'Expected vinyl-mainpage-hidden restored once Keep-Alive expand finishes');
+
+  // Mid-flight reversal: start collapse, reverse to expand at y=360 -> scaled 160ms duration
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(keepAliveAnims.length, 3);
+  advanceMockClock(160);
+  mockVinylTopOverride = 360;
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(keepAliveAnims.length, 4);
+  assert.equal(keepAliveAnims[3].keyframes[0].transform, 'translate3d(0, 360px, 0)');
+  assert.equal(keepAliveAnims[3].opts.duration, 160);
+  assert.equal(keepAliveAnims[3].opts.easing, 'cubic-bezier(0.4, 0, 0.2, 1)');
+  mockVinylTopOverride = null;
+  flushRafTicks(1);
+  advanceMockClock(220);
+  assert.equal(bodyClassList.contains('vinyl-mode'), true);
 
   // Forced Redux closing -> closed exits Keep-Alive cleanly
   for (const fn of docListeners.mousedown || []) {
