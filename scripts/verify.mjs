@@ -336,7 +336,7 @@ function checkRegressionGuards() {
   assert.ok(motionJs.includes('page:vinylEffect') && motionJs.includes('md3e-am-cover-active') && motionJs.includes('md3e-player-native-bg-yield'), 'motion-engine.js must track page:vinylEffect for Large Cover Card replacement and special-background auto-yield');
   assert.ok(motionJs.includes("type: 'playing/setPlayingPosition'"), 'motion-engine.js must dispatch playing/setPlayingPosition on lyric click');
   assert.ok(motionJs.includes('initPopupToggleGuards') && motionJs.includes('onVinylOpening'), 'motion-engine.js must wire popup toggle-close guards and lyric pre-positioning');
-  assert.ok(motionJs.includes('trackImgCache') && motionJs.includes("decoding = 'async'"), 'motion-engine.js must maintain bounded async trackImgCache for playlist scroll performance');
+  assert.ok(!motionJs.includes('trackImgCache') && !motionJs.includes('onImgLoadCapture'), 'motion-engine.js must rely on Chromium MemoryCache without global img load interception');
   assert.ok(motionJs.includes('revealPlaybarSmoothly') && motionJs.includes('playbarRevealPending') && motionJs.includes('md3e-playbar-entering') && motionJs.includes('md3e-img-pending'), 'motion-engine.js must reveal minibar smoothly with image pre-check and zero broken-icon flash');
   assert.ok(lyricJs.includes('parseYrc') && lyricJs.includes('__md3eScrollPatched') && lyricJs.includes("'wheel'") && lyricJs.includes("data-text") && lyricJs.includes('md3e-near-3') && lyricJs.includes('md3e-near-4') && lyricJs.includes('md3e-near-5') && lyricJs.includes('md3e-near-6') && lyricJs.includes('ACTIVE_LINE_ANCHOR_RATIO') && lyricJs.includes('onVinylOpening') && lyricJs.includes('snapToActiveLine') && lyricJs.includes('syncActiveLineFromClock') && lyricJs.includes('restoreLyricInstant') && lyricJs.includes('md3e-lyric-back-btn') && lyricJs.includes('scrollBackToPlaying') && lyricJs.includes('activePlayId') && lyricJs.includes('isLiveClockActive') && lyricJs.includes('is-long-hold') && lyricJs.includes('webpackJsonp') && lyricJs.includes('isReduxPlayingCode') && lyricJs.includes('ulStyleObserver') && lyricJs.includes('recenterActiveLineInstant') && lyricJs.includes('getBoundingClientRect') && lyricJs.includes('Math.min(1100') && lyricJs.includes('lastWordTickPerf') && lyricJs.includes('forceWordTick') && lyricJs.includes('lrcOffsetMs') && lyricJs.includes('getLiveLyricUl') && lyricJs.includes('progressGetter') && lyricJs.includes('pollLiveProgressGetter') && lyricJs.includes('activeLineActivatedPerf') && lyricJs.includes('lastReduxStatePerf') && lyricJs.includes('__md3eLastPaddingKey') && lyricJs.includes('__md3eIsGliding'), 'lyric-engine.js must include pause runaway guard, 1100ms extrapolation cap, 60fps word-tick throttle, lrcOffsetMs handling, getLiveLyricUl, progressGetter stream fallback, activeLineActivatedPerf zero-grey guard, ulStyleObserver padding key check, glide protection, getBoundingClientRect centering with ACTIVE_LINE_ANCHOR_RATIO, webpackJsonp Bridge, md3e-near-6, and YRC clock sync');
   assert.equal(/^\s*\.md3e-yrc-word\s*\{[^}]*will-change:\s*transform/im.test(vinylCss), false, '05-vinyl-stage.css must not put will-change: transform on base .md3e-yrc-word');
@@ -355,7 +355,7 @@ function checkRegressionGuards() {
   assert.ok(animCss.includes('md3e-page-hidden') && animCss.includes('animation-play-state: paused'), '06-animations.css must pause animations when body has md3e-page-hidden');
   assert.ok(bgCss.includes('md3e-vinyl-settled') && bgCss.includes('not(.md3e-grain-enabled) #md3e-bg-grain'), '01-background.css must cull #md3e-bg-stage when vinyl settles and disable grain when turned off');
   assert.ok(/CoverBackgroundContainer_[\s\S]{0,220}opacity:\s*0\s*!important/i.test(vinylCss) && /CoverBackgroundContainer_[\s\S]{0,220}visibility:\s*hidden\s*!important/i.test(vinylCss) && !/CoverBackgroundContainer_[\s\S]{0,220}display:\s*none\s*!important/i.test(vinylCss) && /\.md3e-lyric-back-btn\s*\{[\s\S]{0,650}visibility:\s*hidden;/i.test(vinylCss), '05-vinyl-stage.css must hide NCM CoverBackgroundContainer_ canvas via opacity:0 + visibility:hidden (preserving layout size) and base .md3e-lyric-back-btn via visibility:hidden');
-  assert.ok(motionJs.includes('bindGlareTarget') && !motionJs.includes("window.addEventListener('pointermove'") && motionJs.includes('MAX_TRACK_IMG_CACHE = 24') && motionJs.includes('md3e-vinyl-settled'), 'motion-engine.js must scope glare listeners via bindGlareTarget, track md3e-vinyl-settled, and cap trackImgCache at 24');
+  assert.ok(motionJs.includes('bindGlareTarget') && motionJs.includes('syncGlareListeners') && !motionJs.includes("window.addEventListener('pointermove'") && !motionJs.includes('MAX_TRACK_IMG_CACHE') && motionJs.includes('md3e-vinyl-settled'), 'motion-engine.js must toggle glare listeners dynamically, track md3e-vinyl-settled, and avoid trackImgCache');
   assert.ok(lyricJs.includes('activeLineAllSung') && lyricJs.includes('onVisibilityChange') && lyricJs.includes('lastScrollBtnCheckPerf'), 'lyric-engine.js must include all-sung O(1) fast path, visibilitychange pause, and throttled scroll button checks');
   assert.ok(
     vinylCss.includes('.md3e-yrc-clip') &&
@@ -486,9 +486,6 @@ function checkRegressionGuards() {
     /body\.md3e-glass-theme\.md3e-perf-boost\s+\.StyledRankCard_sb4p4u0:hover[\s\S]{0,900}inset 0 1px 0/.test(contentCss) &&
     shellCss.includes('body.md3e-glass-theme.md3e-vinyl-settled') &&
     shellCss.includes('.KeepAliveWrapper_kut5be8') &&
-    motionJs.includes("img.decoding = 'async'") &&
-    motionJs.includes('clearVinylSettled(') &&
-    motionJs.includes('ev.target !== vinylContainer') &&
     motionJs.includes('vinylClosingUntil') &&
     motionJs.includes('scheduleVinylSettled(') &&
     motionJs.includes("currentVinylEffectKind === 'special-bg' ? 600 : 1200") &&
@@ -686,7 +683,6 @@ function checkRegressionGuards() {
     /\.cmd-popover-wrapper:not\(\.cmd-popover-wrapper-show\)[\s\S]{0,120}-webkit-backdrop-filter:\s*none/i.test(contentCss) &&
     mainJs.includes('md3e-window-unfocused') &&
     motionJs.includes('scheduleSidebarPillUpdate') &&
-    motionJs.includes('trackImgCache.clear()') &&
     contentCss.includes('contain: layout style;') &&
     lyricJs.includes('setLineActiveMark') &&
     lyricJs.includes('data-md3e-near') &&
@@ -859,6 +855,20 @@ function checkRegressionGuards() {
     motionJs.includes('bgAudioReactive: 1') &&
     motionJs.includes('lyricRomaji: 1') &&
     !motionJs.includes('preserveDrawingBuffer = true') &&
+    vinylCss.includes('.lyric:not(:hover):not(.md3e-lyric-scrolling) .line.md3e-near-1') &&
+    vinylCss.includes('body.md3e-audio-reactive.md3e-is-playing .md3e-am-cover-glow {\n  transition: none;') &&
+    !/window\.addEventListener\('keydown'[\s\S]{0,400}MD3E\.Config\.subscribe/.test(studioJs) &&
+    lyricJs.includes('syncExternalLyricSources(targetUl)') &&
+    contentCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-open') &&
+    studioCss.includes('body.md3e-player-native-bg-yield.md3e-vinyl-open #md3e-studio-panel') &&
+    bgMgrJs.includes('if (uMix >= 0.999)') &&
+    bgMgrJs.includes('coverUploadCanvas') &&
+    bgMgrJs.includes('cachedCoverGlowEl') &&
+    bgMgrJs.includes('syncParallaxListeners') &&
+    mainJs.includes("remaining.indexOf('bgAudioReactive') !== -1") &&
+    motionJs.includes('cachedInVinyl') &&
+    motionJs.includes('syncGlareListeners') &&
+    motionJs.includes('nextKind !== prevKind') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&
@@ -3455,6 +3465,9 @@ async function unitTestMotionPlaybarSpecialBg() {
   let parentCloseClicks = 0;
   let openClicks = 0;
   let prepareOpenCalls = 0;
+  let onVinylOpeningCalls = 0;
+  let scanNowCalls = 0;
+  let flushPendingBgCalls = 0;
   let pageState = 'opened';
   let displayMode = 'creative_special';
   let resourceId = 'res_monet';
@@ -3777,8 +3790,16 @@ async function unitTestMotionPlaybarSpecialBg() {
       },
       I18n: { t: (k) => k },
       CoverTracker: { getState: () => ({ highResCover: 'https://p1.music.126.net/a.jpg', coverSrc: 'https://p1.music.126.net/a.jpg' }) },
-      LyricEngine: { prepareForVinylOpen: () => { prepareOpenCalls++; }, onVinylOpening: () => {}, scanNow: () => {} },
-      BgManager: { syncPlayerStageBackground: () => {}, syncAuroraAnimationState: () => {} }
+      LyricEngine: {
+        prepareForVinylOpen: () => { prepareOpenCalls++; },
+        onVinylOpening: () => { onVinylOpeningCalls++; },
+        scanNow: () => { scanNowCalls++; }
+      },
+      BgManager: {
+        syncPlayerStageBackground: () => {},
+        syncAuroraAnimationState: () => {},
+        flushPendingPlayerBg: () => { flushPendingBgCalls++; }
+      }
     },
     localStorage: { getItem: () => savedKind, setItem: () => {} },
     navigator: { hardwareConcurrency: 8 },
@@ -3866,6 +3887,7 @@ async function unitTestMotionPlaybarSpecialBg() {
   const stageCanvas = Object.create(sandbox.HTMLCanvasElement.prototype);
   stageCanvas.id = '';
   stageCanvas.isConnected = true;
+  stageCanvas.parentNode = vinylEl;
   stageCanvas.closest = (sel) => (sel && sel.indexOf('VinylPageContainer_') !== -1 ? vinylEl : null);
   const stageGl = stageCanvas.getContext('webgl2', stageAttrs);
 
@@ -3923,6 +3945,9 @@ async function unitTestMotionPlaybarSpecialBg() {
 
   // Expand Keep-Alive stage back from footer click (ZERO reload/remount, synchronous WAAPI slide-up matching native curve)
   const prevPrepareCalls = prepareOpenCalls;
+  const prevOpeningCalls = onVinylOpeningCalls;
+  const prevScanCalls = scanNowCalls;
+  const prevFlushCalls = flushPendingBgCalls;
   for (const fn of docListeners.mousedown || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
   }
@@ -3930,7 +3955,7 @@ async function unitTestMotionPlaybarSpecialBg() {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
   assert.equal(openClicks, 0, 'Expected special-bg expand from Keep-Alive NOT to trigger NCM native reload');
-  assert.equal(prepareOpenCalls > prevPrepareCalls, true, 'Expected Keep-Alive expand to prepare LyricEngine for sync');
+  assert.equal(prepareOpenCalls, prevPrepareCalls, 'Expected Keep-Alive expand NOT to run synchronous prepareForVinylOpen before WAAPI start');
   assert.equal(keepAliveAnims.length, 2, 'Expected Keep-Alive expand to start synchronous GPU WAAPI slide-up');
   assert.equal(keepAliveAnims[1].keyframes[0].transform, 'translate3d(0, 100%, 0)');
   assert.equal(keepAliveAnims[1].keyframes[1].transform, 'translate3d(0, 0, 0)');
@@ -3943,6 +3968,9 @@ async function unitTestMotionPlaybarSpecialBg() {
   assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), false, 'Expected main shell to stay visible behind rising stage during WAAPI expand');
 
   flushRafTicks(1);
+  assert.equal(onVinylOpeningCalls, prevOpeningCalls + 1, 'Expected Keep-Alive expand post-commit rAF to sync active lyric line via onVinylOpening');
+  assert.equal(scanNowCalls, prevScanCalls, 'Expected Keep-Alive expand NOT to re-run redundant scanNow');
+  assert.equal(flushPendingBgCalls, prevFlushCalls + 1, 'Expected Keep-Alive expand to flush pending player bg updates');
   advanceMockClock(370);
   assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected vinyl-mode restored once Keep-Alive expand finishes');
   assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), true, 'Expected vinyl-mainpage-hidden restored once Keep-Alive expand finishes');
@@ -4023,6 +4051,23 @@ async function unitTestMotionPlaybarSpecialBg() {
   mockTimers.clear();
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
   assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false, 'Expected no leaked md3e-stage-keepalive-hidden class');
+
+  // Toggling vinylGlass:false while collapsed in Keep-Alive must exit Keep-Alive and trigger native close
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), true);
+  const closeBeforeDisable = closeClicks;
+  curCfg.vinylGlass = false;
+  sandbox.MD3E.MotionEngine.syncBodyClasses(curCfg);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false, 'Expected vinylGlass:false while collapsed to exit Keep-Alive');
+  assert.equal(closeClicks, closeBeforeDisable + 1, 'Expected vinylGlass:false while collapsed to trigger native close');
+  curCfg.vinylGlass = true;
+  notifyStoreState('closed');
+  sandbox.MD3E.MotionEngine.syncBodyClasses(curCfg);
 
   console.log('[verify] MotionEngine Keep-Alive takeover, WebGL clean-hook & special-bg yield unit test: PASS');
 }

@@ -328,7 +328,7 @@
           var trCur = MD3E.CoverTracker.getState();
           MD3E.BgManager.syncPlayerStageBackground(trCur.highResCover, cfg, trCur.coverImgEl);
         }
-        if (typeof MD3E.BgManager.syncAudioReactive === 'function') {
+        if (remaining.indexOf('bgAudioReactive') !== -1 && typeof MD3E.BgManager.syncAudioReactive === 'function') {
           MD3E.BgManager.syncAudioReactive(cfg);
         }
         MD3E.BgManager.syncAuroraAnimationState();

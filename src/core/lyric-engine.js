@@ -3024,9 +3024,9 @@ MD3E.LyricEngine = (function () {
     userScrollActive = false;
     setBackBtnVisible(false);
 
-    if (!ul.classList || !ul.classList.contains('md3e-ttml-stage')) {
-      var mountedTtml = syncExternalLyricSources(ul);
-      if (mountedTtml) ul = mountedTtml;
+    if (!targetUl.classList || !targetUl.classList.contains('md3e-ttml-stage')) {
+      var mountedTtml = syncExternalLyricSources(targetUl);
+      if (mountedTtml) targetUl = mountedTtml;
     }
 
     var selected = targetUl.querySelectorAll('.line.selected, .lyric-line.selected');

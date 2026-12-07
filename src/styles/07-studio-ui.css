@@ -1033,6 +1033,28 @@ body.md3e-perf-boost.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultr
   );
 }
 
+/* Native special-bg themes: disable live Control Center backdrop-filter over 60FPS WebGL/Canvas */
+body.md3e-player-native-bg-yield.md3e-vinyl-open #md3e-studio-panel,
+body.md3e-player-native-bg-yield.vinyl-mode #md3e-studio-panel {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: linear-gradient(
+    160deg,
+    rgba(var(--md3e-surface-high-rgb), 0.90) 0%,
+    rgba(var(--md3e-surface-rgb), 0.86) 55%,
+    rgba(var(--md3e-surface-lowest-rgb), 0.92) 100%
+  ) !important;
+}
+
+body.md3e-light.md3e-player-native-bg-yield.md3e-vinyl-open #md3e-studio-panel,
+body.md3e-light.md3e-player-native-bg-yield.vinyl-mode #md3e-studio-panel {
+  background: linear-gradient(
+    160deg,
+    rgba(248, 250, 255, 0.94) 0%,
+    rgba(240, 244, 252, 0.92) 100%
+  ) !important;
+}
+
 body.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) .md3e-studio-header,
 body.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast) .md3e-bg-preview-chip {
   -webkit-backdrop-filter: none;

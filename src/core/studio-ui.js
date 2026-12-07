@@ -1052,19 +1052,20 @@ MD3E.StudioUI = (function () {
       navObs.observe(navHost, { childList: true, subtree: true });
     }
 
-    // Keyboard shortcuts & outside click
-    window.addEventListener('keydown', function (ev) {
-      if (ev.ctrlKey && ev.shiftKey && (ev.key === 'M' || ev.key === 'm')) {
-        ev.preventDefault();
-        togglePanel();
-        if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
+    if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
       MD3E.Config.subscribe(function () {
         if (panelEl && panelEl.classList.contains('is-open')) {
           syncControlsFromConfig();
         }
       });
     }
-  } else if (ev.key === 'Escape' && panelEl && panelEl.classList.contains('is-open')) {
+
+    // Keyboard shortcuts & outside click
+    window.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey && ev.shiftKey && (ev.key === 'M' || ev.key === 'm')) {
+        ev.preventDefault();
+        togglePanel();
+      } else if (ev.key === 'Escape' && panelEl && panelEl.classList.contains('is-open')) {
         togglePanel(false);
       }
     });

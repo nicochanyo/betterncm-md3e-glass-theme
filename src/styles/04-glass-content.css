@@ -831,6 +831,23 @@ body.md3e-glass-theme.md3e-perf-boost.md3e-light.vinyl-mode:not(.md3e-glass-deep
   border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
+/* Native special-bg themes: disable live SideSheet backdrop-filter over 60FPS WebGL/Canvas regardless of deep-frost/perfBoost */
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(16, 18, 28, 0.72) !important;
+  background-image: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.04) 38%,
+    rgba(16, 18, 28, 0.82) 100%
+  ) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
 body.md3e-glass-theme [class*="SideSheetWrapper_"] .cmd-sidesheet-content {
   border-radius: inherit !important;
   overflow: hidden !important;

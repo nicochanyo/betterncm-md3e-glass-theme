@@ -57,6 +57,8 @@ MD3E.BgManager = (function () {
   var blurMipCanvas = null;
   var blurPyramidCanvas = null;
   var playerMeshCanvas = null;
+  var coverUploadCanvas = null;
+  var coverUploadCtx = null;
   var floatSampleCanvas = null;
   var floatBlurBufR = null;
   var floatBlurBufG = null;
@@ -75,11 +77,17 @@ MD3E.BgManager = (function () {
   var playerBakeTimer = null;
   var releaseSourceImgTimer = null;
   var parallaxEnabled = false;
+  var parallaxBound = false;
   var currentObjectUrls = {};
   var onWallpaperColorCb = null;
   var parallaxRaf = null;
   var targetPx = 0;
   var targetPy = 0;
+  var parallaxWinW = typeof window !== 'undefined' ? (window.innerWidth || 1) : 1;
+  var parallaxWinH = typeof window !== 'undefined' ? (window.innerHeight || 1) : 1;
+  var lastParallaxAt = 0;
+  var lastCommittedPx = -999;
+  var lastCommittedPy = -999;
   var mainAuroraOrbs = [];
   var playerAuroraOrbs = [];
   var auroraRafId = null;
@@ -122,6 +130,7 @@ MD3E.BgManager = (function () {
   var lastAudioProbePerf = 0;
   var audioProbeMisses = 0;
   var lastAudioPulseStr = '';
+  var cachedCoverGlowEl = null;
   var trackTempoBpm = 112;
 
   function hasBetterNcmFs() {
@@ -514,8 +523,12 @@ MD3E.BgManager = (function () {
       '  float sc = 0.84 - sin(uTime * 0.30) * 0.03 * uWarpAmp - uAudioPulse * 0.042;\n' +
       '  vec2 uv = (vUv - 0.5) * vec2(sc, sc * 0.82) + 0.5 + vec2(mx, my);\n' +
       '  vec2 flipped = vec2(uv.x, 1.0 - uv.y);\n' +
-      '  vec3 prevCol = samplePreBlur(uTexPrev, flipped);\n' +
       '  vec3 currCol = samplePreBlur(uTexCurr, flipped);\n' +
+      '  if (uMix >= 0.999) {\n' +
+      '    fragColor = vec4(currCol, 1.0);\n' +
+      '    return;\n' +
+      '  }\n' +
+      '  vec3 prevCol = samplePreBlur(uTexPrev, flipped);\n' +
       '  fragColor = vec4(mix(prevCol, currCol, smoothstep(0.0, 1.0, uMix)), 1.0);\n' +
       '}\n';
 
@@ -838,12 +851,30 @@ MD3E.BgManager = (function () {
       if (!(w > 0 && h > 0)) return false;
 
       try {
+        var uploadSrc = img;
+        if ((w > 128 || h > 128) && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+          try {
+            if (!coverUploadCanvas) {
+              coverUploadCanvas = document.createElement('canvas');
+              coverUploadCanvas.width = 128;
+              coverUploadCanvas.height = 128;
+              coverUploadCtx = coverUploadCanvas.getContext ? coverUploadCanvas.getContext('2d') : null;
+            }
+            if (coverUploadCtx && typeof coverUploadCtx.drawImage === 'function') {
+              coverUploadCtx.clearRect(0, 0, 128, 128);
+              coverUploadCtx.drawImage(img, 0, 0, 128, 128);
+              uploadSrc = coverUploadCanvas;
+            }
+          } catch (downErr) {
+            uploadSrc = img;
+          }
+        }
         gl.activeTexture(gl.TEXTURE0);
         if (!state.coverLoaded || instant) {
           gl.bindTexture(gl.TEXTURE_2D, glRes.coverTexPrev);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, uploadSrc);
           gl.bindTexture(gl.TEXTURE_2D, glRes.coverTexCurr);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, uploadSrc);
           state.coverMix = 1.0;
           state.coverCrossfading = false;
           state.coverLoaded = true;
@@ -852,7 +883,7 @@ MD3E.BgManager = (function () {
           glRes.coverTexPrev = glRes.coverTexCurr;
           glRes.coverTexCurr = tmp;
           gl.bindTexture(gl.TEXTURE_2D, glRes.coverTexCurr);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, uploadSrc);
           state.coverMix = 0.0;
           state.coverCrossfading = true;
         }
@@ -1450,10 +1481,11 @@ MD3E.BgManager = (function () {
     if (hasMainFluid) {
       mainFluidEngine.setPalette(palette, !mainFluidEngine.hasTexture());
     }
-    if (playerFluidEngine && playerFluidEngine.isReady()) {
+    var hasPlayerFluid = Boolean(playerFluidEngine && playerFluidEngine.isReady());
+    if (hasPlayerFluid) {
       playerFluidEngine.setPalette(resolveDarkStagePalette(palette, curCfg), !playerFluidEngine.hasTexture());
     }
-    if (!hasMainFluid || (curCfg && curCfg.playerBgMode === 'theme-bg')) {
+    if (!hasMainFluid || (curCfg && curCfg.playerBgMode === 'theme-bg' && !hasPlayerFluid)) {
       applyBakedOrbTextures(palette);
     }
     if (!auroraLayerA || !auroraLayerB) return;
@@ -2241,6 +2273,7 @@ MD3E.BgManager = (function () {
 
       document.body.classList.toggle('md3e-bg-kenburns', Boolean(cfg.bgKenBurns) && cfg.motionIntensity !== 'reduced');
       parallaxEnabled = Boolean(cfg.bgParallax && cfg.motionIntensity === 'expressive');
+      syncParallaxListeners();
       if (!parallaxEnabled) {
         if (layerA) layerA.style.transform = '';
         if (layerB) layerB.style.transform = '';
@@ -2326,42 +2359,60 @@ MD3E.BgManager = (function () {
     }
   }
 
-  function initParallax() {
-    var winW = window.innerWidth || 1;
-    var winH = window.innerHeight || 1;
-    var lastParallaxAt = 0;
-    var lastCommittedPx = -999;
-    var lastCommittedPy = -999;
-    window.addEventListener('resize', function () {
-      winW = window.innerWidth || 1;
-      winH = window.innerHeight || 1;
-    }, { passive: true });
-    window.addEventListener('pointermove', function (ev) {
-      if (!parallaxEnabled || document.hidden || !currentUrl || document.body.classList.contains('md3e-vinyl-open')) return;
-      var nx = (ev.clientX / winW - 0.5) * -18;
-      var ny = (ev.clientY / winH - 0.5) * -12;
-      if (Math.abs(nx - lastCommittedPx) < 0.35 && Math.abs(ny - lastCommittedPy) < 0.35) return;
-      targetPx = nx;
-      targetPy = ny;
-      if (parallaxRaf === null) {
-        parallaxRaf = requestAnimationFrame(function () {
-          parallaxRaf = null;
-          var now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
-          var curCfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
-          var minStep = curCfg.perfBoost ? 48 : 32;
-          if (now - lastParallaxAt < minStep) return;
-          lastParallaxAt = now;
-          lastCommittedPx = targetPx;
-          lastCommittedPy = targetPy;
-          var activeL = (layerA && layerA.classList.contains('is-active')) ? layerA : layerB;
-          var isBaked = Boolean(activeL && activeL.classList.contains('is-baked'));
-          var overscale = isBaked ? '1.04' : (1.04 + curCfg.bgBlur * 0.0036).toFixed(3);
-          var tf = 'translate3d(' + targetPx.toFixed(1) + 'px, ' + targetPy.toFixed(1) + 'px, 0) scale(' + overscale + ')';
-          if (layerA && layerA.classList.contains('is-active')) layerA.style.transform = tf;
-          if (layerB && layerB.classList.contains('is-active')) layerB.style.transform = tf;
-        });
+  function onParallaxResize() {
+    parallaxWinW = window.innerWidth || 1;
+    parallaxWinH = window.innerHeight || 1;
+  }
+
+  function onParallaxPointerMove(ev) {
+    if (!parallaxEnabled || document.hidden || !currentUrl || document.body.classList.contains('md3e-vinyl-open')) return;
+    var nx = (ev.clientX / parallaxWinW - 0.5) * -18;
+    var ny = (ev.clientY / parallaxWinH - 0.5) * -12;
+    if (Math.abs(nx - lastCommittedPx) < 0.35 && Math.abs(ny - lastCommittedPy) < 0.35) return;
+    targetPx = nx;
+    targetPy = ny;
+    if (parallaxRaf === null) {
+      parallaxRaf = requestAnimationFrame(function () {
+        parallaxRaf = null;
+        var now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+        var curCfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
+        var minStep = curCfg.perfBoost ? 48 : 32;
+        if (now - lastParallaxAt < minStep) return;
+        lastParallaxAt = now;
+        lastCommittedPx = targetPx;
+        lastCommittedPy = targetPy;
+        var activeL = (layerA && layerA.classList.contains('is-active')) ? layerA : layerB;
+        var isBaked = Boolean(activeL && activeL.classList.contains('is-baked'));
+        var overscale = isBaked ? '1.04' : (1.04 + curCfg.bgBlur * 0.0036).toFixed(3);
+        var tf = 'translate3d(' + targetPx.toFixed(1) + 'px, ' + targetPy.toFixed(1) + 'px, 0) scale(' + overscale + ')';
+        if (layerA && layerA.classList.contains('is-active')) layerA.style.transform = tf;
+        if (layerB && layerB.classList.contains('is-active')) layerB.style.transform = tf;
+      });
+    }
+  }
+
+  function syncParallaxListeners() {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    if (parallaxEnabled && !parallaxBound) {
+      parallaxBound = true;
+      onParallaxResize();
+      window.addEventListener('resize', onParallaxResize, { passive: true });
+      window.addEventListener('pointermove', onParallaxPointerMove, { passive: true });
+    } else if (!parallaxEnabled && parallaxBound) {
+      parallaxBound = false;
+      if (typeof window.removeEventListener === 'function') {
+        window.removeEventListener('resize', onParallaxResize);
+        window.removeEventListener('pointermove', onParallaxPointerMove);
       }
-    }, { passive: true });
+      if (parallaxRaf !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(parallaxRaf);
+        parallaxRaf = null;
+      }
+    }
+  }
+
+  function initParallax() {
+    syncParallaxListeners();
   }
 
   function ensurePlayerStageBg() {
@@ -3305,9 +3356,11 @@ MD3E.BgManager = (function () {
     if (pulseStr === lastAudioPulseStr) return;
     lastAudioPulseStr = pulseStr;
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
-    var glowEl = document.querySelector('.md3e-am-cover-glow');
-    if (glowEl && glowEl.style) {
-      glowEl.style.setProperty('--md3e-audio-pulse', pulseStr);
+    if (!cachedCoverGlowEl || cachedCoverGlowEl.isConnected === false) {
+      cachedCoverGlowEl = document.querySelector('.md3e-am-cover-glow');
+    }
+    if (cachedCoverGlowEl && cachedCoverGlowEl.style) {
+      cachedCoverGlowEl.style.setProperty('--md3e-audio-pulse', pulseStr);
     }
   }
 
@@ -3392,10 +3445,11 @@ MD3E.BgManager = (function () {
         return;
       }
       var fluidBaseFps = Math.min(cfg.perfBoost !== false ? 24 : 30, baseFps);
+      var crossfadeFps = cfg.perfBoost !== false ? 30 : 60;
       var fluidFps = (isCrossfadeActive && !isUnfocused)
-        ? 60
+        ? crossfadeFps
         : ((isScrollingNow || isUnfocused || isTransitioning) ? Math.min(fluidBaseFps, 10) : fluidBaseFps);
-      var fluidMinInterval = (isCrossfadeActive && !isUnfocused) ? 16 : (1000 / fluidFps);
+      var fluidMinInterval = 1000 / fluidFps;
       if (lastAuroraFrameAt > 0 && (now - lastAuroraFrameAt) < (fluidMinInterval - 0.5)) {
         scheduleAuroraFrame(fluidMinInterval - (now - lastAuroraFrameAt));
         return;
