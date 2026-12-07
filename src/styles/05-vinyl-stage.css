@@ -42,6 +42,18 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
   opacity: 0 !important;
 }
 
+[class*="VinylPageContainer_"].md3e-has-stage-freeze canvas:not(.md3e-stage-freeze):not(.md3e-fluid-canvas),
+[class*="VinylPageContainer_"].md3e-has-stage-freeze video {
+  transition: opacity 200ms ease-out !important;
+}
+
+[class*="VinylPageContainer_"].md3e-has-stage-freeze.md3e-freeze-opening canvas:not(.md3e-stage-freeze):not(.md3e-fluid-canvas),
+[class*="VinylPageContainer_"].md3e-has-stage-freeze.md3e-freeze-opening video,
+[class*="VinylPageContainer_"].md3e-has-stage-freeze.md3e-freeze-closing canvas:not(.md3e-stage-freeze):not(.md3e-fluid-canvas),
+[class*="VinylPageContainer_"].md3e-has-stage-freeze.md3e-freeze-closing video {
+  opacity: 0 !important;
+}
+
 .md3e-stage-freeze {
   position: absolute !important;
   top: 0 !important;

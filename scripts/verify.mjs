@@ -818,6 +818,11 @@ function checkRegressionGuards() {
     motionJs.includes('getEffectiveOpacity') &&
     motionJs.includes('isLiveNativeStageReady') &&
     motionJs.includes('waitForNativeStageReadyAndClear') &&
+    motionJs.includes('readyStreak') &&
+    motionJs.includes('md3e-freeze-opening') &&
+    motionJs.includes('md3e-freeze-closing') &&
+    vinylCss.includes('.md3e-freeze-opening') &&
+    vinylCss.includes('.md3e-freeze-closing') &&
     vinylCss.includes('.md3e-has-stage-freeze [class*="CoverBackgroundContainer_"] > .mask') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
@@ -3622,6 +3627,8 @@ function unitTestMotionPlaybarSpecialBg() {
   // Changing playerBgMode under special-bg MUST remain auto-yielded to native special background (never force-overriding special themes)
   sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh' });
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), false, 'Expected no leaked md3e-freeze-opening class on vinylEl');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), false, 'Expected no leaked md3e-freeze-closing class on vinylEl');
 
   console.log('[verify] MotionEngine special-bg playbar toggle & yield unit test: PASS');
 }
