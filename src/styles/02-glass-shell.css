@@ -594,8 +594,7 @@ body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
-    max-width: 148px !important;
-    padding: 0 8px 0 4px !important;
+    padding: 0 10px 0 6px !important;
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class*="listening"] {
@@ -629,7 +628,7 @@ body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
-    max-width: 120px !important;
+    padding: 0 8px 0 4px !important;
   }
 }
 
