@@ -81,28 +81,23 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
   opacity: 0 !important;
 }
 
-/* Keep-Alive Stage Takeover for Special/Artist Themes (eliminates NCM WebGL unmount/reload stutter & flash) */
+/* Keep-Alive Stage Takeover for Special/Artist Themes (WAAPI GPU-composited slide, zero WebGL unmount/reload) */
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-animating [class*="VinylPageContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-animating #vinyl-page-container {
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: none !important;
   will-change: transform !important;
-}
-
-body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-animating:not(.md3e-stage-keepalive-hidden) [class*="VinylPageContainer_"],
-body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-animating:not(.md3e-stage-keepalive-hidden) #vinyl-page-container {
-  transform: translate3d(0, 0, 0) !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-hidden [class*="VinylPageContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-hidden #vinyl-page-container {
-  transform: translate3d(0, 100%, 0) !important;
   pointer-events: none !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-parked [class*="VinylPageContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-parked #vinyl-page-container {
+  transform: translate3d(0, 100%, 0) !important;
   visibility: hidden !important;
-  content-visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-parked [class*="VinylPageContainer_"] *,
@@ -110,11 +105,15 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-stage-keepalive-parked #vinyl-page-c
   animation-play-state: paused !important;
 }
 
-/* Guarantee main shell, sidebar & header stay visible and interactive while Keep-Alive stage is collapsed */
+/* Guarantee main shell, sidebar & header stay visible and interactive while Keep-Alive stage is collapsed or sliding */
 html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-hidden [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"],
 html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-hidden .KeepAliveWrapper_kut5be8,
 html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-hidden #page_pc_main_tab,
-html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-hidden #page_pc_main_nav {
+html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-hidden #page_pc_main_nav,
+html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-animating [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"],
+html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-animating .KeepAliveWrapper_kut5be8,
+html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-animating #page_pc_main_tab,
+html.md3e-glass-active body.md3e-glass-theme.md3e-stage-keepalive-animating #page_pc_main_nav {
   content-visibility: visible !important;
   visibility: visible !important;
   opacity: 1 !important;

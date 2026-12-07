@@ -78,6 +78,7 @@ MD3E.MotionEngine = (function () {
   var keepAliveParkTimer = null;
   var keepAliveExpandTimer = null;
   var keepAliveExpandRaf = 0;
+  var keepAliveAnim = null;
   var keepAliveSavedHtmlVinylMode = false;
   var keepAliveSavedHtmlMainHidden = false;
   var keepAliveSavedBodyVinylMode = false;
@@ -1737,7 +1738,16 @@ MD3E.MotionEngine = (function () {
     } catch (e) {}
   }
 
+  function cancelKeepAliveAnim() {
+    if (keepAliveAnim) {
+      try { keepAliveAnim.onfinish = null; } catch (e) {}
+      try { keepAliveAnim.cancel(); } catch (e) {}
+      keepAliveAnim = null;
+    }
+  }
+
   function clearKeepAliveTimers() {
+    cancelKeepAliveAnim();
     if (keepAliveParkTimer !== null) {
       clearTimeout(keepAliveParkTimer);
       keepAliveParkTimer = null;
@@ -1794,16 +1804,16 @@ MD3E.MotionEngine = (function () {
     }
   }
 
-  function restoreNcmVinylShellClassesFromKeepAlive() {
+  function restoreNcmVinylShellClassesFromKeepAlive(includeMainHidden) {
     var htmlEl = document.documentElement;
     var bodyEl = document.body;
     if (htmlEl && htmlEl.classList) {
       if (keepAliveSavedHtmlVinylMode) htmlEl.classList.add('vinyl-mode');
-      if (keepAliveSavedHtmlMainHidden) htmlEl.classList.add('vinyl-mainpage-hidden');
+      if (includeMainHidden && keepAliveSavedHtmlMainHidden) htmlEl.classList.add('vinyl-mainpage-hidden');
     }
     if (bodyEl && bodyEl.classList) {
       if (keepAliveSavedBodyVinylMode) bodyEl.classList.add('vinyl-mode');
-      if (keepAliveSavedBodyMainHidden) bodyEl.classList.add('vinyl-mainpage-hidden');
+      if (includeMainHidden && keepAliveSavedBodyMainHidden) bodyEl.classList.add('vinyl-mainpage-hidden');
     }
   }
 
@@ -1831,6 +1841,13 @@ MD3E.MotionEngine = (function () {
   }
 
   function collapseKeepAliveStage() {
+    var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
+    var startY = 0;
+    if (vinyl && typeof vinyl.getBoundingClientRect === 'function') {
+      var curRect = vinyl.getBoundingClientRect();
+      var vh = window.innerHeight || 720;
+      startY = Math.max(0, Math.min(vh, Math.round(curRect.top || 0)));
+    }
     clearKeepAliveTimers();
     clearNativeStageFreeze(0);
     cancelNativeStageWarmCapture();
@@ -1851,19 +1868,55 @@ MD3E.MotionEngine = (function () {
     if (MD3E.BgManager && typeof MD3E.BgManager.syncAuroraAnimationState === 'function') {
       MD3E.BgManager.syncAuroraAnimationState();
     }
-    keepAliveParkTimer = setTimeout(function () {
-      keepAliveParkTimer = null;
+    var finished = false;
+    function finishCollapse() {
+      if (finished) return;
+      finished = true;
+      if (keepAliveParkTimer !== null) {
+        clearTimeout(keepAliveParkTimer);
+        keepAliveParkTimer = null;
+      }
       if (!keepAliveCollapsed) return;
       keepAliveParked = true;
       if (document.body && document.body.classList) {
         document.body.classList.add('md3e-stage-keepalive-parked');
         document.body.classList.remove('md3e-stage-keepalive-animating');
       }
+      cancelKeepAliveAnim();
       setKeepAliveVideosPaused(true);
-    }, 400);
+    }
+    if (vinyl && typeof vinyl.animate === 'function') {
+      try {
+        keepAliveAnim = vinyl.animate(
+          [
+            { transform: 'translate3d(0, ' + startY + 'px, 0)' },
+            { transform: 'translate3d(0, 100%, 0)' }
+          ],
+          {
+            duration: 380,
+            easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+            fill: 'forwards'
+          }
+        );
+        if (keepAliveAnim) {
+          keepAliveAnim.onfinish = finishCollapse;
+        }
+      } catch (e) {
+        keepAliveAnim = null;
+      }
+    }
+    keepAliveParkTimer = setTimeout(finishCollapse, 410);
   }
 
   function expandKeepAliveStage() {
+    var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
+    var startTransform = 'translate3d(0, 100%, 0)';
+    if (!keepAliveParked && vinyl && typeof vinyl.getBoundingClientRect === 'function') {
+      var curRect = vinyl.getBoundingClientRect();
+      var vh = window.innerHeight || 720;
+      var curY = Math.max(0, Math.min(vh, Math.round(curRect.top || 0)));
+      startTransform = 'translate3d(0, ' + curY + 'px, 0)';
+    }
     clearKeepAliveTimers();
     keepAliveCollapsed = false;
     keepAliveParked = false;
@@ -1874,51 +1927,62 @@ MD3E.MotionEngine = (function () {
     var body = document.body;
     var htmlEl = document.documentElement;
     if (body && body.classList) {
-      body.classList.remove('md3e-stage-keepalive-parked');
-      body.classList.add('md3e-stage-keepalive-animating');
+      body.classList.remove('md3e-stage-keepalive-parked', 'md3e-stage-keepalive-hidden');
+      body.classList.add('md3e-stage-keepalive-animating', 'md3e-vinyl-open');
     }
-    var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
-    if (vinyl) {
-      void vinyl.offsetHeight;
+    if (htmlEl && htmlEl.classList) {
+      htmlEl.classList.remove('md3e-stage-keepalive-hidden');
     }
-
-    function runSlideUp() {
-      keepAliveExpandRaf = 0;
-      if (body && body.classList) {
-        body.classList.remove('md3e-stage-keepalive-hidden');
-        body.classList.add('md3e-vinyl-open');
+    restoreNcmVinylShellClassesFromKeepAlive(false);
+    beginVinylTransition(420);
+    if (MD3E.LyricEngine) {
+      if (typeof MD3E.LyricEngine.onVinylOpening === 'function') {
+        MD3E.LyricEngine.onVinylOpening();
       }
-      if (htmlEl && htmlEl.classList) {
-        htmlEl.classList.remove('md3e-stage-keepalive-hidden');
+      if (typeof MD3E.LyricEngine.scanNow === 'function') {
+        MD3E.LyricEngine.scanNow();
       }
-      restoreNcmVinylShellClassesFromKeepAlive();
-      beginVinylTransition(420);
-      if (MD3E.LyricEngine) {
-        if (typeof MD3E.LyricEngine.onVinylOpening === 'function') {
-          MD3E.LyricEngine.onVinylOpening();
-        }
-        if (typeof MD3E.LyricEngine.scanNow === 'function') {
-          MD3E.LyricEngine.scanNow();
-        }
-      }
-      if (MD3E.BgManager && typeof MD3E.BgManager.syncAuroraAnimationState === 'function') {
-        MD3E.BgManager.syncAuroraAnimationState();
-      }
-      keepAliveExpandTimer = setTimeout(function () {
+    }
+    if (MD3E.BgManager && typeof MD3E.BgManager.syncAuroraAnimationState === 'function') {
+      MD3E.BgManager.syncAuroraAnimationState();
+    }
+    var finished = false;
+    function finishExpand() {
+      if (finished) return;
+      finished = true;
+      if (keepAliveExpandTimer !== null) {
+        clearTimeout(keepAliveExpandTimer);
         keepAliveExpandTimer = null;
-        if (keepAliveCollapsed) return;
-        if (document.body && document.body.classList) {
-          document.body.classList.remove('md3e-stage-keepalive-animating');
+      }
+      if (keepAliveCollapsed) return;
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('md3e-stage-keepalive-animating');
+      }
+      cancelKeepAliveAnim();
+      restoreNcmVinylShellClassesFromKeepAlive(true);
+      scheduleVinylSettled(200);
+    }
+    if (vinyl && typeof vinyl.animate === 'function') {
+      try {
+        keepAliveAnim = vinyl.animate(
+          [
+            { transform: startTransform },
+            { transform: 'translate3d(0, 0, 0)' }
+          ],
+          {
+            duration: 380,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards'
+          }
+        );
+        if (keepAliveAnim) {
+          keepAliveAnim.onfinish = finishExpand;
         }
-        scheduleVinylSettled(200);
-      }, 400);
+      } catch (e) {
+        keepAliveAnim = null;
+      }
     }
-
-    if (typeof requestAnimationFrame === 'function') {
-      keepAliveExpandRaf = requestAnimationFrame(runSlideUp);
-    } else {
-      runSlideUp();
-    }
+    keepAliveExpandTimer = setTimeout(finishExpand, 410);
   }
 
   function exitKeepAliveState(restoreNative) {
@@ -1935,7 +1999,7 @@ MD3E.MotionEngine = (function () {
       htmlEl.classList.remove('md3e-stage-keepalive-hidden');
     }
     if (restoreNative) {
-      restoreNcmVinylShellClassesFromKeepAlive();
+      restoreNcmVinylShellClassesFromKeepAlive(true);
     }
   }
 
