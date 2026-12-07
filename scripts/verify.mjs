@@ -810,7 +810,14 @@ function checkRegressionGuards() {
     motionJs.includes('var lastResourceId = null;') &&
     motionJs.includes("var lastTrackId = '';") &&
     !/function ensureStoreSubscription[\s\S]{0,400}var (lastResourceId|lastTrackId)\b/.test(motionJs) &&
-    motionJs.includes("type: 'page:vinylPage/onUpdate'") &&
+    !motionJs.includes("pageState: 'closing'") &&
+    motionJs.includes('findVinylCloseButton') &&
+    motionJs.includes('findPlaybarCoverTrigger') &&
+    motionJs.includes('installWebglPreserveBufferHook') &&
+    motionJs.includes('preserveDrawingBuffer = true') &&
+    motionJs.includes('syncSpecialStageBgSuppression') &&
+    motionJs.includes('playerForceCustomOnSpecial') &&
+    vinylCss.includes('.md3e-suppressed-stage-bg') &&
     motionJs.includes('LAST_VINYL_KIND_KEY') &&
     motionJs.includes("vp.pageState === 'closing'") &&
     vinylCss.includes('.md3e-stage-freeze') &&
@@ -3370,9 +3377,20 @@ function unitTestDualKawaseFluid() {
 function unitTestMotionPlaybarSpecialBg() {
   const code = fs.readFileSync(path.join(SRC, 'core', 'motion-engine.js'), 'utf8');
   const docListeners = {};
+  const cfgSubCallbacks = [];
   let closeClicks = 0;
+  let parentCloseClicks = 0;
   let openClicks = 0;
   let pageState = 'opened';
+  const curCfg = {
+    vinylGlass: true,
+    appleMusicPlayer: true,
+    motionIntensity: 'expressive',
+    glare: false,
+    playerCustomBg: true,
+    playerBgMode: 'cover-mesh',
+    playerForceCustomOnSpecial: false
+  };
 
   const makeClassList = (initial = []) => {
     const set = new Set(initial);
@@ -3388,6 +3406,11 @@ function unitTestMotionPlaybarSpecialBg() {
     };
   };
 
+  const parentCloseEl = {
+    click: () => {
+      parentCloseClicks++;
+    }
+  };
   const closeBtnEl = {
     click: () => {
       closeClicks++;
@@ -3400,12 +3423,20 @@ function unitTestMotionPlaybarSpecialBg() {
       pageState = 'opened';
     }
   };
+  const ncmBgMedia = {
+    tagName: 'CANVAS',
+    width: 0,
+    height: 0,
+    classList: makeClassList(),
+    closest: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
+  };
   const vinylEl = {
     isConnected: true,
     classList: makeClassList(['VinylPageContainer_demo']),
     getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
     querySelector: (sel) => (sel.indexOf('CoverPageContainer_') !== -1 ? {} : null),
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => (sel && sel.indexOf('canvas') !== -1 ? [ncmBgMedia] : []),
     closest: () => null,
     addEventListener: () => {},
     appendChild: () => {},
@@ -3437,10 +3468,28 @@ function unitTestMotionPlaybarSpecialBg() {
   };
   footerEl.__reactFiber$test = { return: { memoizedProps: { store } } };
 
+  const glCalls = [];
+  function MockHTMLCanvasElement() {}
+  MockHTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    glCalls.push({ id: this.id || '', type, attrs: attrs ? Object.assign({}, attrs) : null });
+    return { scale: () => {}, drawImage: () => {}, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} };
+  };
+
   const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open']);
   const sandbox = {
+    HTMLCanvasElement: MockHTMLCanvasElement,
     MD3E: {
-      Config: { get: () => ({ vinylGlass: true, appleMusicPlayer: true, motionIntensity: 'expressive', glare: false }), subscribe: () => () => {} },
+      Config: {
+        get: () => curCfg,
+        set: (patch) => {
+          Object.assign(curCfg, patch);
+          for (const cb of cfgSubCallbacks) cb(curCfg);
+        },
+        subscribe: (cb) => {
+          cfgSubCallbacks.push(cb);
+          return () => {};
+        }
+      },
       I18n: { t: (k) => k },
       CoverTracker: { getState: () => ({ highResCover: 'https://p1.music.126.net/a.jpg', coverSrc: 'https://p1.music.126.net/a.jpg' }) },
       LyricEngine: { prepareForVinylOpen: () => {}, onVinylOpening: () => {}, scanNow: () => {} },
@@ -3467,12 +3516,16 @@ function unitTestMotionPlaybarSpecialBg() {
         appendChild: () => {}
       }),
       querySelector: (sel) => {
-        if (sel.indexOf('VinylPageContainer_') !== -1 && sel.indexOf('tid_vinyl_unfold_btn') === -1 && sel.indexOf('.page-footer') === -1) return vinylEl;
+        if (sel.indexOf('VinylPageContainer_') !== -1 && sel.indexOf('tid_vinyl_unfold_btn') === -1 && sel.indexOf('.page-footer') === -1 && sel.indexOf('.close') === -1) return vinylEl;
         if (sel.indexOf('tid_vinyl_unfold_btn') !== -1) return closeBtnEl;
+        if (sel.indexOf('.page-header .left .close') !== -1) return parentCloseEl;
         if (sel === 'footer') return footerEl;
         return null;
       },
-      querySelectorAll: () => []
+      querySelectorAll: (sel) => {
+        if (sel === '.md3e-suppressed-stage-bg' && ncmBgMedia.classList.contains('md3e-suppressed-stage-bg')) return [ncmBgMedia];
+        return [];
+      }
     },
     window: {
       innerHeight: 720,
@@ -3504,14 +3557,27 @@ function unitTestMotionPlaybarSpecialBg() {
   vm.runInNewContext(code, sandbox);
   sandbox.MD3E.MotionEngine.start();
 
-  // Trigger mousedown + mouseup on footer while player is opened in special-bg (previously threw ReferenceError on lastResourceId!)
+  // Verify WebGL preserveDrawingBuffer hook skips MD3E canvases and patches NCM canvases
+  const ncmCanvas = { id: '', className: 'monet-bg', getAttribute: () => null, getContext: sandbox.HTMLCanvasElement.prototype.getContext };
+  const md3eCanvas = { id: 'md3e-bg-canvas', className: 'md3e-bg-canvas', getAttribute: () => null, getContext: sandbox.HTMLCanvasElement.prototype.getContext };
+  ncmCanvas.getContext('webgl2', { alpha: true });
+  md3eCanvas.getContext('webgl2', { alpha: true });
+  assert.equal(glCalls[0].attrs && glCalls[0].attrs.preserveDrawingBuffer, true, 'Expected NCM WebGL2 canvas to get preserveDrawingBuffer: true');
+  assert.equal(glCalls[1].attrs && glCalls[1].attrs.preserveDrawingBuffer, undefined, 'Expected MD3E canvas NOT to be forced preserveDrawingBuffer: true');
+
+  // Initially under special-bg with playerForceCustomOnSpecial = false -> auto-yield active, fullscreen NCM canvas unsuppressed
+  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true);
+  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), false);
+
+  // Trigger mousedown + mouseup on footer while player is opened in special-bg (clicks tid_vinyl_unfold_btn, NOT parent .close wrapper)
   for (const fn of docListeners.mousedown || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
   }
   for (const fn of docListeners.mouseup || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
-  assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to close player without ReferenceError');
+  assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to click tid_vinyl_unfold_btn');
+  assert.equal(parentCloseClicks, 0, 'Expected priority lookup NOT to click outer .close div before tid_vinyl_unfold_btn');
 
   // Now toggle open from closed state
   for (const fn of docListeners.mousedown || []) {
@@ -3521,7 +3587,18 @@ function unitTestMotionPlaybarSpecialBg() {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
   assert.equal(openClicks, 1, 'Expected special-bg playbar mouseup when closed to open player');
-  console.log('[verify] MotionEngine special-bg playbar toggle unit test: PASS');
+
+  // Override special-bg with cover-mesh (playerForceCustomOnSpecial = true) -> yield clears & fullscreen NCM canvas gets suppressed
+  sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh', playerForceCustomOnSpecial: true });
+  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), false, 'Expected playerForceCustomOnSpecial: true to clear md3e-player-native-bg-yield');
+  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), true, 'Expected fullscreen NCM special-bg canvas to get .md3e-suppressed-stage-bg when overridden');
+
+  // Revert back to native special-bg -> yield returns & suppression clears
+  sandbox.MD3E.Config.set({ playerCustomBg: false, playerForceCustomOnSpecial: false });
+  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected reverting to native to restore md3e-player-native-bg-yield');
+  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), false, 'Expected reverting to native to remove .md3e-suppressed-stage-bg');
+
+  console.log('[verify] MotionEngine special-bg playbar toggle & override unit test: PASS');
 }
 
 checkChromium91Compat();

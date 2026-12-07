@@ -29,6 +29,16 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
 /* Snapshot canvas preserving native Artist/Creative background & vinyl artwork while NCM unmounts canvas during open/close */
 [class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="CoverBackgroundContainer_"] {
   z-index: 0 !important;
+  opacity: 0 !important;
+}
+
+[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="ClassicPageContainer_"],
+[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="VinylPageLayoutContainer_"],
+[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="CoverPageContainer_"],
+[class*="VinylPageContainer_"].md3e-has-stage-freeze [class*="LyricEffectPageContainer_"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 .md3e-stage-freeze {
@@ -242,6 +252,33 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"] > canvas,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"] > img[class*="bg"] {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] *,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="BackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="BgContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="EffectBackground"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] > video,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] > canvas:not(.md3e-stage-freeze) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="ClassicPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="VinylPageLayoutContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="LyricEffectPageContainer_"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+.md3e-suppressed-stage-bg {
+  opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
