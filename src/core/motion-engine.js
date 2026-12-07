@@ -63,6 +63,12 @@ MD3E.MotionEngine = (function () {
   })();
   var MAX_TRACK_IMG_CACHE = 24;
   var trackImgCache = typeof Map !== 'undefined' ? new Map() : null;
+  var nativeStageFreezeEl = null;
+  var nativeStageFreezeTimer = null;
+  var nativeStageWarmTimer = null;
+  var nativeStageFadeTimer = null;
+  var nativeStageSnapCache = null;
+  var nativeStageCloseRaf = 0;
 
   var RIPPLE_TARGETS = [
     '.cmd-button',
@@ -394,6 +400,7 @@ MD3E.MotionEngine = (function () {
             }
             clearVinylSettled();
           }
+          syncNativeStageForPageState(ps);
           detectVinylOpen();
           if ((ps === 'opening' || ps === 'opened') && wasOpenBefore &&
               MD3E.LyricEngine && typeof MD3E.LyricEngine.onVinylOpening === 'function') {
@@ -432,6 +439,11 @@ MD3E.MotionEngine = (function () {
             var nextTrackStr = String(nextTrackId);
             if (lastTrackId && nextTrackStr !== String(lastTrackId)) {
               lastTrackId = nextTrackStr;
+              nativeStageSnapCache = null;
+              cancelNativeStageWarmCapture();
+              if (isVinylOpenNow() && isNativePlayerBgShowing()) {
+                scheduleNativeStageWarmCapture(750);
+              }
               if (MD3E.LyricEngine && typeof MD3E.LyricEngine.onTrackChange === 'function') {
                 MD3E.LyricEngine.onTrackChange(nextTrackStr);
               }
@@ -657,8 +669,14 @@ MD3E.MotionEngine = (function () {
     var prevYield = document.body.classList.contains('md3e-player-native-bg-yield');
     var prevCoverActive = document.body.classList.contains('md3e-am-cover-active');
 
+    var prevKind = currentVinylEffectKind;
     currentVinylEffectKind = nextKind;
     persistLastVinylKind(nextKind);
+    if (prevKind !== nextKind) {
+      nativeStageSnapCache = null;
+      cancelNativeStageWarmCapture();
+      clearNativeStageFreeze(0);
+    }
     if (document.body && document.body.classList) {
       if (prevCoverActive !== coverActive) document.body.classList.toggle('md3e-am-cover-active', coverActive);
       if (prevYield !== yieldBg) document.body.classList.toggle('md3e-player-native-bg-yield', yieldBg);
@@ -884,6 +902,462 @@ MD3E.MotionEngine = (function () {
     }
   }
 
+  function isNativePlayerBgShowing() {
+    var body = document.body;
+    if (!body) return false;
+    if (body.classList.contains('rnp-lyric-page-open') || body.classList.contains('refined-now-playing')) {
+      return false;
+    }
+    var cfg = peekCfg();
+    return Boolean(
+      !cfg.vinylGlass ||
+      currentVinylEffectKind === 'special-bg' ||
+      body.classList.contains('md3e-player-bg-native') ||
+      body.classList.contains('md3e-player-native-bg-yield')
+    );
+  }
+
+  function getNativeStageSnapKey() {
+    return [
+      currentVinylEffectKind || '',
+      lastResourceId || '',
+      lastAmCoverUrl || '',
+      lastTrackId || ''
+    ].join('|');
+  }
+
+  function cancelNativeStageWarmCapture() {
+    if (nativeStageWarmTimer !== null) {
+      clearTimeout(nativeStageWarmTimer);
+      nativeStageWarmTimer = null;
+    }
+  }
+
+  function clearNativeStageFreeze(fadeDelayMs) {
+    if (nativeStageCloseRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(nativeStageCloseRaf);
+      nativeStageCloseRaf = 0;
+    }
+    if (nativeStageFreezeTimer !== null) {
+      clearTimeout(nativeStageFreezeTimer);
+      nativeStageFreezeTimer = null;
+    }
+    if (nativeStageFadeTimer !== null) {
+      clearTimeout(nativeStageFadeTimer);
+      nativeStageFadeTimer = null;
+    }
+
+    function removeNow() {
+      var el = nativeStageFreezeEl;
+      nativeStageFreezeEl = null;
+      if (el && el.parentNode) {
+        if (el.parentNode.classList) el.parentNode.classList.remove('md3e-has-stage-freeze');
+        el.parentNode.removeChild(el);
+      }
+      var leftovers = document.querySelectorAll('.md3e-stage-freeze');
+      for (var i = 0; i < leftovers.length; i++) {
+        var lf = leftovers[i];
+        if (lf.parentNode) {
+          if (lf.parentNode.classList) lf.parentNode.classList.remove('md3e-has-stage-freeze');
+          lf.parentNode.removeChild(lf);
+        }
+      }
+    }
+
+    if (!nativeStageFreezeEl) {
+      removeNow();
+      return;
+    }
+    if (typeof fadeDelayMs === 'number' && fadeDelayMs > 0) {
+      var targetEl = nativeStageFreezeEl;
+      nativeStageFadeTimer = setTimeout(function () {
+        nativeStageFadeTimer = null;
+        if (targetEl && targetEl.classList) {
+          targetEl.classList.add('is-fading');
+        }
+        nativeStageFreezeTimer = setTimeout(function () {
+          nativeStageFreezeTimer = null;
+          removeNow();
+        }, 250);
+      }, fadeDelayMs);
+      return;
+    }
+    removeNow();
+  }
+
+  function isExcludedStageSnapEl(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest(
+      '.page-header, .page-footer, .lyric, [class*="LyricDisplay"], [class*="LyricDefault"], ' +
+      '[class*="TrackTitleContainer_"], [class*="TrackDisplayContainer_"], ' +
+      '[class*="CommentTabContainer_"], [class*="CommentAreaContainer_"], ' +
+      '#md3e-player-bg, .md3e-stage-freeze, .md3e-am-cover-stage, .md3e-mode-drawer-stage'
+    ));
+  }
+
+  function parseRotationRadians(transformStr) {
+    if (!transformStr || transformStr === 'none') return 0;
+    if (transformStr.indexOf('matrix(') === 0) {
+      var parts = transformStr.slice(7, -1).split(',');
+      if (parts.length >= 2) {
+        var a = parseFloat(parts[0]);
+        var b = parseFloat(parts[1]);
+        if (!isNaN(a) && !isNaN(b)) return Math.atan2(b, a);
+      }
+    }
+    return 0;
+  }
+
+  function extractCssUrl(bgImage) {
+    if (!bgImage || bgImage === 'none') return '';
+    var match = /url\(\s*["']?([^"')]+)["']?\s*\)/i.exec(bgImage);
+    return match ? match[1] : '';
+  }
+
+  function findLoadedImgBySrc(url) {
+    if (!url) return null;
+    var imgs = document.images;
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if ((im.currentSrc === url || im.src === url) && im.complete && im.naturalWidth > 0) {
+        return im;
+      }
+    }
+    var probe = new Image();
+    probe.src = url;
+    if (probe.complete && probe.naturalWidth > 0) return probe;
+    return null;
+  }
+
+  function drawMediaFitted(ctx, media, mw, mh, dx, dy, dw, dh, mode) {
+    if (!media || !mw || !mh || !dw || !dh) return false;
+    try {
+      if (mode === 'contain') {
+        var cScale = Math.min(dw / mw, dh / mh);
+        var tw = mw * cScale;
+        var th = mh * cScale;
+        ctx.drawImage(media, dx + (dw - tw) / 2, dy + (dh - th) / 2, tw, th);
+      } else if (mode === 'fill') {
+        ctx.drawImage(media, dx, dy, dw, dh);
+      } else {
+        var mediaRatio = mw / mh;
+        var destRatio = dw / dh;
+        var sx = 0;
+        var sy = 0;
+        var sw = mw;
+        var sh = mh;
+        if (mediaRatio > destRatio) {
+          sw = mh * destRatio;
+          sx = (mw - sw) / 2;
+        } else if (mediaRatio < destRatio) {
+          sh = mw / destRatio;
+          sy = (mh - sh) / 2;
+        }
+        ctx.drawImage(media, sx, sy, sw, sh, dx, dy, dw, dh);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function captureNativeStageCanvas(vinyl) {
+    if (!vinyl || !vinyl.getBoundingClientRect) return null;
+    var vinylRect = vinyl.getBoundingClientRect();
+    var vw = vinylRect.width;
+    var vh = vinylRect.height;
+    if (vw < 80 || vh < 80) return null;
+
+    var scale = Math.min(1, 1280 / vw, 720 / vh);
+    var cw = Math.max(2, Math.round(vw * scale));
+    var ch = Math.max(2, Math.round(vh * scale));
+    var canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.scale(scale, scale);
+
+    var drawnRichMedia = 0;
+
+    function drawNodeVisual(el, defaultFitMode) {
+      if (!el || isExcludedStageSnapEl(el)) return;
+      var rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      if (rect.right < vinylRect.left || rect.left > vinylRect.right ||
+          rect.bottom < vinylRect.top || rect.top > vinylRect.bottom) {
+        return;
+      }
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var op = parseFloat(cs.opacity || '1');
+      if (isNaN(op) || op <= 0.02) return;
+
+      var dx = rect.left - vinylRect.left;
+      var dy = rect.top - vinylRect.top;
+      var dw = rect.width;
+      var dh = rect.height;
+      var rad = parseFloat(cs.borderRadius || '0') || 0;
+      var rot = parseRotationRadians(cs.transform);
+
+      ctx.save();
+      ctx.globalAlpha = op;
+      var blend = cs.mixBlendMode;
+      if (blend === 'screen' || blend === 'lighter' || blend === 'multiply' || blend === 'overlay') {
+        ctx.globalCompositeOperation = blend;
+      }
+      if (rot) {
+        var cx = dx + dw / 2;
+        var cy = dy + dh / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.translate(-cx, -cy);
+      }
+      if (rad > 2) {
+        var r = Math.min(rad, dw / 2, dh / 2);
+        ctx.beginPath();
+        if (r >= Math.min(dw, dh) * 0.48 && Math.abs(dw - dh) < 4) {
+          ctx.arc(dx + dw / 2, dy + dh / 2, r, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(dx + r, dy);
+          ctx.lineTo(dx + dw - r, dy);
+          ctx.quadraticCurveTo(dx + dw, dy, dx + dw, dy + r);
+          ctx.lineTo(dx + dw, dy + dh - r);
+          ctx.quadraticCurveTo(dx + dw, dy + dh, dx + dw - r, dy + dh);
+          ctx.lineTo(dx + r, dy + dh);
+          ctx.quadraticCurveTo(dx, dy + dh, dx, dy + dh - r);
+          ctx.lineTo(dx, dy + r);
+          ctx.quadraticCurveTo(dx, dy, dx + r, dy);
+        }
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') {
+        ctx.fillStyle = cs.backgroundColor;
+        ctx.fillRect(dx, dy, dw, dh);
+      }
+
+      var bgUrl = extractCssUrl(cs.backgroundImage);
+      if (bgUrl) {
+        var bgImg = findLoadedImgBySrc(bgUrl);
+        if (bgImg) {
+          var bgFit = cs.backgroundSize === 'contain' ? 'contain' : (cs.backgroundSize === '100% 100%' ? 'fill' : 'cover');
+          if (drawMediaFitted(ctx, bgImg, bgImg.naturalWidth, bgImg.naturalHeight, dx, dy, dw, dh, bgFit)) {
+            drawnRichMedia++;
+          }
+        }
+      }
+
+      var tag = el.tagName;
+      if (tag === 'CANVAS') {
+        if (el.width > 0 && el.height > 0) {
+          try {
+            ctx.drawImage(el, dx, dy, dw, dh);
+          } catch (e) {}
+        }
+      } else if (tag === 'VIDEO') {
+        if (el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0) {
+          var vFit = cs.objectFit || defaultFitMode || 'cover';
+          if (drawMediaFitted(ctx, el, el.videoWidth, el.videoHeight, dx, dy, dw, dh, vFit)) {
+            drawnRichMedia++;
+          }
+        }
+      } else if (tag === 'IMG') {
+        if (el.complete && el.naturalWidth > 0) {
+          var iFit = cs.objectFit || defaultFitMode || 'cover';
+          if (drawMediaFitted(ctx, el, el.naturalWidth, el.naturalHeight, dx, dy, dw, dh, iFit)) {
+            drawnRichMedia++;
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Pass 1: Native theme backgrounds inside CoverBackgroundContainer_ plus full-stage media/canvas
+    var bgNodes = vinyl.querySelectorAll(
+      '[class*="CoverBackgroundContainer_"], [class*="CoverBackgroundContainer_"] *, ' +
+      '[class*="ClassicPageContainer_"] > canvas, [class*="ClassicPageContainer_"] > video, ' +
+      '[class*="ClassicPageContainer_"] > img'
+    );
+    var drawnSet = typeof Set !== 'undefined' ? new Set() : null;
+    for (var i = 0; i < bgNodes.length; i++) {
+      var bn = bgNodes[i];
+      if (drawnSet) drawnSet.add(bn);
+      drawNodeVisual(bn, 'cover');
+    }
+
+    // Pass 2: Left-stage vinyl disc, album artwork, stylus/needle & custom creative foreground
+    var fgNodes = vinyl.querySelectorAll(
+      '[class*="VinylCoverContainer_"], [class*="VinylCoverContainer_"] *, ' +
+      '.vinyl, .vinyl *, [class*="Needle"], [class*="Needle"] *'
+    );
+    for (var j = 0; j < fgNodes.length; j++) {
+      var fn = fgNodes[j];
+      if (drawnSet && drawnSet.has(fn)) continue;
+      if (drawnSet) drawnSet.add(fn);
+      var fTag = fn.tagName;
+      if (fTag === 'IMG' || fTag === 'CANVAS' || fTag === 'VIDEO') {
+        drawNodeVisual(fn, 'contain');
+      } else {
+        var fcs = window.getComputedStyle(fn);
+        if (fcs.backgroundImage && fcs.backgroundImage !== 'none') {
+          drawNodeVisual(fn, 'cover');
+        }
+      }
+    }
+
+    // Verify rendered canvas actually has non-flat artwork/pixels (catch blank WebGL backbuffer)
+    var hasPixels = false;
+    var tainted = false;
+    var minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+    var anyAlpha = false;
+    var coords = [0.2, 0.5, 0.8];
+    try {
+      for (var pyi = 0; pyi < coords.length; pyi++) {
+        for (var pxi = 0; pxi < coords.length; pxi++) {
+          var px = Math.min(cw - 1, Math.max(0, Math.floor(cw * coords[pxi])));
+          var py = Math.min(ch - 1, Math.max(0, Math.floor(ch * coords[pyi])));
+          var d = ctx.getImageData(px, py, 1, 1).data;
+          if (d[3] > 8) {
+            anyAlpha = true;
+            if (d[0] < minR) minR = d[0];
+            if (d[0] > maxR) maxR = d[0];
+            if (d[1] < minG) minG = d[1];
+            if (d[1] > maxG) maxG = d[1];
+            if (d[2] < minB) minB = d[2];
+            if (d[2] > maxB) maxB = d[2];
+          }
+        }
+      }
+    } catch (e) {
+      tainted = true;
+    }
+
+    if (tainted) {
+      hasPixels = true;
+    } else if (anyAlpha) {
+      var variance = Math.max(maxR - minR, maxG - minG, maxB - minB);
+      hasPixels = (variance >= 4) || (drawnRichMedia > 0);
+    }
+
+    return {
+      canvas: canvas,
+      width: cw,
+      height: ch,
+      hasPixels: hasPixels
+    };
+  }
+
+  function mountNativeStageFreeze(vinyl, sourceCanvas) {
+    if (!vinyl || !sourceCanvas) return null;
+    clearNativeStageFreeze(0);
+    var freezeCanvas = document.createElement('canvas');
+    freezeCanvas.className = 'md3e-stage-freeze';
+    freezeCanvas.width = sourceCanvas.width;
+    freezeCanvas.height = sourceCanvas.height;
+    var fCtx = freezeCanvas.getContext('2d');
+    if (!fCtx) return null;
+    try {
+      fCtx.drawImage(sourceCanvas, 0, 0);
+    } catch (e) {
+      return null;
+    }
+    vinyl.classList.add('md3e-has-stage-freeze');
+    vinyl.appendChild(freezeCanvas);
+    nativeStageFreezeEl = freezeCanvas;
+    nativeStageFreezeTimer = setTimeout(function () {
+      nativeStageFreezeTimer = null;
+      clearNativeStageFreeze(0);
+    }, 850);
+    return freezeCanvas;
+  }
+
+  function scheduleNativeStageWarmCapture(delayMs) {
+    cancelNativeStageWarmCapture();
+    if (!isVinylOpenNow() || !isNativePlayerBgShowing()) return;
+    nativeStageWarmTimer = setTimeout(function () {
+      nativeStageWarmTimer = null;
+      if (!isVinylOpenNow() || !isNativePlayerBgShowing()) return;
+      var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
+      var snap = captureNativeStageCanvas(vinyl);
+      if (snap && snap.hasPixels) {
+        nativeStageSnapCache = {
+          key: getNativeStageSnapKey(),
+          canvas: snap.canvas,
+          width: snap.width,
+          height: snap.height
+        };
+      }
+    }, typeof delayMs === 'number' ? delayMs : 650);
+  }
+
+  function freezeNativeStageForClose(allowRetry) {
+    cancelNativeStageWarmCapture();
+    if (!isNativePlayerBgShowing()) return;
+    var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
+    if (!vinyl) return;
+
+    var key = getNativeStageSnapKey();
+    var snap = captureNativeStageCanvas(vinyl);
+    if (snap && snap.hasPixels) {
+      nativeStageSnapCache = {
+        key: key,
+        canvas: snap.canvas,
+        width: snap.width,
+        height: snap.height
+      };
+      mountNativeStageFreeze(vinyl, snap.canvas);
+      return;
+    }
+
+    if (nativeStageSnapCache && nativeStageSnapCache.key === key && nativeStageSnapCache.canvas) {
+      mountNativeStageFreeze(vinyl, nativeStageSnapCache.canvas);
+      return;
+    }
+
+    if (allowRetry !== false && typeof requestAnimationFrame === 'function') {
+      if (nativeStageCloseRaf && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(nativeStageCloseRaf);
+      }
+      nativeStageCloseRaf = requestAnimationFrame(function () {
+        nativeStageCloseRaf = 0;
+        freezeNativeStageForClose(false);
+      });
+    }
+  }
+
+  function syncNativeStageForPageState(ps) {
+    if (ps === 'opened') {
+      if (isNativePlayerBgShowing()) {
+        clearNativeStageFreeze(260);
+        scheduleNativeStageWarmCapture(650);
+      } else {
+        clearNativeStageFreeze(0);
+      }
+    } else if (ps === 'closing') {
+      cancelNativeStageWarmCapture();
+      if (!nativeStageFreezeEl || !nativeStageFreezeEl.isConnected) {
+        freezeNativeStageForClose();
+      }
+    } else if (ps === 'opening') {
+      showNativeStageFreezeForOpen();
+    } else if (ps === 'closed') {
+      clearNativeStageFreeze(0);
+    }
+  }
+
+  function showNativeStageFreezeForOpen() {
+    if (!isNativePlayerBgShowing()) return;
+    if (!nativeStageSnapCache || nativeStageSnapCache.key !== getNativeStageSnapKey() || !nativeStageSnapCache.canvas) {
+      return;
+    }
+    var vinyl = document.querySelector('[class*="VinylPageContainer_"]') || document.getElementById('vinyl-page-container');
+    if (vinyl) {
+      mountNativeStageFreeze(vinyl, nativeStageSnapCache.canvas);
+    }
+  }
+
   function beginVinylTransition(durationMs) {
     if (vinylTransitionTimer !== null) {
       clearTimeout(vinylTransitionTimer);
@@ -1011,6 +1485,13 @@ MD3E.MotionEngine = (function () {
     var fallbackUrl = trackerState.coverSrc || '';
     var targetUrl = (typeof coverUrl === 'string' && coverUrl) ? coverUrl : (trackerState.highResCover || fallbackUrl);
     if (targetUrl) {
+      if (targetUrl !== lastAmCoverUrl) {
+        nativeStageSnapCache = null;
+        cancelNativeStageWarmCapture();
+        if (isVinylOpenNow() && isNativePlayerBgShowing()) {
+          scheduleNativeStageWarmCapture(750);
+        }
+      }
       lastAmCoverUrl = targetUrl;
     }
 
@@ -1494,8 +1975,15 @@ MD3E.MotionEngine = (function () {
             detectVinylOpen();
             if (isVinylOpenNow()) {
               scheduleVinylSettled(1200);
+              if (isNativePlayerBgShowing()) {
+                clearNativeStageFreeze(260);
+                scheduleNativeStageWarmCapture(650);
+              } else {
+                clearNativeStageFreeze(0);
+              }
             } else {
               clearVinylSettled();
+              clearNativeStageFreeze(0);
             }
           }
         });
@@ -1736,6 +2224,7 @@ MD3E.MotionEngine = (function () {
 
   function triggerCloseVinylPage() {
     clearVinylToggleTimers();
+    freezeNativeStageForClose();
     beginVinylTransition(420);
     clearVinylSettled(true);
     var closeBtn = document.querySelector(
@@ -1757,6 +2246,7 @@ MD3E.MotionEngine = (function () {
     if (document.body) {
       document.body.classList.add('md3e-vinyl-open');
     }
+    showNativeStageFreezeForOpen();
     if (MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
       MD3E.LyricEngine.prepareForVinylOpen();
     }
@@ -1834,6 +2324,7 @@ MD3E.MotionEngine = (function () {
         '[class*="VinylPageContainer_"] .page-header .close-btn, ' +
         '#demo-close-player'
       )) {
+        freezeNativeStageForClose();
         beginVinylTransition(420);
         clearVinylSettled(true);
       }
@@ -1847,6 +2338,14 @@ MD3E.MotionEngine = (function () {
         if (!isVinylOpenNow() && MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
           MD3E.LyricEngine.prepareForVinylOpen();
         }
+      }
+    }, true);
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev && ev.key === 'Escape' && isVinylOpenNow()) {
+        freezeNativeStageForClose();
+        beginVinylTransition(420);
+        clearVinylSettled(true);
       }
     }, true);
 

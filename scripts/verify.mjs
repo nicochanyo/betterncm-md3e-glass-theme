@@ -809,6 +809,13 @@ function checkRegressionGuards() {
     vinylCss.includes('.line.md3e-duet-overlap .md3e-yrc-word') &&
     motionJs.includes('LAST_VINYL_KIND_KEY') &&
     motionJs.includes("vp.pageState === 'closing'") &&
+    vinylCss.includes('.md3e-stage-freeze') &&
+    vinylCss.includes('.md3e-stage-freeze.is-fading') &&
+    vinylCss.includes('.md3e-has-stage-freeze') &&
+    motionJs.includes('captureNativeStageCanvas') &&
+    motionJs.includes('freezeNativeStageForClose') &&
+    motionJs.includes('showNativeStageFreezeForOpen') &&
+    motionJs.includes('clearNativeStageFreeze') &&
     lyricJs.includes('TTML_LINE_LEAD_MS') &&
     lyricJs.includes('keepPrevAsOverlap') &&
     lyricJs.includes('hasOverlap') &&
