@@ -6471,15 +6471,20 @@ MD3E.MotionEngine = (function () {
               playerBgMode: bgVal === 'theme-bg' ? 'theme-bg' : 'cover-mesh'
             });
           }
+          syncModeDrawerStagePanel();
           return;
         }
         var toggleBtn = ev.target && ev.target.closest ? ev.target.closest('[data-toggle]') : null;
         if (toggleBtn) {
           var tKey = toggleBtn.getAttribute('data-toggle');
           var cur = peekCfg();
+          var curVal = (tKey === 'lyricDuetAlign' || tKey === 'lyricBgVocals')
+            ? (cur[tKey] !== false)
+            : Boolean(cur[tKey]);
           var patch = {};
-          patch[tKey] = !Boolean(cur[tKey]);
+          patch[tKey] = !curVal;
           MD3E.Config.set(patch);
+          syncModeDrawerStagePanel();
         }
       });
 
@@ -8464,10 +8469,27 @@ MD3E.MotionEngine = (function () {
     language: 1
   };
 
+  var DRAWER_CFG_KEYS = {
+    bgAudioReactive: 1,
+    bgAudioIntensity: 1,
+    lyricAmllTtml: 1,
+    lyricDuetAlign: 1,
+    lyricBgVocals: 1,
+    lyricRomaji: 1
+  };
+
   function hasStageCfgChange(changedKeys) {
     if (!Array.isArray(changedKeys) || !changedKeys.length) return true;
     for (var i = 0; i < changedKeys.length; i++) {
       if (STAGE_CFG_KEYS[changedKeys[i]]) return true;
+    }
+    return false;
+  }
+
+  function hasDrawerCfgChange(changedKeys) {
+    if (!Array.isArray(changedKeys) || !changedKeys.length) return true;
+    for (var i = 0; i < changedKeys.length; i++) {
+      if (DRAWER_CFG_KEYS[changedKeys[i]]) return true;
     }
     return false;
   }
@@ -8494,9 +8516,10 @@ MD3E.MotionEngine = (function () {
 
     if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
       MD3E.Config.subscribe(function (cfg, changedKeys) {
-        if (!hasStageCfgChange(changedKeys)) return;
-        syncVinylEffectState();
-        syncModeDrawerStagePanel();
+        var stageChanged = hasStageCfgChange(changedKeys);
+        var drawerChanged = stageChanged || hasDrawerCfgChange(changedKeys);
+        if (stageChanged) syncVinylEffectState();
+        if (drawerChanged) syncModeDrawerStagePanel();
       });
     }
     syncBodyClasses(MD3E.Config.get());

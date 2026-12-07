@@ -854,6 +854,10 @@ function checkRegressionGuards() {
     vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-yrc-clip') &&
     motionJs.includes('rect.top <= 4 && rect.height >= ((window.innerHeight || 600) - 16)') &&
     motionJs.includes('installKeepAliveParkGuard') &&
+    motionJs.includes('DRAWER_CFG_KEYS') &&
+    motionJs.includes('hasDrawerCfgChange') &&
+    motionJs.includes('bgAudioReactive: 1') &&
+    motionJs.includes('lyricRomaji: 1') &&
     !motionJs.includes('preserveDrawingBuffer = true') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
