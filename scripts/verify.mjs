@@ -784,6 +784,9 @@ function checkRegressionGuards() {
     shellCss.includes('@media (max-width: 1180px)') &&
     shellCss.includes('@media (max-width: 1060px)') &&
     /SearchWrapper_[\s\S]{0,180}max-width:\s*100%\s*!important;[\s\S]{0,80}min-width:\s*0\s*!important;/i.test(shellCss) &&
+    /\[class\^="Bar_"\][\s\S]{0,360}width:\s*auto\s*!important;[\s\S]{0,120}max-width:\s*100%\s*!important;/i.test(shellCss) &&
+    /\[class\*="Name_"\][\s\S]{0,600}max-width:\s*none\s*!important;/i.test(shellCss) &&
+    shellCss.includes('minmax(0, auto) 20px min-content !important;') &&
     fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
     fs.existsSync(path.join(DIST, '.betterncm-ignore')),

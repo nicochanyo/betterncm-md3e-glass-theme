@@ -528,6 +528,7 @@ body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"])
   border: none !important;
   border-radius: var(--md3e-radius-pill) !important;
   padding: 0 12px 0 6px !important;
+  width: auto !important;
   min-width: 0 !important;
   max-width: 100% !important;
   overflow: hidden !important;
@@ -542,8 +543,13 @@ body.md3e-glass-theme.md3e-light #page_pc_main_nav [class^="Bar_"]:not([class*="
   box-shadow: 0 2px 10px -4px rgba(18, 22, 36, 0.12) !important;
 }
 
-body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="Name_"] {
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="Name_"],
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="name" i]:not([class*="Avatar" i]):not([class*="Icon" i]):not([class*="Badge" i]):not([class*="Vip" i]),
+body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="Nick" i]:not([class*="Avatar" i]):not([class*="Icon" i]):not([class*="Badge" i]):not([class*="Vip" i]) {
+  width: auto !important;
+  max-width: none !important;
   min-width: 0 !important;
+  flex: 0 1 auto !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
@@ -583,7 +589,7 @@ body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
-    grid-template-columns: 30px 6px minmax(96px, 210px) 6px 32px minmax(6px, 1fr) minmax(0, auto) 12px min-content !important;
+    grid-template-columns: 30px 6px minmax(96px, 210px) 6px 32px minmax(8px, 1fr) minmax(0, auto) 22px min-content !important;
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"],
@@ -617,14 +623,14 @@ body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
-    grid-template-columns: 28px 6px minmax(88px, 172px) 6px 32px minmax(6px, 1fr) minmax(0, auto) 10px min-content !important;
+    grid-template-columns: 28px 6px minmax(88px, 172px) 6px 32px minmax(8px, 1fr) minmax(0, auto) 20px min-content !important;
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"],
   body.md3e-glass-theme #page_pc_main_nav [class*="MiniModeIconBar_"],
   body.md3e-glass-theme #page_pc_main_nav div[class*="BadgeWrapper_"],
   body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] {
-    gap: 6px !important;
+    gap: 7px !important;
   }
 
   body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
