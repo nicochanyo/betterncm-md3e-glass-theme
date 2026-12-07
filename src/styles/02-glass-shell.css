@@ -325,6 +325,9 @@ body.md3e-glass-theme.md3e-glass-deep-frost #page_pc_main_nav {
   backdrop-filter: none !important;
   border-bottom: none !important;
   box-shadow: none !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
   padding-right: 26px !important;
   overflow: visible !important;
   z-index: 60 !important;
@@ -333,6 +336,10 @@ body.md3e-glass-theme.md3e-glass-deep-frost #page_pc_main_nav {
 /* Override BetterNCM framework.css fixed IconBar/MiniModeIconBar widths so icons never wrap or clip */
 body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
   grid-template-columns: 32px 8px minmax(110px, 258px) 8px 36px minmax(8px, 1fr) auto 24px min-content !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"] {
@@ -414,6 +421,8 @@ body.md3e-glass-theme #page_pc_main_nav [class*="listening"] {
   border: none !important;
   border-radius: var(--md3e-radius-pill) !important;
   color: var(--md3e-on-surface) !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
   transition: transform 240ms var(--md3e-ease-spring-fast), background-color 180ms ease !important;
   -webkit-app-region: no-drag;
 }
@@ -445,6 +454,10 @@ body.md3e-glass-theme #page_pc_main_nav [class*="listening"]:active {
 body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"],
 body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"],
 body.md3e-glass-theme #page_pc_main_nav .searchbox:not([class*="cmd-input-wrapper"]) {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
   background: transparent !important;
   background-image: none !important;
   border: none !important;
@@ -469,6 +482,10 @@ body.md3e-glass-theme #page_pc_main_nav [class*="listening"]::after {
 
 body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] [class*="cmd-input-wrapper"],
 body.md3e-glass-theme #page_pc_main_nav [class*="DomWarpper_"] [class*="cmd-input-wrapper"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
   background-color: rgba(var(--md3e-specular-rgb), 0.08) !important;
   background-image: none !important;
   border: none !important;
@@ -496,6 +513,8 @@ body.md3e-glass-theme.md3e-light #page_pc_main_nav [class*="DomWarpper_"] [class
 }
 
 body.md3e-glass-theme #page_pc_main_nav [class*="SearchWrapper_"] input.cmd-input {
+  min-width: 0 !important;
+  width: 100% !important;
   color: var(--md3e-on-surface) !important;
 }
 
@@ -509,6 +528,10 @@ body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"])
   border: none !important;
   border-radius: var(--md3e-radius-pill) !important;
   padding: 0 12px 0 6px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
   white-space: nowrap !important;
   -webkit-app-region: no-drag;
   transition: transform 240ms var(--md3e-ease-spring-fast), background-color 180ms ease !important;
@@ -520,6 +543,9 @@ body.md3e-glass-theme.md3e-light #page_pc_main_nav [class^="Bar_"]:not([class*="
 }
 
 body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) [class*="Name_"] {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
 
@@ -546,6 +572,65 @@ body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] .cmd-ic
 
 body.md3e-glass-theme #page_pc_main_nav .cmd-icon-close:hover {
   color: #ff6b81 !important;
+}
+
+/* Responsive Narrow/Minimum Window Header Compacting (prevents search/voice/avatar overlap & close-button overflow) */
+@media (max-width: 1180px) {
+  body.md3e-glass-theme #page_pc_main_nav,
+  body.md3e-glass-theme.md3e-glass-ultra-fast #page_pc_main_nav,
+  body.md3e-glass-theme.md3e-glass-deep-frost #page_pc_main_nav {
+    padding-right: 18px !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
+    grid-template-columns: 30px 6px minmax(96px, 210px) 6px 32px minmax(6px, 1fr) minmax(0, auto) 12px min-content !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"],
+  body.md3e-glass-theme #page_pc_main_nav [class*="MiniModeIconBar_"],
+  body.md3e-glass-theme #page_pc_main_nav div[class*="BadgeWrapper_"],
+  body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] {
+    gap: 8px !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
+    max-width: 148px !important;
+    padding: 0 8px 0 4px !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class*="listening"] {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
+
+@media (max-width: 1120px) {
+  body.md3e-glass-theme [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"][class*="Container_"] {
+    min-width: 200px !important;
+  }
+}
+
+@media (max-width: 1060px) {
+  body.md3e-glass-theme #page_pc_main_nav,
+  body.md3e-glass-theme.md3e-glass-ultra-fast #page_pc_main_nav,
+  body.md3e-glass-theme.md3e-glass-deep-frost #page_pc_main_nav {
+    padding-right: 16px !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class*="HeaderRow_"] {
+    grid-template-columns: 28px 6px minmax(88px, 172px) 6px 32px minmax(6px, 1fr) minmax(0, auto) 10px min-content !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class*="IconBar_"],
+  body.md3e-glass-theme #page_pc_main_nav [class*="MiniModeIconBar_"],
+  body.md3e-glass-theme #page_pc_main_nav div[class*="BadgeWrapper_"],
+  body.md3e-glass-theme #page_pc_main_nav [class*="WindowOpBarContainer_"] {
+    gap: 6px !important;
+  }
+
+  body.md3e-glass-theme #page_pc_main_nav [class^="Bar_"]:not([class*="IconBar_"]):not([class*="SearchWrapper_"]) {
+    max-width: 120px !important;
+  }
 }
 
 /* --------------------------------------------------------------------------

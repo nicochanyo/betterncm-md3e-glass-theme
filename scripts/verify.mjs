@@ -781,9 +781,13 @@ function checkRegressionGuards() {
     studioJs.includes('betterncm.ncm.openUrl') &&
     studioJs.includes('md3e-qc-repo') &&
     studioJs.includes('md3e-qc-issues') &&
+    shellCss.includes('@media (max-width: 1180px)') &&
+    shellCss.includes('@media (max-width: 1060px)') &&
+    /SearchWrapper_[\s\S]{0,180}max-width:\s*100%\s*!important;[\s\S]{0,80}min-width:\s*0\s*!important;/i.test(shellCss) &&
+    fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
     fs.existsSync(path.join(DIST, '.betterncm-ignore')),
-    'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
+    'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
 }
