@@ -692,22 +692,6 @@ body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet .md3e-bg-vocal-line {
   text-align: right !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
-.md3e-ttml-stage .line.md3e-duet-overlap,
-.md3e-ttml-stage .line[data-md3e-overlap="1"] {
-  opacity: 1 !important;
-  filter: none !important;
-  color: rgba(255, 255, 255, 0.96) !important;
-  text-shadow: none !important;
-  transform: scale(1) translate3d(0, -3px, 0) !important;
-}
-
-.lyric.md3e-ttml-stage .line.md3e-duet-overlap > p,
-.lyric.md3e-ttml-stage .line[data-md3e-overlap="1"] > p {
-  color: #ffffff !important;
-}
-
 .md3e-bg-vocal-line {
   font-size: 0.62em !important;
   font-weight: 600 !important;
@@ -820,20 +804,20 @@ body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(
 }
 
 /* Zero-RenderSurface glyph-atlas soft blur for Balanced + Perf-Boost (eliminates 12 offscreen blur surfaces) */
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near],
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6,
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near] {
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near]:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-1:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-2:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-3:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-4:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near]:not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) {
   filter: none !important;
   color: transparent !important;
   text-shadow: 0 0 3.8px rgba(255, 255, 255, 0.94) !important;
@@ -860,22 +844,63 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   will-change: transform, opacity;
 }
 
+/* Keep active overlapping duet lines and ongoing x-bg backing vocals crisp (beating .md3e-near-1..6 and perf-boost blur) */
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"],
+.md3e-ttml-stage .line.md3e-duet-overlap,
+.md3e-ttml-stage .line[data-md3e-overlap="1"] {
+  opacity: 1 !important;
+  filter: none !important;
+  color: rgba(255, 255, 255, 0.96) !important;
+  text-shadow: none !important;
+  transform: scale(1) translate3d(0, -3px, 0) !important;
+}
+
+.lyric.md3e-ttml-stage .line.md3e-duet-overlap > p,
+.lyric.md3e-ttml-stage .line[data-md3e-overlap="1"] > p,
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-line,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line,
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-trans,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-trans,
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-roma,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-roma {
+  color: #ffffff !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-line .md3e-yrc-word,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line .md3e-yrc-word {
+  filter: none !important;
+  text-shadow: none !important;
+}
+
 /* Clock authority: prevent premature NCM React .current toggle from causing 1-frame scale bounce */
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.current:not(.md3e-active):not([data-md3e-active="1"]),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.active:not(.md3e-active):not([data-md3e-active="1"]) {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.active:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) {
   opacity: 0.46 !important;
   transform: scale(0.76) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not([class*="md3e-near-"]):not([data-md3e-near]),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not([class*="md3e-near-"]):not([data-md3e-near]) {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):not([class*="md3e-near-"]):not([data-md3e-near]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):not([class*="md3e-near-"]):not([data-md3e-near]) {
   opacity: 0.18 !important;
 }
 
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"])[data-md3e-near],
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"])[data-md3e-near] {
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"])[data-md3e-near],
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"])[data-md3e-near] {
   color: transparent !important;
   text-shadow: 0 0 3.8px rgba(255, 255, 255, 0.94) !important;
 }

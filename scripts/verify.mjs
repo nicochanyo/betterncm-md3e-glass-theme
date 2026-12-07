@@ -807,16 +807,26 @@ function checkRegressionGuards() {
     shellCss.includes('not(.md3e-vinyl-transitioning)') &&
     !vinylCss.includes('#md3e-player-bg.is-theme-transparent') &&
     vinylCss.includes('.line.md3e-duet-overlap .md3e-yrc-word') &&
+    motionJs.includes('var lastResourceId = null;') &&
+    motionJs.includes("var lastTrackId = '';") &&
+    !/function ensureStoreSubscription[\s\S]{0,400}var (lastResourceId|lastTrackId)\b/.test(motionJs) &&
+    motionJs.includes("type: 'page:vinylPage/onUpdate'") &&
     motionJs.includes('LAST_VINYL_KIND_KEY') &&
     motionJs.includes("vp.pageState === 'closing'") &&
     vinylCss.includes('.md3e-stage-freeze') &&
     vinylCss.includes('.md3e-stage-freeze.is-fading') &&
     vinylCss.includes('.md3e-has-stage-freeze') &&
+    vinylCss.indexOf('Keep active overlapping duet lines') > vinylCss.indexOf('Zero-RenderSurface glyph-atlas soft blur') &&
+    vinylCss.includes('.line.md3e-near-1:not(.md3e-duet-overlap):not([data-md3e-overlap="1"])') &&
     motionJs.includes('captureNativeStageCanvas') &&
     motionJs.includes('freezeNativeStageForClose') &&
     motionJs.includes('showNativeStageFreezeForOpen') &&
     motionJs.includes('clearNativeStageFreeze') &&
     lyricJs.includes('TTML_LINE_LEAD_MS') &&
+    lyricJs.includes('pendingSeekTargetMs') &&
+    lyricJs.includes('pendingSeekUntilPerf') &&
+    lyricJs.includes('isSeekJump') &&
+    lyricJs.includes('activeTtmlData.hasBgVocals') &&
     lyricJs.includes('keepPrevAsOverlap') &&
     lyricJs.includes('hasOverlap') &&
     lyricJs.includes("li.classList.contains('md3e-ttml-line')") &&
@@ -2768,7 +2778,268 @@ function unitTestLyricEngine() {
   LEO.onTrackChange('o_track_overlap_reset');
   assert.ok(code.includes('TTML_LINE_LEAD_MS') && code.includes('TTML_WORD_LEAD_MS'), 'Expected separate crisp TTML clock lead constants');
 
-  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji): PASS');
+  // 13) Seek desync guards: md3e:lyric-seek stale pre-seek rejection + progress-stream seek jump + pre-first-line seek
+  let seekNow = 50000;
+  const seekRafCbs = [];
+  const seekWinHandlers = {};
+  const seekReg = {};
+  const makeSeekLine = (dtStr, topPx, words) => {
+    const attrs = { 'data-time': dtStr };
+    return {
+      offsetTop: topPx,
+      offsetHeight: 50,
+      isConnected: true,
+      __md3eYrcWords: words,
+      __md3eYrcStartMs: parseFloat(dtStr) * 1000,
+      classList: makeClassList(['line', 'md3e-ttml-line', 'md3e-has-yrc']),
+      getAttribute: (a) => (Object.prototype.hasOwnProperty.call(attrs, a) ? attrs[a] : null),
+      setAttribute: (a, v) => { attrs[a] = String(v); },
+      removeAttribute: (a) => { delete attrs[a]; },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    };
+  };
+  const sWords0 = [{ el: makeWaapiSpan(), text: 'Alpha', startMs: 10000, durMs: 3000, endMs: 13000, state: 0, lastP: -1, lastMpStr: '', lastLong: false }];
+  const sWords1 = [{ el: makeWaapiSpan(), text: 'Beta', startMs: 15000, durMs: 3000, endMs: 18000, state: 0, lastP: -1, lastMpStr: '', lastLong: false }];
+  const sLine0 = makeSeekLine('10.000', 100, sWords0);
+  const sLine1 = makeSeekLine('15.000', 220, sWords1);
+  const sLines = [sLine0, sLine1];
+  const sUl = {
+    scrollTop: 0,
+    clientHeight: 360,
+    isConnected: true,
+    parentElement: mockHost,
+    style: {},
+    classList: makeClassList(['lyric', 'md3e-clock-driven', 'md3e-lyric-positioned']),
+    addEventListener: () => {},
+    querySelector: (sel) => (sel.indexOf('current') !== -1 ? (sLines.find((l) => l.classList.contains('current')) || null) : null),
+    querySelectorAll: (sel) => {
+      if (sel.indexOf('selected') !== -1) return [];
+      if (sel.indexOf('has-yrc') !== -1) return sLines.filter((l) => l.classList.contains('md3e-has-yrc'));
+      if (sel.indexOf('line') !== -1) return sLines;
+      return [];
+    },
+    scrollTo: (opts) => { sUl.scrollTop = opts && typeof opts.top === 'number' ? opts.top : 0; }
+  };
+  sLine0.parentElement = sUl;
+  sLine1.parentElement = sUl;
+  const seekSandbox = {
+    MD3E: {
+      Config: { get: () => ({ vinylGlass: true, perfBoost: true, lyricAmllTtml: true, lyricBgVocals: true, lyricDuetAlign: true }) },
+      MotionEngine: { getReduxStore: () => ({ getState: () => ({ playing: { playingState: 2 } }) }) }
+    },
+    performance: { now: () => seekNow },
+    document: {
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-perf-boost', 'md3e-is-playing']) },
+      createElement: (tag) => (tag === 'span' ? makeWaapiSpan() : makeDiv()),
+      getElementById: (id) => (id === 'mod_pc_lyric_record' ? sUl : null),
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      addEventListener: (evt, fn) => { seekWinHandlers[evt] = fn; },
+      legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { seekReg[ns + '.' + evt] = fn; } }
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
+    requestAnimationFrame: (cb) => { seekRafCbs.push(cb); return seekRafCbs.length; },
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  vm.runInNewContext(code, seekSandbox);
+  const LES = seekSandbox.MD3E.LyricEngine;
+  LES.start();
+  seekNow += 1500;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 10.60);
+  assert.equal(sLine0.classList.contains('md3e-active'), true, 'Expected line 0 active at 10.60s');
+  // Click-to-seek to 15.50s via md3e:lyric-seek
+  assert.equal(typeof seekWinHandlers['md3e:lyric-seek'], 'function');
+  seekWinHandlers['md3e:lyric-seek']({ detail: { time: 15.50 } });
+  assert.equal(sLine1.classList.contains('md3e-active'), true, 'Expected md3e:lyric-seek to activate line 1 at 15.50s');
+  // Stale pre-seek packet at 10.70s arriving 100ms later MUST be ignored
+  seekNow += 100;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 10.70);
+  assert.equal(sLine1.classList.contains('md3e-active'), true, 'Expected stale pre-seek PlayProgress packet NOT to snap back to line 0');
+  // Advance past pendingSeekUntilPerf, then simulate progress-stream jump (>700ms) with no Seek event back to 10.50s
+  seekNow += 700;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 10.50);
+  assert.equal(sLine0.classList.contains('md3e-active'), true, 'Expected progress-stream seek jump >700ms to jump back to line 0');
+  // Seek before first lyric line (0.50s < 10.00s) clears active state & resets scroll to top
+  sUl.scrollTop = 180;
+  seekNow += 200;
+  seekReg['audioplayer.Seek']('seek_pid', 0, 0, 0.50);
+  for (let sr = 0; sr < 120 && seekRafCbs.length > 0; sr++) {
+    seekNow += 16;
+    const sCb = seekRafCbs.shift();
+    if (typeof sCb === 'function') sCb(seekNow);
+  }
+  assert.equal(sLine0.classList.contains('md3e-active'), false, 'Expected seek before first lyric line to clear active highlight');
+  assert.equal(sUl.scrollTop, 0, 'Expected seek before first lyric line to scroll back to 0');
+
+  // 14) TTML duet + ongoing x-bg overlap retention across line advance
+  const makeFullNode = (tag) => {
+    const attrs = {};
+    const children = [];
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      classList: null,
+      children,
+      parentElement: null,
+      parentNode: null,
+      isConnected: true,
+      style: {
+        setProperty: (k, v) => { node.style[k] = v; },
+        removeProperty: (k) => { delete node.style[k]; }
+      },
+      textContent: '',
+      offsetTop: 0,
+      offsetHeight: 52,
+      animate: (kf, opts) => ({
+        currentTime: 0,
+        playState: 'running',
+        cancel: () => {},
+        pause: () => { node._paused = true; },
+        play: () => {},
+        effect: { getTiming: () => opts }
+      }),
+      appendChild: (ch) => {
+        if (ch && ch.tagName === 'FRAG') {
+          for (const fc of ch.children.slice()) node.appendChild(fc);
+          return ch;
+        }
+        ch.parentElement = node;
+        ch.parentNode = node;
+        children.push(ch);
+        if (children.length === 1) node.firstChild = ch;
+        return ch;
+      },
+      insertBefore: (ch, ref) => {
+        ch.parentElement = node;
+        ch.parentNode = node;
+        const idx = children.indexOf(ref);
+        if (idx === -1) children.push(ch);
+        else children.splice(idx, 0, ch);
+        return ch;
+      },
+      removeChild: (ch) => {
+        const idx = children.indexOf(ch);
+        if (idx !== -1) children.splice(idx, 1);
+        return ch;
+      },
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+      removeAttribute: (k) => { delete attrs[k]; },
+      addEventListener: () => {},
+      querySelector: (sel) => node.querySelectorAll(sel)[0] || null,
+      querySelectorAll: (sel) => {
+        const out = [];
+        const walk = (n) => {
+          for (const c of n.children || []) {
+            if (
+              (sel.indexOf('li.line') !== -1 && c.tagName === 'LI') ||
+              (sel.indexOf('current') !== -1 && c.classList && c.classList.contains('current')) ||
+              (sel.indexOf('has-yrc') !== -1 && c.classList && c.classList.contains('md3e-has-yrc')) ||
+              (sel.indexOf('selected') !== -1 && c.classList && c.classList.contains('selected'))
+            ) {
+              out.push(c);
+            }
+            walk(c);
+          }
+        };
+        walk(node);
+        return out;
+      },
+      scrollTo: (opts) => { node.scrollTop = opts && typeof opts.top === 'number' ? opts.top : 0; }
+    };
+    const clsBacking = new Set();
+    Object.defineProperty(node, 'className', {
+      get: () => Array.from(clsBacking).join(' '),
+      set: (v) => { clsBacking.clear(); String(v || '').split(/\s+/).filter(Boolean).forEach((c) => clsBacking.add(c)); }
+    });
+    node.classList = {
+      add: (...c) => c.forEach((x) => clsBacking.add(x)),
+      remove: (...c) => c.forEach((x) => clsBacking.delete(x)),
+      toggle: (x, f) => { const on = f === undefined ? !clsBacking.has(x) : Boolean(f); if (on) clsBacking.add(x); else clsBacking.delete(x); },
+      contains: (x) => clsBacking.has(x)
+    };
+    return node;
+  };
+  let ttmlNow = 80000;
+  const ttmlReg = {};
+  const tHost = makeFullNode('div');
+  tHost.clientHeight = 400;
+  const tNativeUl = makeFullNode('ul');
+  tNativeUl.className = 'lyric';
+  tHost.appendChild(tNativeUl);
+  const ttmlSandbox = {
+    MD3E: {
+      Config: { get: () => ({ vinylGlass: true, perfBoost: true, lyricAmllTtml: true, lyricBgVocals: true, lyricDuetAlign: true }) },
+      MotionEngine: { getReduxStore: () => ({ getState: () => ({ playing: { playingState: 2 } }) }) }
+    },
+    performance: { now: () => ttmlNow },
+    document: {
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-perf-boost', 'md3e-is-playing']) },
+      createElement: (tag) => makeFullNode(tag),
+      createDocumentFragment: () => makeFullNode('frag'),
+      getElementById: () => null,
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      addEventListener: () => {},
+      legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { ttmlReg[ns + '.' + evt] = fn; } }
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  vm.runInNewContext(code, ttmlSandbox);
+  const LET = ttmlSandbox.MD3E.LyricEngine;
+  LET.start();
+  const bgDuetTtmlXml =
+    '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">' +
+      '<head><metadata><ttm:agent type="person" xml:id="v1"/><ttm:agent type="other" xml:id="v2"/></metadata></head>' +
+      '<body><div>' +
+        '<p begin="00:01.000" end="00:02.400" ttm:agent="v1">' +
+          '<span begin="00:01.000" end="00:02.400">Main</span>' +
+          '<span ttm:role="x-bg" begin="00:02.500" end="00:05.800">(<span begin="00:02.600" end="00:05.600">Harmony</span>)</span>' +
+        '</p>' +
+        '<p begin="00:03.200" end="00:07.000" ttm:agent="v2">' +
+          '<span begin="00:03.200" end="00:07.000">DuetReply</span>' +
+        '</p>' +
+      '</div></body>' +
+    '</tt>';
+  const bgDuetData = LET.parseTtml(bgDuetTtmlXml);
+  assert.ok(bgDuetData && bgDuetData.lines.length === 2);
+  assert.equal(bgDuetData.lines[0].endMs, 5800, 'Expected x-bg endMs 5800 to extend line 0 endMs past <p end>');
+  const mountedUl = LET._ensureTtmlStage(tNativeUl, bgDuetData, [], 'duet_bg_overlap_song');
+  assert.ok(mountedUl && mountedUl.children.length === 2);
+  const tLi0 = mountedUl.children[0];
+  const tLi1 = mountedUl.children[1];
+  tLi0.offsetTop = 80;
+  tLi1.offsetTop = 180;
+  mountedUl.clientHeight = 360;
+  ttmlNow += 200;
+  ttmlReg['audioplayer.PlayProgress']('ttml_pid', 1.20);
+  assert.equal(tLi0.classList.contains('md3e-active'), true, 'Expected TTML line 0 active at 1.20s');
+  // Advance to 3.60s: duet line 1 is active while line 0 x-bg (2.5s..5.8s) is still mid-singing!
+  ttmlNow += 2400;
+  ttmlReg['audioplayer.PlayProgress']('ttml_pid', 3.60);
+  assert.equal(tLi1.classList.contains('md3e-active'), true, 'Expected TTML duet line 1 to become active at 3.60s');
+  assert.equal(tLi0.classList.contains('md3e-duet-overlap'), true, 'Expected line 0 with active x-bg to keep .md3e-duet-overlap');
+  assert.equal(tLi0.getAttribute('data-md3e-overlap'), '1', 'Expected line 0 with active x-bg to carry data-md3e-overlap="1"');
+  assert.equal(tLi0.__md3eBgWords[0].el.classList.contains('is-singing'), true, 'Expected ongoing x-bg word to keep sweeping while overlap is active');
+  // Advance past 5.80s (line 0 + x-bg finished) -> overlap clears
+  ttmlNow += 2800;
+  ttmlReg['audioplayer.PlayProgress']('ttml_pid', 6.40);
+  assert.equal(tLi0.classList.contains('md3e-duet-overlap'), false, 'Expected line 0 .md3e-duet-overlap to clear once x-bg ends');
+
+  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap): PASS');
 }
 
 function unitTestCoverTracker() {
@@ -3096,6 +3367,163 @@ function unitTestDualKawaseFluid() {
   console.log('[verify] DualKawaseFluid unit tests (WebGL2 Oklab Aurora + Cover-Mesh + gl_VertexID 6-pass 128/64/32 + zero-alloc morph + uContrast + 640x360 IGN): PASS');
 }
 
+function unitTestMotionPlaybarSpecialBg() {
+  const code = fs.readFileSync(path.join(SRC, 'core', 'motion-engine.js'), 'utf8');
+  const docListeners = {};
+  let closeClicks = 0;
+  let openClicks = 0;
+  let pageState = 'opened';
+
+  const makeClassList = (initial = []) => {
+    const set = new Set(initial);
+    return {
+      add: (...c) => c.forEach((x) => set.add(x)),
+      remove: (...c) => c.forEach((x) => set.delete(x)),
+      toggle: (x, force) => {
+        const next = force === undefined ? !set.has(x) : Boolean(force);
+        if (next) set.add(x); else set.delete(x);
+        return next;
+      },
+      contains: (x) => set.has(x)
+    };
+  };
+
+  const closeBtnEl = {
+    click: () => {
+      closeClicks++;
+      pageState = 'closed';
+    }
+  };
+  const coverTriggerEl = {
+    click: () => {
+      openClicks++;
+      pageState = 'opened';
+    }
+  };
+  const vinylEl = {
+    isConnected: true,
+    classList: makeClassList(['VinylPageContainer_demo']),
+    getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
+    querySelector: (sel) => (sel.indexOf('CoverPageContainer_') !== -1 ? {} : null),
+    querySelectorAll: () => [],
+    closest: () => null,
+    addEventListener: () => {},
+    appendChild: () => {},
+    removeChild: () => {}
+  };
+  const footerEl = {
+    isConnected: true,
+    classList: makeClassList(),
+    querySelector: (sel) => (sel.indexOf('miniVinylWrapper') !== -1 || sel.indexOf('tid_btn_pc_minibar_vinyl') !== -1 ? coverTriggerEl : null),
+    querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ left: 0, top: 640, width: 1280, height: 80 }),
+    addEventListener: () => {}
+  };
+  const barTarget = {
+    closest: (sel) => {
+      if (sel === 'footer') return footerEl;
+      return null;
+    }
+  };
+
+  const store = {
+    subscribe: () => () => {},
+    dispatch: () => {},
+    getState: () => ({
+      'page:vinylPage': { pageState },
+      'page:vinylEffect': { displayMode: 'creative_special', currentResourceId: 'res_monet' },
+      playing: { curTrack: { id: 'trk_monet' } }
+    })
+  };
+  footerEl.__reactFiber$test = { return: { memoizedProps: { store } } };
+
+  const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open']);
+  const sandbox = {
+    MD3E: {
+      Config: { get: () => ({ vinylGlass: true, appleMusicPlayer: true, motionIntensity: 'expressive', glare: false }), subscribe: () => () => {} },
+      I18n: { t: (k) => k },
+      CoverTracker: { getState: () => ({ highResCover: 'https://p1.music.126.net/a.jpg', coverSrc: 'https://p1.music.126.net/a.jpg' }) },
+      LyricEngine: { prepareForVinylOpen: () => {}, onVinylOpening: () => {}, scanNow: () => {} },
+      BgManager: { syncPlayerStageBackground: () => {}, syncAuroraAnimationState: () => {} }
+    },
+    localStorage: { getItem: () => 'special-bg', setItem: () => {} },
+    navigator: { hardwareConcurrency: 8 },
+    document: {
+      hidden: false,
+      images: [],
+      body: { classList: bodyClassList },
+      documentElement: { classList: makeClassList(), style: { setProperty: () => {} } },
+      getElementById: () => null,
+      addEventListener: (evt, fn) => {
+        if (!docListeners[evt]) docListeners[evt] = [];
+        docListeners[evt].push(fn);
+      },
+      removeEventListener: () => {},
+      createElement: () => ({
+        className: '',
+        classList: makeClassList(),
+        style: {},
+        getContext: () => ({ scale: () => {}, drawImage: () => {}, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} }),
+        appendChild: () => {}
+      }),
+      querySelector: (sel) => {
+        if (sel.indexOf('VinylPageContainer_') !== -1 && sel.indexOf('tid_vinyl_unfold_btn') === -1 && sel.indexOf('.page-footer') === -1) return vinylEl;
+        if (sel.indexOf('tid_vinyl_unfold_btn') !== -1) return closeBtnEl;
+        if (sel === 'footer') return footerEl;
+        return null;
+      },
+      querySelectorAll: () => []
+    },
+    window: {
+      innerHeight: 720,
+      innerWidth: 1280,
+      addEventListener: () => {},
+      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', transform: 'none', position: 'relative' }),
+      getSelection: () => ''
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
+    Image: function () { this.complete = false; this.naturalWidth = 0; },
+    CustomEvent: function (t, init) { this.type = t; this.detail = init && init.detail; },
+    Date,
+    Math,
+    Number,
+    String,
+    Boolean,
+    Object,
+    Array,
+    Set,
+    Map,
+    WeakMap,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  sandbox.window.document = sandbox.document;
+  vm.runInNewContext(code, sandbox);
+  sandbox.MD3E.MotionEngine.start();
+
+  // Trigger mousedown + mouseup on footer while player is opened in special-bg (previously threw ReferenceError on lastResourceId!)
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to close player without ReferenceError');
+
+  // Now toggle open from closed state
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(openClicks, 1, 'Expected special-bg playbar mouseup when closed to open player');
+  console.log('[verify] MotionEngine special-bg playbar toggle unit test: PASS');
+}
+
 checkChromium91Compat();
 checkBundleSyntaxAndZip();
 unitTestColorEngine();
@@ -3103,6 +3531,7 @@ unitTestI18n();
 unitTestCoverTracker();
 unitTestDualKawaseFluid();
 unitTestLyricEngine();
+unitTestMotionPlaybarSpecialBg();
 unitTestContextMenu();
 checkRegressionGuards();
 console.log('[verify] All checks passed.');
