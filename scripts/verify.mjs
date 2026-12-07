@@ -790,7 +790,8 @@ function checkRegressionGuards() {
     !contentCss.includes('.md3e-stage-opt-row') &&
     configJs.includes('playerCustomBg') &&
     studioJs.includes('playerCustomBg') &&
-    studioJs.includes('bgAudioReactive') &&
+    !studioJs.includes('bgAudioReactive') &&
+    !studioJs.includes('appleMusicPlayer') &&
     studioJs.includes('lyricAmllTtml') &&
     studioJs.includes('lyricDuetAlign') &&
     studioJs.includes('lyricBgVocals') &&
@@ -852,7 +853,11 @@ function checkRegressionGuards() {
     motionJs.includes('installKeepAliveParkGuard') &&
     motionJs.includes('DRAWER_CFG_KEYS') &&
     motionJs.includes('hasDrawerCfgChange') &&
-    motionJs.includes('bgAudioReactive: 1') &&
+    !motionJs.includes('data-toggle="bgAudioReactive"') &&
+    !motionJs.includes('data-toggle="appleMusicPlayer"') &&
+    motionJs.includes('md3e-drawer-group is-separated') &&
+    configJs.includes('next.appleMusicPlayer = true;') &&
+    configJs.includes('next.bgAudioReactive = false;') &&
     motionJs.includes('lyricRomaji: 1') &&
     !motionJs.includes('preserveDrawingBuffer = true') &&
     vinylCss.includes('.lyric:not(:hover):not(.md3e-lyric-scrolling) .line.md3e-near-1') &&

@@ -168,10 +168,11 @@ MD3E.Config = (function () {
     next.sidebarBrightness = clampNumber(next.sidebarBrightness, 50, 150, DEFAULT_CONFIG.sidebarBrightness);
     next.lyricBlur = Boolean(next.lyricBlur);
     next.playerCustomBg = next.playerCustomBg !== false;
+    next.appleMusicPlayer = true;
     next.playerBgBrightness = clampNumber(next.playerBgBrightness, 40, 160, DEFAULT_CONFIG.playerBgBrightness);
     next.playerBgContrast = clampNumber(next.playerBgContrast, 50, 160, DEFAULT_CONFIG.playerBgContrast);
     next.playerBgScrim = clampNumber(next.playerBgScrim, 0, 85, DEFAULT_CONFIG.playerBgScrim);
-    next.bgAudioReactive = Boolean(next.bgAudioReactive);
+    next.bgAudioReactive = false;
     next.bgAudioIntensity = clampNumber(next.bgAudioIntensity, 20, 160, DEFAULT_CONFIG.bgAudioIntensity);
     next.lyricAmllTtml = Boolean(next.lyricAmllTtml);
     next.lyricDuetAlign = next.lyricDuetAlign !== false;
