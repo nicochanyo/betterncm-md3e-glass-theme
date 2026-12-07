@@ -817,12 +817,20 @@ function checkRegressionGuards() {
     motionJs.includes('preserveDrawingBuffer = true') &&
     motionJs.includes('getEffectiveOpacity') &&
     motionJs.includes('isLiveNativeStageReady') &&
+    motionJs.includes('probeMediaHasArtwork') &&
+    motionJs.includes('variance >= 16') &&
+    !motionJs.includes('avgLuma >= 14') &&
     motionJs.includes('waitForNativeStageReadyAndClear') &&
+    motionJs.includes('function getNativeStageSnapKey') &&
+    motionJs.includes('getNativeStageBgKey') &&
     motionJs.includes('readyStreak') &&
     motionJs.includes('md3e-freeze-opening') &&
     motionJs.includes('md3e-freeze-closing') &&
+    motionJs.includes('md3e-freeze-full') &&
     vinylCss.includes('.md3e-freeze-opening') &&
     vinylCss.includes('.md3e-freeze-closing') &&
+    vinylCss.includes('.md3e-freeze-full') &&
+    vinylCss.includes('CoverBackgroundContainer_"] > :not([class*="ClassicPageContainer_"]):not([class*="CommentTabContainer_"])') &&
     vinylCss.includes('.md3e-has-stage-freeze [class*="CoverBackgroundContainer_"] > .mask') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
@@ -3420,6 +3428,38 @@ function unitTestMotionPlaybarSpecialBg() {
     playerBgMode: 'cover-mesh'
   };
 
+  let mockNow = 10000;
+  let nextTimerId = 1;
+  const mockTimers = new Map();
+  const rafQueue = [];
+  const storeSubCallbacks = [];
+  let currentTrackId = 'trk_monet';
+  const MockDate = class extends Date {
+    static now() { return mockNow; }
+  };
+  const advanceMockClock = (ms) => {
+    mockNow += ms;
+    let safety = 0;
+    while (safety++ < 64) {
+      let ran = false;
+      for (const [id, entry] of Array.from(mockTimers.entries())) {
+        if (entry.runAt <= mockNow) {
+          mockTimers.delete(id);
+          entry.fn();
+          ran = true;
+        }
+      }
+      if (!ran) break;
+    }
+  };
+  const flushRafTicks = (count = 1, stepMs = 16) => {
+    for (let i = 0; i < count; i++) {
+      mockNow += stepMs;
+      const batch = rafQueue.splice(0, rafQueue.length);
+      for (const cb of batch) cb(mockNow);
+    }
+  };
+
   const makeClassList = (initial = []) => {
     const set = new Set(initial);
     return {
@@ -3465,20 +3505,82 @@ function unitTestMotionPlaybarSpecialBg() {
     parentElement: hiddenParent,
     __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundImage: 'none' },
     classList: makeClassList(),
-    closest: (sel) => (sel && sel.indexOf('CoverBackgroundContainer_') !== -1 ? null : null),
+    closest: () => null,
     getBoundingClientRect: () => ({ left: 260, top: 200, width: 48, height: 48, right: 308, bottom: 248 })
   };
+  const coverBgHostEl = {
+    tagName: 'DIV',
+    className: 'CoverBackgroundContainer_demo',
+    classList: makeClassList(['CoverBackgroundContainer_demo']),
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundImage: 'none', backgroundColor: 'rgba(0, 0, 0, 0)' },
+    closest: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
+  };
+  const liveMonetCanvas = {
+    tagName: 'CANVAS',
+    id: '',
+    className: 'monet-bg-canvas',
+    classList: makeClassList(['monet-bg-canvas']),
+    width: 1280,
+    height: 720,
+    __pixelMode: 'artwork',
+    parentElement: coverBgHostEl,
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundImage: 'none' },
+    closest: (sel) => (sel && sel.indexOf('CoverBackgroundContainer_') !== -1 ? coverBgHostEl : null),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
+  };
+  const largeFallbackImg = {
+    tagName: 'IMG',
+    id: '',
+    className: 'bg-fallback-img',
+    classList: makeClassList(['bg-fallback-img']),
+    width: 1280,
+    height: 720,
+    naturalWidth: 1280,
+    naturalHeight: 720,
+    complete: true,
+    __pixelMode: 'artwork',
+    parentElement: coverBgHostEl,
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundImage: 'none' },
+    closest: (sel) => (sel && sel.indexOf('CoverBackgroundContainer_') !== -1 ? coverBgHostEl : null),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
+  };
+  let vinylStageFreezeEl = null;
   const vinylEl = {
     isConnected: true,
+    firstChild: coverBgHostEl,
     classList: makeClassList(['VinylPageContainer_demo']),
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundColor: 'rgb(30, 74, 103)' },
     getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
-    querySelector: (sel) => (sel.indexOf('CoverPageContainer_') !== -1 ? {} : null),
-    querySelectorAll: (sel) => (sel === '*' ? [ghostAvatarImg] : []),
+    querySelector: (sel) => {
+      if (sel.indexOf('CoverPageContainer_') !== -1) return {};
+      if (sel.indexOf('CoverBackgroundContainer_') !== -1) return coverBgHostEl;
+      return null;
+    },
+    querySelectorAll: (sel) => {
+      if (sel === '*') return [coverBgHostEl, liveMonetCanvas, largeFallbackImg, ghostAvatarImg];
+      if (sel === 'canvas, video, img') return [liveMonetCanvas, largeFallbackImg];
+      return [];
+    },
     closest: () => null,
     addEventListener: () => {},
-    appendChild: () => {},
-    removeChild: () => {}
+    insertBefore: (el) => {
+      el.parentNode = vinylEl;
+      el.isConnected = true;
+      vinylStageFreezeEl = el;
+    },
+    appendChild: (el) => {
+      el.parentNode = vinylEl;
+      el.isConnected = true;
+      vinylStageFreezeEl = el;
+    },
+    removeChild: (el) => {
+      el.parentNode = null;
+      el.isConnected = false;
+      if (vinylStageFreezeEl === el) vinylStageFreezeEl = null;
+    }
   };
+  coverBgHostEl.parentElement = vinylEl;
   hiddenParent.parentElement = vinylEl;
   const footerEl = {
     isConnected: true,
@@ -3496,22 +3598,79 @@ function unitTestMotionPlaybarSpecialBg() {
   };
 
   const store = {
-    subscribe: () => () => {},
+    subscribe: (cb) => {
+      storeSubCallbacks.push(cb);
+      return () => {};
+    },
     dispatch: () => {},
     getState: () => ({
       'page:vinylPage': { pageState },
       'page:vinylEffect': { displayMode: 'creative_special', currentResourceId: 'res_monet' },
-      playing: { curTrack: { id: 'trk_monet' } }
+      playing: { curTrack: { id: currentTrackId } }
     })
   };
-  footerEl.__reactFiber$test = { return: { memoizedProps: { store } } };
+  const notifyStoreState = (nextState, nextTrackId) => {
+    pageState = nextState;
+    if (nextTrackId) currentTrackId = nextTrackId;
+    for (const cb of storeSubCallbacks) cb();
+  };
+  footerEl.__reactFiber$test = { memoizedProps: { store }, return: { memoizedProps: { store } } };
 
   const snapCtxDrawCalls = [];
   const glCalls = [];
+  function createMock2DCanvas() {
+    let drawnMedia = null;
+    return {
+      className: '',
+      classList: makeClassList(),
+      style: {},
+      getAttribute: () => null,
+      getContext: () => ({
+        scale: () => {},
+        drawImage: (media) => {
+          snapCtxDrawCalls.push(media);
+          drawnMedia = media;
+        },
+        getImageData: (x, y, w, h) => {
+          const mode = (drawnMedia && drawnMedia.__pixelMode) || (drawnMedia && drawnMedia.__mockMode) || 'empty';
+          const len = Math.max(1, (w || 1) * (h || 1));
+          const data = new Uint8ClampedArray(len * 4);
+          for (let i = 0; i < len; i++) {
+            const off = i * 4;
+            if (mode === 'teal') {
+              // Flat #1e4a67 teal clear frame: variance === 0, avgLuma === 69
+              data[off] = 30;
+              data[off + 1] = 74;
+              data[off + 2] = 103;
+              data[off + 3] = 255;
+            } else if (mode === 'artwork') {
+              const isWarm = (w > 1) ? (i % 2 === 0) : (x > 500);
+              data[off] = isWarm ? 230 : 45;
+              data[off + 1] = isWarm ? 165 : 130;
+              data[off + 2] = isWarm ? 120 : 175;
+              data[off + 3] = 255;
+            }
+          }
+          return { data };
+        },
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        clip: () => {},
+        arc: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        quadraticCurveTo: () => {},
+        fillRect: () => {}
+      }),
+      appendChild: () => {}
+    };
+  }
   function MockHTMLCanvasElement() {}
   MockHTMLCanvasElement.prototype.getContext = function (type, attrs) {
     glCalls.push({ id: this.id || '', type, attrs: attrs ? Object.assign({}, attrs) : null });
-    return { scale: () => {}, drawImage: (media) => { snapCtxDrawCalls.push(media); }, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} };
+    return createMock2DCanvas().getContext('2d');
   };
 
   const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open']);
@@ -3541,19 +3700,17 @@ function unitTestMotionPlaybarSpecialBg() {
       images: [],
       body: { classList: bodyClassList },
       documentElement: { classList: makeClassList(), style: { setProperty: () => {} } },
-      getElementById: () => null,
+      getElementById: (id) => (id === 'root' ? footerEl : null),
       addEventListener: (evt, fn) => {
         if (!docListeners[evt]) docListeners[evt] = [];
         docListeners[evt].push(fn);
       },
       removeEventListener: () => {},
-      createElement: () => ({
-        className: '',
-        classList: makeClassList(),
-        style: {},
-        getContext: () => ({ scale: () => {}, drawImage: (media) => { snapCtxDrawCalls.push(media); }, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} }),
-        appendChild: () => {}
-      }),
+      createElement: () => {
+        const c = createMock2DCanvas();
+        c.__mockMode = 'artwork';
+        return c;
+      },
       querySelector: (sel) => {
         if (sel.indexOf('VinylPageContainer_') !== -1 && sel.indexOf('tid_vinyl_unfold_btn') === -1 && sel.indexOf('.page-footer') === -1 && sel.indexOf('.close') === -1) return vinylEl;
         if (sel.indexOf('tid_vinyl_unfold_btn') !== -1) return closeBtnEl;
@@ -3561,7 +3718,7 @@ function unitTestMotionPlaybarSpecialBg() {
         if (sel === 'footer') return footerEl;
         return null;
       },
-      querySelectorAll: () => []
+      querySelectorAll: (sel) => (sel === '.md3e-stage-freeze' && vinylStageFreezeEl ? [vinylStageFreezeEl] : [])
     },
     window: {
       innerHeight: 720,
@@ -3573,7 +3730,7 @@ function unitTestMotionPlaybarSpecialBg() {
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
     Image: function () { this.complete = false; this.naturalWidth = 0; },
     CustomEvent: function (t, init) { this.type = t; this.detail = init && init.detail; },
-    Date,
+    Date: MockDate,
     Math,
     Number,
     String,
@@ -3583,10 +3740,17 @@ function unitTestMotionPlaybarSpecialBg() {
     Set,
     Map,
     WeakMap,
-    requestAnimationFrame: () => 1,
+    requestAnimationFrame: (cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    },
     cancelAnimationFrame: () => {},
-    setTimeout,
-    clearTimeout,
+    setTimeout: (fn, delay) => {
+      const id = nextTimerId++;
+      mockTimers.set(id, { fn, runAt: mockNow + (delay || 0) });
+      return id;
+    },
+    clearTimeout: (id) => { mockTimers.delete(id); },
     setInterval: () => 0
   };
   sandbox.window.document = sandbox.document;
@@ -3614,8 +3778,32 @@ function unitTestMotionPlaybarSpecialBg() {
   assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to click tid_vinyl_unfold_btn');
   assert.equal(parentCloseClicks, 0, 'Expected priority lookup NOT to click outer .close div before tid_vinyl_unfold_btn');
   assert.equal(snapCtxDrawCalls.indexOf(ghostAvatarImg), -1, 'Expected ghost avatar inside opacity:0 ancestor NOT to be drawn into freeze snapshot');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), true, 'Expected closing freeze curtain mounted after capturing live Monet canvas');
+  notifyStoreState('closed');
+  assert.equal(vinylEl.classList.contains('md3e-has-stage-freeze'), false, 'Expected closing freeze cleared once page reaches closed state');
 
-  // Now toggle open from closed state
+  // Re-open on a DIFFERENT track under the same Artist/Monet resource -> falls back to bgCanvas (non-full, keeps md3e-freeze-opening without md3e-freeze-full)
+  notifyStoreState('opening', 'trk_other');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected opening freeze curtain mounted across song switch via bgCanvas fallback');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-full'), false, 'Expected bg-only fallback on song switch NOT to hide new track vinyl disc');
+
+  // Phase A: NCM reloads large canvas with flat solid #1e4a67 teal clear frame alongside loaded large fallback <img>
+  liveMonetCanvas.__pixelMode = 'teal';
+  notifyStoreState('opened', 'trk_other');
+  advanceMockClock(150);
+  flushRafTicks(3, 24);
+  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected flat solid #1e4a67 teal frame + fallback img NOT to drop freeze curtain early');
+
+  // Phase B: Live Monet textures finish loading (variance >= 16) -> 2 rAF ticks confirm readiness and crossfade clears cleanly
+  liveMonetCanvas.__pixelMode = 'artwork';
+  flushRafTicks(2, 24);
+  advanceMockClock(32);
+  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), false, 'Expected freeze opening curtain cleared after 2 varied artwork frames');
+  advanceMockClock(280);
+  assert.equal(vinylEl.classList.contains('md3e-has-stage-freeze'), false, 'Expected stage freeze cleanly detached after fadeout');
+
+  // Also toggle open from closed state via footer click when same track matches full snapshot
+  notifyStoreState('closed', 'trk_other');
   for (const fn of docListeners.mousedown || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
   }
@@ -3623,12 +3811,20 @@ function unitTestMotionPlaybarSpecialBg() {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
   assert.equal(openClicks, 1, 'Expected special-bg playbar mouseup when closed to open player');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected opening freeze mounted on footer expand');
+  notifyStoreState('opened', 'trk_other');
+  advanceMockClock(150);
+  flushRafTicks(2, 24);
+  advanceMockClock(32);
+  advanceMockClock(280);
+  mockTimers.clear();
 
   // Changing playerBgMode under special-bg MUST remain auto-yielded to native special background (never force-overriding special themes)
   sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh' });
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
   assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), false, 'Expected no leaked md3e-freeze-opening class on vinylEl');
   assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), false, 'Expected no leaked md3e-freeze-closing class on vinylEl');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-full'), false, 'Expected no leaked md3e-freeze-full class on vinylEl');
 
   console.log('[verify] MotionEngine special-bg playbar toggle & yield unit test: PASS');
 }
