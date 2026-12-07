@@ -376,6 +376,7 @@ MD3E.MotionEngine = (function () {
           } else {
             if (ps === 'opening') {
               vinylClosingUntil = 0;
+              syncVinylEffectState(store);
               if (MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
                 MD3E.LyricEngine.prepareForVinylOpen();
               }
@@ -751,6 +752,16 @@ MD3E.MotionEngine = (function () {
       }
     }
 
+    var isYield = document.body.classList.contains('md3e-player-native-bg-yield');
+    var activeBg = cfg.playerCustomBg === false ? 'native' : (cfg.playerBgMode === 'theme-bg' ? 'theme-bg' : 'cover-mesh');
+    var intensityVal = cfg.bgAudioIntensity != null ? Number(cfg.bgAudioIntensity) : 100;
+    var nextSig = (cfg.language || '') + '|' + (drawerStageCollapsed ? 1 : 0) + '|' + (isYield ? 1 : 0) + '|' + activeBg + '|' +
+      (cfg.appleMusicPlayer ? 1 : 0) + '|' + (cfg.bgAudioReactive ? 1 : 0) + '|' + (cfg.lyricAmllTtml ? 1 : 0) + '|' +
+      (cfg.lyricDuetAlign !== false ? 1 : 0) + '|' + (cfg.lyricBgVocals !== false ? 1 : 0) + '|' + (cfg.lyricRomaji ? 1 : 0) + '|' +
+      intensityVal + '|' + (cfg.playerCustomBg !== false ? 1 : 0);
+    if (box.__md3eSig === nextSig) return;
+    box.__md3eSig = nextSig;
+
     box.classList.toggle('is-collapsed', drawerStageCollapsed);
     var titleEl = box.querySelector('.md3e-drawer-stage-title');
     if (titleEl) titleEl.textContent = drawerTr('drawerStage.title', 'MD3E 舞台與背景');
@@ -760,7 +771,6 @@ MD3E.MotionEngine = (function () {
         ? drawerTr('drawerStage.expand', '展開')
         : drawerTr('drawerStage.fold', '收合');
     }
-    var isYield = document.body.classList.contains('md3e-player-native-bg-yield');
     var badgeEl = box.querySelector('.md3e-drawer-stage-badge');
     if (badgeEl) {
       badgeEl.textContent = drawerTr('drawerStage.yieldHint', '原版特效背景');
@@ -768,8 +778,6 @@ MD3E.MotionEngine = (function () {
     }
     var rowLabel = box.querySelector('.md3e-drawer-row-label');
     if (rowLabel) rowLabel.textContent = drawerTr('drawerStage.bgLabel', '播放頁背景');
-
-    var activeBg = cfg.playerCustomBg === false ? 'native' : (cfg.playerBgMode === 'theme-bg' ? 'theme-bg' : 'cover-mesh');
     var bgLabels = {
       'cover-mesh': drawerTr('drawerStage.bgMesh', '流光混色'),
       'theme-bg': drawerTr('drawerStage.bgTheme', '跟隨主題'),
@@ -805,7 +813,6 @@ MD3E.MotionEngine = (function () {
     if (sliderRow) sliderRow.classList.toggle('is-visible', showSlider);
     var sliderLabel = box.querySelector('.md3e-drawer-slider-label');
     if (sliderLabel) sliderLabel.textContent = drawerTr('drawerStage.intensity', '律動強度');
-    var intensityVal = cfg.bgAudioIntensity != null ? Number(cfg.bgAudioIntensity) : 100;
     var rangeInput = box.querySelector('input[data-range="bgAudioIntensity"]');
     if (rangeInput && document.activeElement !== rangeInput) {
       rangeInput.value = String(intensityVal);

@@ -800,7 +800,12 @@ function checkRegressionGuards() {
     vinylCss.includes('md3e-player-native-bg-yield') &&
     vinylCss.includes('md3e-player-bg-native') &&
     /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\):not\(\.refined-now-playing\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
-    /\.page-header\s*\{[^}]*z-index:\s*20\s*!important;/i.test(vinylCss) &&
+    /\.page-header\s*\{[^}]*z-index:\s*50\s*!important;/i.test(vinylCss) &&
+    !/\.page-header\s*\{[^}]*position:\s*relative/i.test(vinylCss) &&
+    !bgMgrJs.includes("document.documentElement.style.setProperty('--md3e-audio-pulse'") &&
+    bgCss.includes('not(.md3e-vinyl-transitioning):not(.md3e-player-bg-theme)') &&
+    vinylCss.includes('#md3e-player-bg.is-theme-transparent') &&
+    lyricJs.includes("li.classList.contains('md3e-ttml-line')") &&
     motionJs.includes('syncModeDrawerStagePanel') &&
     !motionJs.includes('syncModeSwitcherShieldBanner') &&
     motionJs.includes("panel.querySelector('.effect-wrapper')") &&
@@ -2694,6 +2699,43 @@ function unitTestLyricEngine() {
   const parsedYroma = LEO.parseRomaLrc('', '[5100,1200](5100,300,0)ki(5400,400,0)mi');
   assert.equal(parsedYroma.length, 1);
   assert.equal(parsedYroma[0].text, 'kimi');
+
+  // 11) Namespace-prefixed m:role="x-bg" / m:role="x-roman", nested wrapper timed <span>, standalone <p ttm:role="x-bg">, x-bg tail extension, and YRC protection on .md3e-ttml-line
+  const edgeTtml =
+    '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:m="http://www.w3.org/ns/ttml#metadata">' +
+      '<body><div>' +
+        '<p begin="00:01.000" end="00:03.000" m:agent="v1">' +
+          '<span begin="00:01.000" end="00:02.800">' +
+            '<span begin="00:01.000" end="00:01.500">Boku</span> <span begin="00:01.500" end="00:02.500">no</span>' +
+          '</span>' +
+          '<span m:role="x-roman">boku no</span>' +
+          '<span m:role="x-bg" begin="00:02.400" end="00:04.200">(<span begin="00:02.450" end="00:04.100">yeah</span>)</span>' +
+        '</p>' +
+        '<p begin="00:04.500" end="00:06.000" m:role="x-bg">' +
+          '<span begin="00:04.550" end="00:05.900">ahhh</span>' +
+        '</p>' +
+      '</div></body>' +
+    '</tt>';
+  const parsedEdge = LEO.parseTtml(edgeTtml);
+  assert.ok(parsedEdge && parsedEdge.lines.length === 2, 'Expected edge TTML with m:role & wrapper span to parse 2 lines');
+  assert.equal(parsedEdge.lines[0].words.length, 2, 'Expected nested wrapper <span> NOT to swallow syllable spans');
+  assert.equal(parsedEdge.lines[0].roman, 'boku no', 'Expected custom prefix m:role="x-roman" to resolve');
+  assert.equal(parsedEdge.lines[0].bgVocals.length, 1, 'Expected custom prefix m:role="x-bg" to resolve');
+  assert.equal(parsedEdge.lines[0].endMs, 4200, 'Expected line endMs to extend when x-bg ends after <p end>');
+  assert.equal(parsedEdge.lines[1].text, '', 'Expected standalone <p m:role="x-bg"> to empty main text');
+  assert.equal(parsedEdge.lines[1].bgVocals.length, 1, 'Expected standalone <p m:role="x-bg"> to populate bgVocals');
+
+  const fakeYrcDiv = { classList: makeClassList(['md3e-yrc-line']), parentNode: null };
+  const fakeTtmlLi = {
+    classList: makeClassList(['line', 'md3e-ttml-line']),
+    getAttribute: (a) => (a === 'data-time' ? '1.000' : null),
+    querySelector: (sel) => (sel === '.md3e-yrc-line' ? fakeYrcDiv : null),
+    removeChild: (child) => { if (child === fakeYrcDiv) fakeYrcDiv.removed = true; }
+  };
+  fakeYrcDiv.parentNode = fakeTtmlLi;
+  const resGuard = LEO._hydrateSingleLine(fakeTtmlLi, 'sig_test', 0, {}, 0, 0);
+  assert.equal(resGuard.hydrated, false, 'Expected hydrateSingleLine to skip .md3e-ttml-line');
+  assert.equal(Boolean(fakeYrcDiv.removed), false, 'Expected .md3e-yrc-line on TTML line NEVER to be removed by YRC fallback');
 
   console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji): PASS');
 }

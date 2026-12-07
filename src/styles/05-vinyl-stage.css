@@ -11,11 +11,11 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   isolation: isolate;
 }
 
-/* Opaque base surface only when MD3E custom player backdrop is active */
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #vinyl-page-container,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] {
+/* Opaque base surface only when MD3E custom player backdrop overrides the main theme backdrop */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) #page_pc_songplay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) #vinyl-page-container,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) .VinylPageContainer_v1ep2mqc,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) [class*="VinylPageContainer_"] {
   background: rgb(var(--md3e-surface-lowest-rgb)) !important;
 }
 
@@ -35,7 +35,7 @@ body.md3e-player-native-bg-yield #md3e-player-bg {
   overflow: hidden;
   contain: strict;
   background: rgb(var(--md3e-surface-lowest-rgb));
-  transition: background-color 480ms var(--md3e-ease-effects);
+  transition: opacity 280ms var(--md3e-ease-effects), background-color 360ms var(--md3e-ease-effects);
 }
 
 .md3e-player-bg-layer {
@@ -199,6 +199,26 @@ body:not(.md3e-aurora-dynamic) #md3e-player-bg-aurora .md3e-aurora-orb {
   background: transparent !important;
 }
 
+/* Follow Theme Mode: seamlessly reveal underlying #md3e-bg-stage with gentle scrim and zero duplicate GPU layer */
+#md3e-player-bg.is-theme-transparent {
+  background: transparent !important;
+}
+
+#md3e-player-bg.is-theme-transparent .md3e-player-bg-layer,
+#md3e-player-bg.is-theme-transparent #md3e-player-bg-aurora,
+#md3e-player-bg.is-theme-transparent #md3e-player-fluid,
+#md3e-player-bg.is-theme-transparent .md3e-bg-dither {
+  display: none !important;
+}
+
+#md3e-player-bg.is-theme-transparent .md3e-player-bg-scrim {
+  background: radial-gradient(
+    ellipse at 32% 45%,
+    rgba(0, 0, 0, var(--md3e-player-scrim-inner, 0.14)) 0%,
+    rgba(0, 0, 0, var(--md3e-player-scrim-outer, 0.36)) 100%
+  ) !important;
+}
+
 /* Neutralize NCM v3 flickering native cover canvas/bg layers inside VinylPage when MD3E player backdrop is active */
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > .mask,
@@ -223,22 +243,24 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   pointer-events: none !important;
 }
 
-/* Keep stage content above #md3e-player-bg and keep .page-header controls above stage */
+/* Keep stage content above #md3e-player-bg and keep .page-header controls above stage without overriding native position */
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] .page-header,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay .page-header {
-  position: relative;
-  z-index: 20 !important;
+  z-index: 50 !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="ClassicPageContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentTabContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="ClassicPageContainer_"],
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="CommentTabContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="CommentTabContainer_"] {
+  position: relative;
+  z-index: 2;
+}
+
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="VinylPageLayoutContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="CoverPageContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="LyricEffectPageContainer_"] {
-  position: relative;
   z-index: 2;
 }
 
@@ -682,7 +704,15 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-duet-on:not(.rnp-lyric-page-op
   font-weight: 600 !important;
   line-height: 1.4 !important;
   margin-top: 5px !important;
-  opacity: 0.76;
+  opacity: 0.86;
+}
+
+.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word.is-sung {
+  color: #ffffff;
 }
 
 .md3e-bg-vocal-trans {

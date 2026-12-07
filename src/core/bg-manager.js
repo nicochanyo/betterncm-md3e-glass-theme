@@ -120,6 +120,8 @@ MD3E.BgManager = (function () {
   var audioBassAvg = 0.25;
   var vocalImpulse = 0;
   var lastAudioProbePerf = 0;
+  var audioProbeMisses = 0;
+  var lastAudioPulseStr = '';
   var trackTempoBpm = 112;
 
   function hasBetterNcmFs() {
@@ -2830,31 +2832,23 @@ MD3E.BgManager = (function () {
     }
 
     var mode = cfg.playerBgMode || 'cover-mesh';
-    host.classList.toggle('is-cover-mesh', mode !== 'theme-bg');
-    var themeAuroraFluid = Boolean(mode === 'theme-bg' && !document.body.classList.contains('md3e-has-wallpaper'));
-    var useFluid = Boolean((mode !== 'theme-bg' || themeAuroraFluid) && playerFluidEngine && playerFluidEngine.isReady());
-    host.classList.toggle('is-webgl-fluid', useFluid);
-
     if (mode === 'theme-bg') {
-      if (useFluid) {
-        if (lastPaletteCache) {
-          playerFluidEngine.setPalette(resolveDarkStagePalette(lastPaletteCache, cfg), !playerFluidEngine.hasTexture());
-        }
-        syncAuroraAnimationState();
-        return;
-      }
-      var themeUrl = bakedObjectUrl || currentUrl || '';
-      var themeKey = 'theme|' + themeUrl;
-      if (themeKey === lastPlayerKey) return;
+      host.classList.remove('is-cover-mesh');
+      host.classList.remove('is-webgl-fluid');
+      host.classList.add('is-theme-transparent');
       if (playerBakeTimer !== null) {
         clearTimeout(playerBakeTimer);
         playerBakeTimer = null;
       }
-      lastPlayerKey = themeKey;
-      swapPlayerBgLayer(themeUrl);
+      lastPlayerKey = 'theme-transparent';
       syncAuroraAnimationState();
       return;
     }
+
+    host.classList.remove('is-theme-transparent');
+    host.classList.toggle('is-cover-mesh', true);
+    var useFluid = Boolean(playerFluidEngine && playerFluidEngine.isReady());
+    host.classList.toggle('is-webgl-fluid', useFluid);
 
     clearPlayerAuroraRestoreTimer();
     if (playerAuroraElRef) setAuroraSwapping(playerAuroraElRef, false);
@@ -3098,6 +3092,7 @@ MD3E.BgManager = (function () {
   }
 
   function updateTrackTempoSeed(seedStr) {
+    audioProbeMisses = 0;
     if (!seedStr) return;
     var hash = 0;
     for (var i = 0; i < seedStr.length; i++) {
@@ -3108,7 +3103,8 @@ MD3E.BgManager = (function () {
 
   function probeRealAudioSource() {
     var tNow = nowPerf();
-    if (tNow - lastAudioProbePerf < 1500) return Boolean(audioAnalyser);
+    var backoffMs = audioProbeMisses >= 3 ? 30000 : (audioProbeMisses >= 1 ? 5000 : 1500);
+    if (tNow - lastAudioProbePerf < backoffMs) return Boolean(audioAnalyser);
     lastAudioProbePerf = tNow;
 
     if (typeof window !== 'undefined') {
@@ -3116,6 +3112,7 @@ MD3E.BgManager = (function () {
         (window.LibFrontendPlay && window.LibFrontendPlay.analyser);
       if (extAnalyser && typeof extAnalyser.getByteFrequencyData === 'function') {
         audioAnalyser = extAnalyser;
+        audioProbeMisses = 0;
         if (!audioFreqBuf || audioFreqBuf.length !== (extAnalyser.frequencyBinCount || 128)) {
           audioFreqBuf = new Uint8Array(extAnalyser.frequencyBinCount || 128);
         }
@@ -3123,9 +3120,15 @@ MD3E.BgManager = (function () {
       }
     }
 
-    if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      audioProbeMisses++;
+      return false;
+    }
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (typeof AudioCtx !== 'function') return false;
+    if (typeof AudioCtx !== 'function') {
+      audioProbeMisses++;
+      return false;
+    }
 
     try {
       var mediaEls = document.querySelectorAll('audio, video');
@@ -3137,11 +3140,15 @@ MD3E.BgManager = (function () {
           break;
         }
       }
-      if (!activeEl) return Boolean(audioAnalyser);
+      if (!activeEl) {
+        if (!audioAnalyser) audioProbeMisses++;
+        return Boolean(audioAnalyser);
+      }
       if (connectedAudioEls && connectedAudioEls.has(activeEl)) {
         if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
           audioCtx.resume().catch(function () {});
         }
+        audioProbeMisses = 0;
         return Boolean(audioAnalyser);
       }
       if (!audioCtx) audioCtx = new AudioCtx();
@@ -3159,9 +3166,11 @@ MD3E.BgManager = (function () {
         srcNode.connect(audioAnalyser);
         audioAnalyser.connect(audioCtx.destination);
         if (connectedAudioEls) connectedAudioEls.add(activeEl);
+        audioProbeMisses = 0;
         return true;
       }
     } catch (e) {}
+    if (!audioAnalyser) audioProbeMisses++;
     return Boolean(audioAnalyser);
   }
 
@@ -3236,19 +3245,25 @@ MD3E.BgManager = (function () {
     return audioPulseSmoothed;
   }
 
+  function applyCoverGlowAudioPulse(pulseStr) {
+    if (pulseStr === lastAudioPulseStr) return;
+    lastAudioPulseStr = pulseStr;
+    if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+    var glowEl = document.querySelector('.md3e-am-cover-glow');
+    if (glowEl && glowEl.style) {
+      glowEl.style.setProperty('--md3e-audio-pulse', pulseStr);
+    }
+  }
+
   function syncAudioReactive(cfg) {
     var cur = cfg || (MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get());
+    audioProbeMisses = 0;
     updateTrackTempoSeed(currentPlayerRenderedUrl || currentUrl || 'md3e');
     if (!cur || !cur.bgAudioReactive || cur.motionIntensity === 'reduced') {
       audioReactiveMode = 'off';
       audioPulseSmoothed = 0;
       vocalImpulse = 0;
-      if (playerBgEl && playerBgEl.style) {
-        playerBgEl.style.setProperty('--md3e-audio-pulse', '0');
-      }
-      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) {
-        document.documentElement.style.setProperty('--md3e-audio-pulse', '0');
-      }
+      applyCoverGlowAudioPulse('0');
     } else {
       var hasFft = probeRealAudioSource();
       if (audioReactiveMode === 'off') {
@@ -3265,7 +3280,8 @@ MD3E.BgManager = (function () {
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
     var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
-    if (isVinylVisible && cfg.vinylGlass && !isRnp && isPlayerCustomBgAllowed(cfg)) {
+    var isThemeTransparent = Boolean(cfg.playerBgMode === 'theme-bg' && playerBgEl && playerBgEl.classList.contains('is-theme-transparent'));
+    if (isVinylVisible && cfg.vinylGlass && !isRnp && !isThemeTransparent && isPlayerCustomBgAllowed(cfg)) {
       if (playerBgEl && playerBgEl.classList.contains('is-webgl-fluid') && playerFluidEngine && playerFluidEngine.isReady()) {
         return { mode: 'player-fluid', engine: playerFluidEngine };
       }
@@ -3277,7 +3293,8 @@ MD3E.BgManager = (function () {
         ? { mode: 'player', orbs: playerAuroraOrbs }
         : null;
     }
-    if (!document.body.classList.contains('md3e-has-wallpaper') && !document.body.classList.contains('md3e-vinyl-settled')) {
+    if (!document.body.classList.contains('md3e-has-wallpaper') &&
+        (!document.body.classList.contains('md3e-vinyl-settled') || document.body.classList.contains('md3e-player-bg-theme'))) {
       if (!mainFluidEngine && mainFluidCanvas) {
         ensureMainFluidEngine();
       }
@@ -3319,10 +3336,6 @@ MD3E.BgManager = (function () {
         return;
       }
       var fluidBaseFps = Math.min(cfg.perfBoost !== false ? 24 : 30, baseFps);
-      var audioReactiveOn = Boolean(cfg.bgAudioReactive && cfg.motionIntensity !== 'reduced' && isPlaybackActiveNow());
-      if (audioReactiveOn && target.mode === 'player-fluid') {
-        fluidBaseFps = Math.min(cfg.perfBoost !== false ? 30 : 45, Math.max(fluidBaseFps, 28));
-      }
       var fluidFps = (isCrossfadeActive && !isUnfocused)
         ? 60
         : ((isScrollingNow || isUnfocused || isTransitioning) ? Math.min(fluidBaseFps, 10) : fluidBaseFps);
@@ -3334,8 +3347,12 @@ MD3E.BgManager = (function () {
       var fluidDt = lastAuroraFrameAt ? Math.min(240, Math.max(0, now - lastAuroraFrameAt)) : fluidMinInterval;
       lastAuroraFrameAt = now;
       var audioEnergy = sampleAudioEnergy(now, fluidDt / 1000, cfg);
-      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) {
-        document.documentElement.style.setProperty('--md3e-audio-pulse', audioEnergy > 0.002 ? audioEnergy.toFixed(3) : '0');
+      if (cfg.bgAudioReactive && cfg.motionIntensity !== 'reduced' &&
+          typeof document !== 'undefined' && document.body && document.body.classList.contains('md3e-am-cover-active')) {
+        var pulseStr = audioEnergy > 0.015 ? (Math.round(audioEnergy * 50) / 50).toFixed(2) : '0';
+        applyCoverGlowAudioPulse(pulseStr);
+      } else if (lastAudioPulseStr !== '0') {
+        applyCoverGlowAudioPulse('0');
       }
       var fVel = isTransitioning ? 0.35 : 1.0;
       auroraVelocity += (fVel - auroraVelocity) * Math.min(1, fluidDt / 260);

@@ -168,6 +168,7 @@
     toggleBodyClassIfNeeded('md3e-lyric-blur-off', cfg.lyricBlur === false);
     toggleBodyClassIfNeeded('md3e-aurora-dynamic', Boolean(cfg.auroraDynamic) && cfg.motionIntensity !== 'reduced');
     toggleBodyClassIfNeeded('md3e-player-bg-native', cfg.playerCustomBg === false);
+    toggleBodyClassIfNeeded('md3e-player-bg-theme', cfg.playerCustomBg !== false && cfg.playerBgMode === 'theme-bg');
     toggleBodyClassIfNeeded('md3e-audio-reactive', Boolean(cfg.bgAudioReactive) && cfg.motionIntensity !== 'reduced');
     toggleBodyClassIfNeeded('md3e-lyric-duet-on', cfg.lyricDuetAlign !== false);
     toggleBodyClassIfNeeded('md3e-lyric-bg-vocals-on', cfg.lyricBgVocals !== false);
