@@ -58,7 +58,7 @@ MD3E.StudioUI = (function () {
   var SECTION_RESET_MAP = {
     'bg-source': { labelKey: 'section.bg-source', keys: ['bgMode', 'bgCustomId', 'bgUrl'] },
     'bg-aurora': { labelKey: 'section.bg-aurora', keys: ['auroraDynamic', 'auroraBrightness', 'auroraContrast', 'auroraSpeed', 'auroraFps'] },
-    'bg-player': { labelKey: 'section.bg-player', keys: ['playerCustomBg', 'playerBgMode', 'playerForceCustomOnSpecial', 'playerBgBrightness', 'playerBgContrast', 'playerBgScrim', 'bgAudioReactive', 'bgAudioIntensity'] },
+    'bg-player': { labelKey: 'section.bg-player', keys: ['playerCustomBg', 'playerBgMode', 'playerBgBrightness', 'playerBgContrast', 'playerBgScrim', 'bgAudioReactive', 'bgAudioIntensity'] },
     'bg-blur-scrim': { labelKey: 'section.bg-blur-scrim', keys: ['bgBlur', 'bgScrimOpacity', 'bgScrimStyle', 'bgBrightness', 'bgSaturate'] },
     'bg-display': { labelKey: 'section.bg-display', keys: ['bgFit', 'bgPosition', 'bgParallax', 'bgKenBurns'] },
     'color-appearance': { labelKey: 'section.color-appearance', keys: ['themeAppearance'] },
@@ -668,7 +668,6 @@ MD3E.StudioUI = (function () {
         patch[key] = value;
         if (key === 'playerBgMode') {
           patch.playerCustomBg = true;
-          patch.playerForceCustomOnSpecial = true;
           var playerCustomSw = panelEl.querySelector('.md3e-switch[data-cfg="playerCustomBg"]');
           if (playerCustomSw) playerCustomSw.checked = true;
         }
@@ -709,9 +708,6 @@ MD3E.StudioUI = (function () {
         var key = sw.getAttribute('data-cfg');
         var patch = {};
         patch[key] = Boolean(sw.checked);
-        if (key === 'playerCustomBg') {
-          patch.playerForceCustomOnSpecial = Boolean(sw.checked);
-        }
         MD3E.Config.set(patch);
         syncConditionalSections();
         updatePreviewBox();

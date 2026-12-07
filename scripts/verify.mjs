@@ -815,9 +815,11 @@ function checkRegressionGuards() {
     motionJs.includes('findPlaybarCoverTrigger') &&
     motionJs.includes('installWebglPreserveBufferHook') &&
     motionJs.includes('preserveDrawingBuffer = true') &&
-    motionJs.includes('syncSpecialStageBgSuppression') &&
-    motionJs.includes('playerForceCustomOnSpecial') &&
-    vinylCss.includes('.md3e-suppressed-stage-bg') &&
+    motionJs.includes('getEffectiveOpacity') &&
+    motionJs.includes('isLiveNativeStageReady') &&
+    motionJs.includes('waitForNativeStageReadyAndClear') &&
+    vinylCss.includes('.md3e-has-stage-freeze [class*="CoverBackgroundContainer_"] > .mask') &&
+    !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&
     !/\[class\*="CoverBackgroundContainer_"\]\s*(?:,|\{)[^}]*opacity:\s*0/i.test(vinylCss) &&
@@ -3410,8 +3412,7 @@ function unitTestMotionPlaybarSpecialBg() {
     motionIntensity: 'expressive',
     glare: false,
     playerCustomBg: true,
-    playerBgMode: 'cover-mesh',
-    playerForceCustomOnSpecial: false
+    playerBgMode: 'cover-mesh'
   };
 
   const makeClassList = (initial = []) => {
@@ -3445,25 +3446,35 @@ function unitTestMotionPlaybarSpecialBg() {
       pageState = 'opened';
     }
   };
-  const ncmBgMedia = {
-    tagName: 'CANVAS',
-    width: 0,
-    height: 0,
+  const hiddenParent = {
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '0', transform: 'none', position: 'relative' },
+    parentElement: null
+  };
+  const ghostAvatarImg = {
+    tagName: 'IMG',
+    width: 48,
+    height: 48,
+    naturalWidth: 48,
+    naturalHeight: 48,
+    complete: true,
+    parentElement: hiddenParent,
+    __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundImage: 'none' },
     classList: makeClassList(),
-    closest: () => null,
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720, right: 1280, bottom: 720 })
+    closest: (sel) => (sel && sel.indexOf('CoverBackgroundContainer_') !== -1 ? null : null),
+    getBoundingClientRect: () => ({ left: 260, top: 200, width: 48, height: 48, right: 308, bottom: 248 })
   };
   const vinylEl = {
     isConnected: true,
     classList: makeClassList(['VinylPageContainer_demo']),
     getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
     querySelector: (sel) => (sel.indexOf('CoverPageContainer_') !== -1 ? {} : null),
-    querySelectorAll: (sel) => (sel && sel.indexOf('canvas') !== -1 ? [ncmBgMedia] : []),
+    querySelectorAll: (sel) => (sel === '*' ? [ghostAvatarImg] : []),
     closest: () => null,
     addEventListener: () => {},
     appendChild: () => {},
     removeChild: () => {}
   };
+  hiddenParent.parentElement = vinylEl;
   const footerEl = {
     isConnected: true,
     classList: makeClassList(),
@@ -3490,11 +3501,12 @@ function unitTestMotionPlaybarSpecialBg() {
   };
   footerEl.__reactFiber$test = { return: { memoizedProps: { store } } };
 
+  const snapCtxDrawCalls = [];
   const glCalls = [];
   function MockHTMLCanvasElement() {}
   MockHTMLCanvasElement.prototype.getContext = function (type, attrs) {
     glCalls.push({ id: this.id || '', type, attrs: attrs ? Object.assign({}, attrs) : null });
-    return { scale: () => {}, drawImage: () => {}, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} };
+    return { scale: () => {}, drawImage: (media) => { snapCtxDrawCalls.push(media); }, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} };
   };
 
   const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open']);
@@ -3534,7 +3546,7 @@ function unitTestMotionPlaybarSpecialBg() {
         className: '',
         classList: makeClassList(),
         style: {},
-        getContext: () => ({ scale: () => {}, drawImage: () => {}, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} }),
+        getContext: () => ({ scale: () => {}, drawImage: (media) => { snapCtxDrawCalls.push(media); }, getImageData: () => ({ data: [0, 0, 0, 0] }), save: () => {}, restore: () => {} }),
         appendChild: () => {}
       }),
       querySelector: (sel) => {
@@ -3544,16 +3556,13 @@ function unitTestMotionPlaybarSpecialBg() {
         if (sel === 'footer') return footerEl;
         return null;
       },
-      querySelectorAll: (sel) => {
-        if (sel === '.md3e-suppressed-stage-bg' && ncmBgMedia.classList.contains('md3e-suppressed-stage-bg')) return [ncmBgMedia];
-        return [];
-      }
+      querySelectorAll: () => []
     },
     window: {
       innerHeight: 720,
       innerWidth: 1280,
       addEventListener: () => {},
-      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', transform: 'none', position: 'relative' }),
+      getComputedStyle: (el) => ((el && el.__mockStyle) ? el.__mockStyle : { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', position: 'relative' }),
       getSelection: () => ''
     },
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
@@ -3587,9 +3596,8 @@ function unitTestMotionPlaybarSpecialBg() {
   assert.equal(glCalls[0].attrs && glCalls[0].attrs.preserveDrawingBuffer, true, 'Expected NCM WebGL2 canvas to get preserveDrawingBuffer: true');
   assert.equal(glCalls[1].attrs && glCalls[1].attrs.preserveDrawingBuffer, undefined, 'Expected MD3E canvas NOT to be forced preserveDrawingBuffer: true');
 
-  // Initially under special-bg with playerForceCustomOnSpecial = false -> auto-yield active, fullscreen NCM canvas unsuppressed
+  // Initially under special-bg -> auto-yield active cleanly
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true);
-  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), false);
 
   // Trigger mousedown + mouseup on footer while player is opened in special-bg (clicks tid_vinyl_unfold_btn, NOT parent .close wrapper)
   for (const fn of docListeners.mousedown || []) {
@@ -3600,6 +3608,7 @@ function unitTestMotionPlaybarSpecialBg() {
   }
   assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to click tid_vinyl_unfold_btn');
   assert.equal(parentCloseClicks, 0, 'Expected priority lookup NOT to click outer .close div before tid_vinyl_unfold_btn');
+  assert.equal(snapCtxDrawCalls.indexOf(ghostAvatarImg), -1, 'Expected ghost avatar inside opacity:0 ancestor NOT to be drawn into freeze snapshot');
 
   // Now toggle open from closed state
   for (const fn of docListeners.mousedown || []) {
@@ -3610,17 +3619,11 @@ function unitTestMotionPlaybarSpecialBg() {
   }
   assert.equal(openClicks, 1, 'Expected special-bg playbar mouseup when closed to open player');
 
-  // Override special-bg with cover-mesh (playerForceCustomOnSpecial = true) -> yield clears & fullscreen NCM canvas gets suppressed
-  sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh', playerForceCustomOnSpecial: true });
-  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), false, 'Expected playerForceCustomOnSpecial: true to clear md3e-player-native-bg-yield');
-  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), true, 'Expected fullscreen NCM special-bg canvas to get .md3e-suppressed-stage-bg when overridden');
+  // Changing playerBgMode under special-bg MUST remain auto-yielded to native special background (never force-overriding special themes)
+  sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh' });
+  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
 
-  // Revert back to native special-bg -> yield returns & suppression clears
-  sandbox.MD3E.Config.set({ playerCustomBg: false, playerForceCustomOnSpecial: false });
-  assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected reverting to native to restore md3e-player-native-bg-yield');
-  assert.equal(ncmBgMedia.classList.contains('md3e-suppressed-stage-bg'), false, 'Expected reverting to native to remove .md3e-suppressed-stage-bg');
-
-  console.log('[verify] MotionEngine special-bg playbar toggle & override unit test: PASS');
+  console.log('[verify] MotionEngine special-bg playbar toggle & yield unit test: PASS');
 }
 
 checkChromium91Compat();
