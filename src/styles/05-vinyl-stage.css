@@ -1433,3 +1433,19 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="SimilarSongsCardContainer_"] {
   margin-bottom: 28px !important;
 }
+
+/* Offload offscreen lyric blur surfaces & nested YRC clip masks over full-viewport 60FPS native special themes */
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near]:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass.md3e-vinyl-open:not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[class*="md3e-near-"]:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass.vinyl-mode:not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[data-md3e-near]:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass.vinyl-mode:not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line[class*="md3e-near-"]:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) {
+  filter: none !important;
+  color: transparent !important;
+  text-shadow: 0 0 3.8px rgba(255, 255, 255, 0.94) !important;
+  will-change: auto !important;
+}
+
+body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-yrc-clip {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}

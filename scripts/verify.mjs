@@ -484,7 +484,7 @@ function checkRegressionGuards() {
     !/\.CardWrapper_[\s\S]{0,400}content-visibility:\s*auto/i.test(contentCss) &&
     !contentCss.includes('rgba(16, 18, 28, 0.56)') &&
     /body\.md3e-glass-theme\.md3e-perf-boost\s+\.StyledRankCard_sb4p4u0:hover[\s\S]{0,900}inset 0 1px 0/.test(contentCss) &&
-    shellCss.includes('body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-settled') &&
+    shellCss.includes('body.md3e-glass-theme.md3e-vinyl-settled') &&
     shellCss.includes('.KeepAliveWrapper_kut5be8') &&
     motionJs.includes("img.decoding = 'async'") &&
     motionJs.includes('clearVinylSettled(') &&
@@ -848,6 +848,13 @@ function checkRegressionGuards() {
     coverJs.includes('--md3e-') &&
     bgMgrJs.includes('WEBGL_lose_context') &&
     bgMgrJs.includes('playerFluidEngine.destroy()') &&
+    bgMgrJs.includes('if (!isPlayerCustomBgAllowed(cfg)) return null;') &&
+    playbarCss.includes('md3e-player-native-bg-yield.md3e-vinyl-open') &&
+    playbarCss.includes('footer .md3e-flow-beam') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-yrc-clip') &&
+    motionJs.includes('rect.top <= 4 && rect.height >= ((window.innerHeight || 600) - 16)') &&
+    motionJs.includes('installKeepAliveParkGuard') &&
+    !motionJs.includes('preserveDrawingBuffer = true') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&
@@ -3847,8 +3854,28 @@ async function unitTestMotionPlaybarSpecialBg() {
   vm.runInNewContext(code, sandbox);
   sandbox.MD3E.MotionEngine.start();
 
-  // Verify MotionEngine does NOT monkey-patch HTMLCanvasElement.prototype.getContext
-  assert.equal(sandbox.HTMLCanvasElement.prototype.__md3ePreserveHooked, undefined, 'Expected HTMLCanvasElement.prototype.getContext NOT to be monkey-patched');
+  // Verify MotionEngine does NOT force preserveDrawingBuffer:true, and ONLY hibernates parked Keep-Alive stage canvases
+  assert.equal(sandbox.HTMLCanvasElement.prototype.__md3ePreserveHooked, undefined, 'Expected HTMLCanvasElement.prototype.getContext NOT to be preserveBuffer-monkey-patched');
+  assert.equal(sandbox.HTMLCanvasElement.prototype.__md3eParkGuarded, true, 'Expected Keep-Alive park guard to wrap HTMLCanvasElement.prototype.getContext');
+
+  const stageAttrs = { alpha: true };
+  const stageCanvas = Object.create(sandbox.HTMLCanvasElement.prototype);
+  stageCanvas.id = '';
+  stageCanvas.isConnected = true;
+  stageCanvas.closest = (sel) => (sel && sel.indexOf('VinylPageContainer_') !== -1 ? vinylEl : null);
+  const stageGl = stageCanvas.getContext('webgl2', stageAttrs);
+
+  const md3eCanvas = Object.create(sandbox.HTMLCanvasElement.prototype);
+  md3eCanvas.id = 'md3e-bg-fluid';
+  md3eCanvas.isConnected = true;
+  md3eCanvas.closest = () => null;
+  const md3eGl = md3eCanvas.getContext('webgl2', { alpha: true });
+
+  assert.equal(glCalls[0].attrs.preserveDrawingBuffer, undefined, 'Expected getContext NOT to inject preserveDrawingBuffer: true');
+  stageGl.clear();
+  stageGl.drawArrays();
+  assert.equal(stageGl.__counters.clear, 1);
+  assert.equal(stageGl.__counters.draw, 1);
 
   // Initially under special-bg -> auto-yield active cleanly
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true);
@@ -3883,6 +3910,13 @@ async function unitTestMotionPlaybarSpecialBg() {
   advanceMockClock(370);
   assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), true, 'Expected Keep-Alive stage parked after 320ms native-matched slide-down');
 
+  stageGl.clear();
+  stageGl.drawArrays();
+  md3eGl.drawArrays();
+  assert.equal(stageGl.__counters.clear, 1, 'Expected parked Keep-Alive stage WebGL clear() to be skipped');
+  assert.equal(stageGl.__counters.draw, 1, 'Expected parked Keep-Alive stage WebGL drawArrays() to be skipped');
+  assert.equal(md3eGl.__counters.draw, 1, 'Expected MD3E own WebGL canvas NOT to be affected by park guard');
+
   // Expand Keep-Alive stage back from footer click (ZERO reload/remount, synchronous WAAPI slide-up matching native curve)
   const prevPrepareCalls = prepareOpenCalls;
   for (const fn of docListeners.mousedown || []) {
@@ -3908,6 +3942,9 @@ async function unitTestMotionPlaybarSpecialBg() {
   advanceMockClock(370);
   assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected vinyl-mode restored once Keep-Alive expand finishes');
   assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), true, 'Expected vinyl-mainpage-hidden restored once Keep-Alive expand finishes');
+
+  stageGl.drawArrays();
+  assert.equal(stageGl.__counters.draw, 2, 'Expected expanded stage WebGL drawArrays() to resume immediately');
 
   // Mid-flight reversal: start collapse, reverse to expand at y=360 -> scaled 160ms duration
   for (const fn of docListeners.mousedown || []) {

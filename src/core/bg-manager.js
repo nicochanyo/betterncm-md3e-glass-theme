@@ -3337,7 +3337,8 @@ MD3E.BgManager = (function () {
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
     var isVinylVisible = !document.body.classList.contains('md3e-stage-keepalive-hidden') &&
       (document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode'));
-    if (isVinylVisible && cfg.vinylGlass && !isRnp && isPlayerCustomBgAllowed(cfg)) {
+    if (isVinylVisible && cfg.vinylGlass && !isRnp) {
+      if (!isPlayerCustomBgAllowed(cfg)) return null;
       if (playerBgEl && playerBgEl.classList.contains('is-webgl-fluid') && playerFluidEngine && playerFluidEngine.isReady()) {
         return { mode: 'player-fluid', engine: playerFluidEngine };
       }

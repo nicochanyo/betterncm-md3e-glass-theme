@@ -1130,6 +1130,38 @@ MD3E.MotionEngine = (function () {
     }
   }
 
+  function installKeepAliveParkGuard() {
+    if (typeof HTMLCanvasElement === 'undefined' || !HTMLCanvasElement.prototype || HTMLCanvasElement.prototype.__md3eParkGuarded) return;
+    var origGetContext = HTMLCanvasElement.prototype.getContext;
+    if (typeof origGetContext !== 'function') return;
+    HTMLCanvasElement.prototype.__md3eParkGuarded = true;
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      var ctx = origGetContext.apply(this, arguments);
+      if (!ctx || ctx.__md3eParkWrapped) return ctx;
+      var canvasEl = this;
+      var isMd3e = Boolean(canvasEl && canvasEl.id && String(canvasEl.id).indexOf('md3e-') === 0);
+      if (isMd3e) return ctx;
+      var methods = (type === '2d')
+        ? ['clearRect', 'drawImage', 'fillRect']
+        : (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl')
+          ? ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear', 'blitFramebuffer']
+          : null;
+      if (!methods) return ctx;
+      ctx.__md3eParkWrapped = true;
+      for (var i = 0; i < methods.length; i++) {
+        (function (m) {
+          var fn = ctx[m];
+          if (typeof fn !== 'function') return;
+          ctx[m] = function () {
+            if (keepAliveParked && canvasEl.isConnected && canvasEl.closest && canvasEl.closest('[class*="VinylPageContainer_"]')) return;
+            return fn.apply(this, arguments);
+          };
+        })(methods[i]);
+      }
+      return ctx;
+    };
+  }
+
   function canUseKeepAliveStage() {
     var cfg = peekCfg();
     var body = document.body;
@@ -1381,7 +1413,7 @@ MD3E.MotionEngine = (function () {
       return false;
     }
     var rect = vinyl.getBoundingClientRect();
-    return rect.top <= 2 && rect.height >= ((window.innerHeight || 600) - 8);
+    return rect.top <= 4 && rect.height >= ((window.innerHeight || 600) - 16);
   }
 
   function scheduleVinylSettled(delayMs) {
@@ -2764,6 +2796,7 @@ MD3E.MotionEngine = (function () {
   function start() {
     if (started) return;
     started = true;
+    installKeepAliveParkGuard();
     initCursorGlare();
     initPopupToggleGuards();
     initPlaybarVinylControls();
