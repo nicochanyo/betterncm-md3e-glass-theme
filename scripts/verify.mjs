@@ -799,6 +799,12 @@ function checkRegressionGuards() {
     bgMgrJs.includes('isPlayerCustomBgAllowed') &&
     vinylCss.includes('md3e-player-native-bg-yield') &&
     vinylCss.includes('md3e-player-bg-native') &&
+    /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\):not\(\.refined-now-playing\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
+    /\.page-header\s*\{[^}]*z-index:\s*20\s*!important;/i.test(vinylCss) &&
+    motionJs.includes('syncModeDrawerStagePanel') &&
+    !motionJs.includes('syncModeSwitcherShieldBanner') &&
+    motionJs.includes("panel.querySelector('.effect-wrapper')") &&
+    /var\s+vinylHost\s*=\s*\(vinylEl\s*&&/.test(motionJs) &&
     vinylCss.includes('body:not(.md3e-am-cover-active) .md3e-am-cover-stage') &&
     vinylCss.includes(':not(.md3e-ttml-line) > p:first-of-type') &&
     vinylCss.includes('.lyric.md3e-ttml-stage .line.is-duet') &&
@@ -810,7 +816,7 @@ function checkRegressionGuards() {
     fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
     fs.existsSync(path.join(DIST, '.betterncm-ignore')),
-    'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
+    'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
 }

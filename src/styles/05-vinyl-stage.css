@@ -2,13 +2,21 @@
    05 — Zero-Flicker Apple Music Ambient Now-Playing & Lyrics Stage
    ========================================================================== */
 
-/* Opaque, flicker-free full-screen stage container (strictly below unified footer 998) */
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #vinyl-page-container,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc {
-  background: rgb(var(--md3e-surface-lowest-rgb)) !important;
+/* Keep stage container strictly below unified footer (998) in ALL player background modes */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #vinyl-page-container,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] {
   z-index: 990 !important;
   isolation: isolate;
+}
+
+/* Opaque base surface only when MD3E custom player backdrop is active */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #vinyl-page-container,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] {
+  background: rgb(var(--md3e-surface-lowest-rgb)) !important;
 }
 
 body.md3e-player-bg-native #md3e-player-bg,
@@ -194,6 +202,8 @@ body:not(.md3e-aurora-dynamic) #md3e-player-bg-aurora .md3e-aurora-orb {
 /* Neutralize NCM v3 flickering native cover canvas/bg layers inside VinylPage when MD3E player backdrop is active */
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > .mask,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] > .mask,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"] > .mask {
   background: transparent !important;
@@ -204,6 +214,8 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > canvas,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc [class*="CoverBackgroundContainer_"] > img[class*="bg"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] > canvas,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] [class*="CoverBackgroundContainer_"] > img[class*="bg"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"] > canvas,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay [class*="CoverBackgroundContainer_"] > img[class*="bg"] {
   display: none !important;
@@ -212,13 +224,20 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 }
 
 /* Keep stage content above #md3e-player-bg and keep .page-header controls above stage */
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .page-header,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] .page-header,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay .page-header {
   position: relative;
-  z-index: 5;
+  z-index: 20 !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="ClassicPageContainer_"],
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentTabContainer_"] {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="CommentTabContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="ClassicPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="CommentTabContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="VinylPageLayoutContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="CoverPageContainer_"],
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="LyricEffectPageContainer_"] {
   position: relative;
   z-index: 2;
 }
@@ -309,8 +328,24 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-floating-playbar:not(.rnp-lyric-page
    Apple Music Rounded-Square Cover Artwork Stage (Replaces NCM "唱片封面" Mode)
    -------------------------------------------------------------------------- */
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc .vinyl.md3e-am-active > *:not(.md3e-am-cover-stage),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="VinylCoverContainer_"].md3e-am-active > *:not(.md3e-am-cover-stage) {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="VinylCoverContainer_"].md3e-am-active > *:not(.md3e-am-cover-stage),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] .vinyl.md3e-am-active > *:not(.md3e-am-cover-stage),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="VinylCoverContainer_"].md3e-am-active > *:not(.md3e-am-cover-stage),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay .vinyl.md3e-am-active > *:not(.md3e-am-cover-stage) {
   display: none !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="VinylPageContainer_"] [class*="VinylCoverContainer_"].md3e-am-active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_songplay [class*="VinylCoverContainer_"].md3e-am-active {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
 }
 
 body:not(.md3e-am-cover-active) .md3e-am-cover-stage,

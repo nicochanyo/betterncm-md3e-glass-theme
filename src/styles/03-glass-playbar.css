@@ -35,6 +35,9 @@ html.md3e-glass-active body.md3e-glass-theme:not(.md3e-floating-playbar):not(.md
 
 html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer,
 html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer.should-hide-under-vinyl-mode,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer.should-hide-under-vinyl-mode,
 html.md3e-glass-active .vinyl-mode body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer.should-hide-under-vinyl-mode,
 html.md3e-glass-active .vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.apb-active) footer.should-hide-under-vinyl-mode {
   position: fixed !important;

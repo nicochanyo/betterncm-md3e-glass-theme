@@ -854,13 +854,38 @@ MD3E.StudioUI = (function () {
     return panelEl;
   }
 
+  function syncControlsFromConfig() {
+    if (!panelEl || !MD3E.Config) return;
+    var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
+    panelEl.querySelectorAll('.md3e-switch[data-cfg]').forEach(function (sw) {
+      var key = sw.getAttribute('data-cfg');
+      sw.checked = Boolean(cfg[key]);
+    });
+    panelEl.querySelectorAll('[data-seg]').forEach(function (btn) {
+      var key = btn.getAttribute('data-seg');
+      var val = btn.getAttribute('data-value');
+      btn.classList.toggle('is-active', String(cfg[key]) === String(val));
+    });
+    panelEl.querySelectorAll('.md3e-range[data-cfg]').forEach(function (range) {
+      var key = range.getAttribute('data-cfg');
+      if (document.activeElement === range || cfg[key] == null) return;
+      var num = Number(cfg[key]);
+      var unit = range.getAttribute('data-unit') || '';
+      range.value = String(num);
+      range.style.setProperty('--md3e-pct', calcSliderPct(num, Number(range.min), Number(range.max)) + '%');
+      var valEl = panelEl.querySelector('[data-val-for="' + key + '"]');
+      if (valEl) valEl.textContent = num + unit;
+    });
+    syncConditionalSections();
+  }
+
   function togglePanel(forceOpen) {
     var panel = ensurePanel();
     var willOpen = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('is-open');
     panel.classList.toggle('is-open', willOpen);
     if (btnEl) btnEl.classList.toggle('is-active', willOpen);
     if (willOpen) {
-      syncConditionalSections();
+      syncControlsFromConfig();
       updatePreviewBox();
       renderGallery();
     }
@@ -1027,7 +1052,14 @@ MD3E.StudioUI = (function () {
       if (ev.ctrlKey && ev.shiftKey && (ev.key === 'M' || ev.key === 'm')) {
         ev.preventDefault();
         togglePanel();
-      } else if (ev.key === 'Escape' && panelEl && panelEl.classList.contains('is-open')) {
+        if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
+      MD3E.Config.subscribe(function () {
+        if (panelEl && panelEl.classList.contains('is-open')) {
+          syncControlsFromConfig();
+        }
+      });
+    }
+  } else if (ev.key === 'Escape' && panelEl && panelEl.classList.contains('is-open')) {
         togglePanel(false);
       }
     });

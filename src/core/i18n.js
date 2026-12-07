@@ -211,7 +211,22 @@ MD3E.I18n = (function () {
       'stagePanel.sourceTtml': '目前來源：AMLL TTML',
       'stagePanel.sourceYrc': '目前來源：網易雲逐字',
       'stagePanel.sourceLrc': '目前來源：網易雲原版',
-      'stagePanel.needTtmlHint': '對唱與背景人聲小字需搭配 AMLL TTML 歌詞源方能顯示'
+      'stagePanel.needTtmlHint': '對唱與背景人聲小字需搭配 AMLL TTML 歌詞源方能顯示',
+      'drawerStage.title': 'MD3E 舞台與背景',
+      'drawerStage.bgLabel': '播放頁背景',
+      'drawerStage.bgMesh': '流光混色',
+      'drawerStage.bgTheme': '跟隨主題',
+      'drawerStage.bgNative': '主題原版',
+      'drawerStage.yieldHint': '原版特效背景',
+      'drawerStage.amCover': '大封面替換',
+      'drawerStage.audioReactive': '音訊律動',
+      'drawerStage.amllTtml': 'AMLL 歌詞',
+      'drawerStage.duet': '對唱分列',
+      'drawerStage.bgVocals': '和聲小字',
+      'drawerStage.romaji': '羅馬音',
+      'drawerStage.intensity': '律動強度',
+      'drawerStage.fold': '收合',
+      'drawerStage.expand': '展開'
     },
 
     'zh-CN': {
@@ -414,7 +429,22 @@ MD3E.I18n = (function () {
       'stagePanel.sourceTtml': '当前来源：AMLL TTML',
       'stagePanel.sourceYrc': '当前来源：网易云逐字',
       'stagePanel.sourceLrc': '当前来源：网易云原版',
-      'stagePanel.needTtmlHint': '对唱与背景人声小字需配合 AMLL TTML 歌词源显示'
+      'stagePanel.needTtmlHint': '对唱与背景人声小字需配合 AMLL TTML 歌词源显示',
+      'drawerStage.title': 'MD3E 舞台与背景',
+      'drawerStage.bgLabel': '播放页背景',
+      'drawerStage.bgMesh': '流光混色',
+      'drawerStage.bgTheme': '跟随主题',
+      'drawerStage.bgNative': '主题原版',
+      'drawerStage.yieldHint': '原版特效背景',
+      'drawerStage.amCover': '大封面替换',
+      'drawerStage.audioReactive': '音频律动',
+      'drawerStage.amllTtml': 'AMLL 歌词',
+      'drawerStage.duet': '对唱分列',
+      'drawerStage.bgVocals': '和声小字',
+      'drawerStage.romaji': '罗马音',
+      'drawerStage.intensity': '律动强度',
+      'drawerStage.fold': '收起',
+      'drawerStage.expand': '展开'
     },
 
     'en': {
@@ -617,7 +647,22 @@ MD3E.I18n = (function () {
       'stagePanel.sourceTtml': 'Source: AMLL TTML',
       'stagePanel.sourceYrc': 'Source: NCM YRC',
       'stagePanel.sourceLrc': 'Source: NCM Native',
-      'stagePanel.needTtmlHint': 'Duet & backing vocals require AMLL TTML source when available'
+      'stagePanel.needTtmlHint': 'Duet & backing vocals require AMLL TTML source when available',
+      'drawerStage.title': 'MD3E Stage & Backdrop',
+      'drawerStage.bgLabel': 'Stage Backdrop',
+      'drawerStage.bgMesh': 'Fluid Mesh',
+      'drawerStage.bgTheme': 'Follow Theme',
+      'drawerStage.bgNative': 'Native BG',
+      'drawerStage.yieldHint': 'Native FX BG',
+      'drawerStage.amCover': 'Large Cover',
+      'drawerStage.audioReactive': 'Audio Pulse',
+      'drawerStage.amllTtml': 'AMLL TTML',
+      'drawerStage.duet': 'Duet Split',
+      'drawerStage.bgVocals': 'BG Vocals',
+      'drawerStage.romaji': 'Romaji',
+      'drawerStage.intensity': 'Pulse',
+      'drawerStage.fold': 'Collapse',
+      'drawerStage.expand': 'Expand'
     }
   };
 

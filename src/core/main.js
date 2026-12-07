@@ -297,7 +297,7 @@
 
     applyPaletteOnly(initCfg, MD3E.CoverTracker.getState());
 
-    var KEY_GROUP_AURORA = { auroraDynamic: 1, auroraSpeed: 1, auroraFps: 1, auroraBrightness: 1, auroraContrast: 1, playerCustomBg: 1, playerBgBrightness: 1, playerBgContrast: 1, playerBgScrim: 1, bgAudioReactive: 1, bgAudioIntensity: 1 };
+    var KEY_GROUP_AURORA = { auroraDynamic: 1, auroraSpeed: 1, auroraFps: 1, auroraBrightness: 1, auroraContrast: 1, playerCustomBg: 1, playerBgMode: 1, playerBgBrightness: 1, playerBgContrast: 1, playerBgScrim: 1, bgAudioReactive: 1, bgAudioIntensity: 1 };
     var KEY_GROUP_STAGE_LYRIC = { lyricAmllTtml: 1, lyricDuetAlign: 1, lyricBgVocals: 1, lyricRomaji: 1 };
     var KEY_GROUP_MOTION = { enableRipple: 1, enableGlare: 1, enableSlidingPill: 1, enableFlowProgress: 1, enableShapeMorph: 1 };
     var KEY_GROUP_FLAGS = { lyricBlur: 1, filmGrain: 1, hideLogo: 1, floatingPlaybar: 1 };
@@ -326,7 +326,7 @@
       if (keysSubsetOf(remaining, KEY_GROUP_AURORA)) {
         applyBodyConfigFlags(cfg);
         MD3E.BgManager.applyVisualFilters(cfg);
-        if (remaining.indexOf('playerCustomBg') !== -1) {
+        if (remaining.indexOf('playerCustomBg') !== -1 || remaining.indexOf('playerBgMode') !== -1) {
           var trCur = MD3E.CoverTracker.getState();
           MD3E.BgManager.syncPlayerStageBackground(trCur.highResCover, cfg, trCur.coverImgEl);
         }
