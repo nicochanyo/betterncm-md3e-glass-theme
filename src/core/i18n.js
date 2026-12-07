@@ -188,7 +188,28 @@ MD3E.I18n = (function () {
       'motion.modeShield': '已啟用 MD3E 蘋果風格播放舞台，為避免與原版黑膠封面衝突，已自動屏蔽播放器模式與樣式切換（如需使用原版樣式，請至控制中心關閉「大封面播放版面」）。',
       'motion.coverTitle': '點擊切換播放/暫停',
       'bg.noFileSelected': '未選取圖片檔案',
-      'bg.defaultCustomName': '自訂背景'
+      'bg.defaultCustomName': '自訂背景',
+
+      'stagePanel.title': 'MD3E 播放舞台選項',
+      'stagePanel.subtitle': '大封面模式開啟時，可在此調整音訊律動背景、AMLL 逐字歌詞、對唱與羅馬音（如需切換網易雲原版黑膠樣式，可於下方一鍵關閉大封面版面）。',
+      'stagePanel.disableStageBtn': '關閉大封面版面以使用原版樣式',
+      'stagePanel.audioReactive': '背景跟隨音訊律動',
+      'stagePanel.audioReactiveDesc': '隨音樂節拍與人聲動態律動（支援 WebAudio FFT 與歌詞節奏律動）',
+      'stagePanel.audioIntensity': '律動強度',
+      'stagePanel.audioModeFft': '即時 FFT',
+      'stagePanel.audioModeRhythm': '節奏律動',
+      'stagePanel.amllTtml': 'AMLL TTML 歌詞源',
+      'stagePanel.amllTtmlDesc': '從 amll-ttml-db.gbclstudio.cn 取得逐字歌詞（支援對唱與小字背景人聲）',
+      'stagePanel.duetAlign': '對唱左右雙聲道對齊',
+      'stagePanel.duetAlignDesc': '副唱行靠右對齊顯示，重疊對唱時同步高亮',
+      'stagePanel.bgVocals': '背景人聲小字（和聲）',
+      'stagePanel.bgVocalsDesc': '顯示括號和聲小字與逐字掃光效果',
+      'stagePanel.romaji': '顯示羅馬音音譯',
+      'stagePanel.romajiDesc': '同時顯示日/韓文羅馬音與翻譯字幕（優先讀取 AMLL / 網易雲羅馬音）',
+      'stagePanel.sourceTtml': '目前來源：AMLL TTML',
+      'stagePanel.sourceYrc': '目前來源：網易雲逐字',
+      'stagePanel.sourceLrc': '目前來源：網易雲原版',
+      'stagePanel.needTtmlHint': '對唱與背景人聲小字需搭配 AMLL TTML 歌詞源方能顯示'
     },
 
     'zh-CN': {
@@ -368,7 +389,28 @@ MD3E.I18n = (function () {
       'motion.modeShield': '已启用 MD3E 苹果风格播放舞台，为避免与原版黑胶封面冲突，已自动屏蔽播放器模式与样式切换（如需使用原版样式，请前往控制中心关闭“大封面播放布局”）。',
       'motion.coverTitle': '点击切换播放/暂停',
       'bg.noFileSelected': '未选择图片文件',
-      'bg.defaultCustomName': '自定义背景'
+      'bg.defaultCustomName': '自定义背景',
+
+      'stagePanel.title': 'MD3E 播放舞台选项',
+      'stagePanel.subtitle': '大封面模式开启时，可在此调整音频律动背景、AMLL 逐字歌词、对唱与罗马音（如需切换网易云原版黑胶样式，可于下方一键关闭大封面布局）。',
+      'stagePanel.disableStageBtn': '关闭大封面布局以使用原版样式',
+      'stagePanel.audioReactive': '背景跟随音频律动',
+      'stagePanel.audioReactiveDesc': '随音乐节拍与人声动态律动（支持 WebAudio FFT 与歌词节奏律动）',
+      'stagePanel.audioIntensity': '律动强度',
+      'stagePanel.audioModeFft': '实时 FFT',
+      'stagePanel.audioModeRhythm': '节奏律动',
+      'stagePanel.amllTtml': 'AMLL TTML 歌词源',
+      'stagePanel.amllTtmlDesc': '从 amll-ttml-db.gbclstudio.cn 获取逐字歌词（支持对唱与小字背景人声）',
+      'stagePanel.duetAlign': '对唱左右双声道对齐',
+      'stagePanel.duetAlignDesc': '副唱行靠右对齐显示，重叠对唱时同步高亮',
+      'stagePanel.bgVocals': '背景人声小字（和声）',
+      'stagePanel.bgVocalsDesc': '显示括号和声小字与逐字扫光效果',
+      'stagePanel.romaji': '显示罗马音音译',
+      'stagePanel.romajiDesc': '同时显示日/韩文罗马音与翻译字幕（优先读取 AMLL / 网易云罗马音）',
+      'stagePanel.sourceTtml': '当前来源：AMLL TTML',
+      'stagePanel.sourceYrc': '当前来源：网易云逐字',
+      'stagePanel.sourceLrc': '当前来源：网易云原版',
+      'stagePanel.needTtmlHint': '对唱与背景人声小字需配合 AMLL TTML 歌词源显示'
     },
 
     'en': {
@@ -548,7 +590,28 @@ MD3E.I18n = (function () {
       'motion.modeShield': 'MD3E Large Cover Stage is active. Native turntable modes are disabled to prevent layout conflicts (disable "Large Cover Stage" in Control Center to restore).',
       'motion.coverTitle': 'Click to Play / Pause',
       'bg.noFileSelected': 'No image file selected',
-      'bg.defaultCustomName': 'Custom Wallpaper'
+      'bg.defaultCustomName': 'Custom Wallpaper',
+
+      'stagePanel.title': 'MD3E Stage Options',
+      'stagePanel.subtitle': 'Configure audio-reactive backdrop, AMLL TTML lyrics, duet alignment, background vocals, and romaji here. Disable Large Cover Stage below anytime to use native turntable skins.',
+      'stagePanel.disableStageBtn': 'Turn Off Large Cover Stage for Native Modes',
+      'stagePanel.audioReactive': 'Audio-Reactive Backdrop',
+      'stagePanel.audioReactiveDesc': 'Pulse fluid backdrop & cover glow to music beat (WebAudio FFT / lyric rhythm)',
+      'stagePanel.audioIntensity': 'Pulse Intensity',
+      'stagePanel.audioModeFft': 'Live FFT',
+      'stagePanel.audioModeRhythm': 'Rhythm Sync',
+      'stagePanel.amllTtml': 'AMLL TTML Lyric Source',
+      'stagePanel.amllTtmlDesc': 'Fetch syllable TTML lyrics from amll-ttml-db.gbclstudio.cn (supports duets & backing vocals)',
+      'stagePanel.duetAlign': 'Duet Left/Right Alignment',
+      'stagePanel.duetAlignDesc': 'Align secondary vocalist lines to the right and highlight overlapping duets',
+      'stagePanel.bgVocals': 'Background Vocals (Small Text)',
+      'stagePanel.bgVocalsDesc': 'Render parenthesized backing vocals (x-bg) with syllable sweep',
+      'stagePanel.romaji': 'Show Romaji / Romanization',
+      'stagePanel.romajiDesc': 'Display romanization alongside original lyrics and translation',
+      'stagePanel.sourceTtml': 'Source: AMLL TTML',
+      'stagePanel.sourceYrc': 'Source: NCM YRC',
+      'stagePanel.sourceLrc': 'Source: NCM Native',
+      'stagePanel.needTtmlHint': 'Duet & backing vocals require AMLL TTML source when available'
     }
   };
 

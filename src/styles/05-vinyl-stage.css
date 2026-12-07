@@ -315,6 +315,13 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-ope
   pointer-events: none !important;
 }
 
+body:not(.md3e-am-player-on) .md3e-am-cover-stage,
+body:not(.md3e-vinyl-glass) .md3e-am-cover-stage,
+.vinyl:not(.md3e-am-active) > .md3e-am-cover-stage {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 .md3e-am-cover-stage {
   position: relative;
   width: 100%;
@@ -333,6 +340,12 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-am-player-on:not(.rnp-lyric-page-ope
   background: radial-gradient(circle, rgba(var(--md3e-primary-rgb), 0.34) 0%, rgba(var(--md3e-primary-rgb), 0) 72%);
   pointer-events: none;
   z-index: 0;
+  transition: transform 90ms linear, opacity 120ms linear;
+}
+
+body.md3e-audio-reactive.md3e-is-playing .md3e-am-cover-glow {
+  transform: scale(calc(1 + var(--md3e-audio-pulse, 0) * 0.24));
+  opacity: calc(0.75 + var(--md3e-audio-pulse, 0) * 0.35);
 }
 
 .md3e-am-cover-frame {
@@ -519,6 +532,22 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   border-color: rgba(var(--md3e-primary-rgb), 0.56) !important;
 }
 
+/* Hide native .lyric only when our sibling .md3e-ttml-stage is active */
+.md3e-ttml-active > ul.lyric:not(.md3e-ttml-stage),
+.md3e-ttml-active > .lyric:not(.md3e-ttml-stage) {
+  display: none !important;
+}
+
+.md3e-ttml-stage {
+  list-style: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: visible !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
 /* Base inactive/offscreen lines stay unblurred (2D transform keeps 100+ lines off GPU layer promotion) */
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line,
@@ -546,12 +575,65 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line > p:not(:first-of-type),
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line > p:not(:first-of-type) {
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line > p:not(:first-of-type),
+.md3e-ttml-stage .line .md3e-ttml-trans {
   font-size: 0.66em !important;
   font-weight: 500 !important;
   line-height: 1.45 !important;
-  margin-top: 5px !important;
+  margin: 5px 0 0 !important;
   opacity: 0.78;
+}
+
+/* Romaji / Romanization line */
+.md3e-roma-line {
+  font-size: 0.56em !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  margin: 3px 0 0 !important;
+  opacity: 0.74 !important;
+  letter-spacing: 0.01em;
+}
+
+body:not(.md3e-lyric-romaji-on) .md3e-roma-line {
+  display: none !important;
+}
+
+/* Apple Music Duet (Right-aligned secondary vocalist) & Background Vocals (x-bg small text) */
+body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet {
+  align-items: flex-end !important;
+  text-align: right !important;
+  transform-origin: right center !important;
+}
+
+body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet .md3e-yrc-line,
+body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet .md3e-bg-vocal-line {
+  text-align: right !important;
+}
+
+.md3e-ttml-stage .line.md3e-duet-overlap {
+  opacity: 0.96 !important;
+  filter: none !important;
+  transform: scale(0.94) !important;
+}
+
+.md3e-bg-vocal-line {
+  font-size: 0.62em !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  margin-top: 5px !important;
+  opacity: 0.76;
+}
+
+.md3e-bg-vocal-trans {
+  font-size: 0.78em !important;
+  font-weight: 500 !important;
+  line-height: 1.38 !important;
+  margin: 2px 0 0 !important;
+  opacity: 0.66;
+}
+
+body:not(.md3e-lyric-bg-vocals-on) .md3e-bg-vocal-line {
+  display: none !important;
 }
 
 /* Gate uniform soft blur strictly to open Vinyl stage + visible near 1..6 lines; keep non-active scale uniform at 0.76 */

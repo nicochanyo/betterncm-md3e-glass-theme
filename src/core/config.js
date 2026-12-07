@@ -54,6 +54,12 @@ MD3E.Config = (function () {
     playerBgBrightness: 100,     // 40 - 160 %
     playerBgContrast: 100,       // 50 - 160 %
     playerBgScrim: 38,           // 0 - 85 %
+    bgAudioReactive: false,
+    bgAudioIntensity: 100,       // 20 - 160 %
+    lyricAmllTtml: false,
+    lyricDuetAlign: true,
+    lyricBgVocals: true,
+    lyricRomaji: false,
     filmGrain: false,
     hideLogo: false,
     perfBoost: true,
@@ -163,6 +169,12 @@ MD3E.Config = (function () {
     next.playerBgBrightness = clampNumber(next.playerBgBrightness, 40, 160, DEFAULT_CONFIG.playerBgBrightness);
     next.playerBgContrast = clampNumber(next.playerBgContrast, 50, 160, DEFAULT_CONFIG.playerBgContrast);
     next.playerBgScrim = clampNumber(next.playerBgScrim, 0, 85, DEFAULT_CONFIG.playerBgScrim);
+    next.bgAudioReactive = Boolean(next.bgAudioReactive);
+    next.bgAudioIntensity = clampNumber(next.bgAudioIntensity, 20, 160, DEFAULT_CONFIG.bgAudioIntensity);
+    next.lyricAmllTtml = Boolean(next.lyricAmllTtml);
+    next.lyricDuetAlign = next.lyricDuetAlign !== false;
+    next.lyricBgVocals = next.lyricBgVocals !== false;
+    next.lyricRomaji = Boolean(next.lyricRomaji);
     if (typeof next.customSeedHex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(next.customSeedHex)) {
       next.customSeedHex = DEFAULT_CONFIG.customSeedHex;
     }

@@ -786,6 +786,18 @@ function checkRegressionGuards() {
     /SearchWrapper_[\s\S]{0,180}max-width:\s*100%\s*!important;[\s\S]{0,80}min-width:\s*0\s*!important;/i.test(shellCss) &&
     !(/\[class\^="Bar_"\]:not\(\[class\*="IconBar_"\]\):not\(\[class\*="SearchWrapper_"\]\)\s*\{[^}]*(?:max-width|box-sizing:\s*border-box)/i.test(shellCss)) &&
     shellCss.includes('auto 20px min-content !important;') &&
+    motionJs.includes('.md3e-am-cover-stage') &&
+    motionJs.includes('data-action="disable-stage"') &&
+    motionJs.includes('bgAudioReactive') &&
+    motionJs.includes('lyricAmllTtml') &&
+    motionJs.includes('lyricDuetAlign') &&
+    motionJs.includes('lyricBgVocals') &&
+    motionJs.includes('lyricRomaji') &&
+    vinylCss.includes('body:not(.md3e-am-player-on) .md3e-am-cover-stage') &&
+    vinylCss.includes('.md3e-ttml-stage .line.is-duet') &&
+    vinylCss.includes('.md3e-bg-vocal-line') &&
+    vinylCss.includes('.md3e-roma-line') &&
+    lyricJs.includes('https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/') &&
     fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
     fs.existsSync(path.join(DIST, '.betterncm-ignore')),
@@ -2625,7 +2637,47 @@ function unitTestLyricEngine() {
   assert.equal(eolWord1.el.classList.contains('md3e-waapi-sweep'), false, 'Expected previous line final word to clear .md3e-waapi-sweep synchronously on line advance');
   assert.equal(eolWord1.clipAnim, null, 'Expected previous line final word clipAnim to cancel synchronously on line advance');
 
-  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch): PASS');
+  // 10) AMLL TTML Parser (duet agents + inter-span whitespace + x-bg word timings + x-translation + x-roman) + Romaji LRC/YRC
+  const sampleTtml =
+    '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">' +
+      '<head><metadata><ttm:agent type="person" xml:id="v1"/><ttm:agent type="other" xml:id="v2"/></metadata></head>' +
+      '<body><div>' +
+        '<p begin="00:05.100" end="00:08.900" ttm:agent="v1">' +
+          '<span begin="00:05.100" end="00:05.400">To</span> <span begin="00:05.400" end="00:05.700">the</span> <span begin="00:05.700" end="00:06.200">bride</span>' +
+          '<span ttm:role="x-bg" begin="00:06.300" end="00:07.600">(<span begin="00:06.350" end="00:06.700">To</span> <span begin="00:06.700" end="00:07.000">the</span> <span begin="00:07.000" end="00:07.500">bride</span>)<span ttm:role="x-translation" xml:lang="zh-CN">敬新娘</span></span>' +
+          '<span ttm:role="x-roman" xml:lang="ja-Latn">tu ze buraido</span>' +
+          '<span ttm:role="x-translation" xml:lang="zh-CN">给新娘</span>' +
+        '</p>' +
+        '<p begin="00:09.000" end="00:11.500" ttm:agent="v2">' +
+          '<span begin="00:09.000" end="00:09.800">From</span> <span begin="00:09.800" end="00:11.200">sister</span>' +
+          '<span ttm:role="x-translation" xml:lang="zh-CN">来自姐姐</span>' +
+        '</p>' +
+      '</div></body>' +
+    '</tt>';
+  const ttmlParsed = LEO.parseTtml(sampleTtml);
+  assert.ok(ttmlParsed && ttmlParsed.lines.length === 2, 'Expected parseTtml to return 2 sorted lines');
+  assert.equal(ttmlParsed.hasDuet, true, 'Expected v1 + v2 to enable hasDuet');
+  assert.equal(ttmlParsed.hasBgVocals, true, 'Expected x-bg span to set hasBgVocals');
+  assert.equal(ttmlParsed.hasRoman, true, 'Expected x-roman span to set hasRoman');
+  assert.equal(ttmlParsed.lines[0].isDuet, false, 'Expected v1 primary line not marked isDuet');
+  assert.equal(ttmlParsed.lines[1].isDuet, true, 'Expected v2 secondary line marked isDuet');
+  assert.equal(ttmlParsed.lines[0].text, 'To the bride', 'Expected inter-span spaces preserved in main text');
+  assert.equal(ttmlParsed.lines[0].words[0].text, 'To ', 'Expected trailing space preserved on word token');
+  assert.equal(ttmlParsed.lines[0].roman, 'tu ze buraido', 'Expected x-roman text extracted');
+  assert.equal(ttmlParsed.lines[0].translation, '给新娘', 'Expected x-translation text extracted');
+  assert.equal(ttmlParsed.lines[0].bgVocals.length, 1, 'Expected 1 nested x-bg vocal item');
+  assert.equal(ttmlParsed.lines[0].bgVocals[0].words.length, 3, 'Expected nested word timings inside x-bg');
+  assert.equal(ttmlParsed.lines[0].bgVocals[0].translation, '敬新娘', 'Expected nested translation inside x-bg');
+
+  const parsedRomaLrc = LEO.parseRomaLrc('[00:05.10]ki mi ga\n[00:09.00]yo bu koe');
+  assert.equal(parsedRomaLrc.length, 2);
+  assert.equal(parsedRomaLrc[0].startMs, 5100);
+  assert.equal(parsedRomaLrc[0].text, 'ki mi ga');
+  const parsedYroma = LEO.parseRomaLrc('', '[5100,1200](5100,300,0)ki(5400,400,0)mi');
+  assert.equal(parsedYroma.length, 1);
+  assert.equal(parsedYroma[0].text, 'kimi');
+
+  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji): PASS');
 }
 
 function unitTestCoverTracker() {
@@ -2923,6 +2975,7 @@ function unitTestDualKawaseFluid() {
   const stillCrossfading = engine.render(2.0, 0.04, {
     mode: 'cover-mesh',
     blurOffset: 1.85,
+    audioPulse: 0.72,
     brightness: 0.88,
     contrast: 1.25,
     contrastPivot: 0.36,
@@ -2936,9 +2989,13 @@ function unitTestDualKawaseFluid() {
     drawCalls.map((d) => (d.fboSize === null ? 'screen:' + d.viewport : 'fbo:' + d.fboSize)),
     ['fbo:128', 'fbo:64', 'fbo:32', 'fbo:64', 'fbo:128', 'screen:640x360']
   );
+  assert.ok(Math.abs(lastUniformFloats.uAudioPulse - 0.72) < 0.001, 'Expected uAudioPulse uniform forwarded to Pass 0');
   assert.ok(Math.abs(lastUniformFloats.uContrast - 1.25) < 0.001, 'Expected uContrast uniform forwarded to Final Pass');
   assert.ok(Math.abs(lastUniformFloats.uScrimInner - 0.11) < 0.001, 'Expected uScrimInner uniform forwarded to Final Pass');
   assert.ok(Math.abs(lastUniformFloats.uScrimOuter - 0.35) < 0.001, 'Expected uScrimOuter uniform forwarded to Final Pass');
+  sandbox.MD3E.BgManager.pulseAudioImpulse(0.8);
+  assert.equal(typeof sandbox.MD3E.BgManager.getAudioReactiveMode, 'function');
+  assert.equal(typeof sandbox.MD3E.BgManager.syncAudioReactive, 'function');
 
   for (let c = 0; c < 28; c++) {
     engine.render(2.1 + c * 0.04, 0.04, { mode: 'cover-mesh', brightness: 0.88, contrast: 1.0, scrimInner: 0.1, scrimOuter: 0.3 });

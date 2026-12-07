@@ -111,6 +111,16 @@ MD3E.BgManager = (function () {
   var playerFluidEngine = null;
   var lastPlayerFluidCoverUrl = '';
   var isPlaybackActive = null;
+  var audioReactiveMode = 'off';
+  var audioCtx = null;
+  var audioAnalyser = null;
+  var audioFreqBuf = null;
+  var connectedAudioEls = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  var audioPulseSmoothed = 0;
+  var audioBassAvg = 0.25;
+  var vocalImpulse = 0;
+  var lastAudioProbePerf = 0;
+  var trackTempoBpm = 112;
 
   function hasBetterNcmFs() {
     return typeof betterncm !== 'undefined' && betterncm && betterncm.fs &&
@@ -431,6 +441,7 @@ MD3E.BgManager = (function () {
       'out vec4 fragColor;\n' +
       'uniform float uTime;\n' +
       'uniform float uWarpAmp;\n' +
+      'uniform float uAudioPulse;\n' +
       'uniform vec3 uColor0;\n' +
       'uniform vec3 uColor1;\n' +
       'uniform vec3 uColor2;\n' +
@@ -464,8 +475,8 @@ MD3E.BgManager = (function () {
       '  float w1 = exp(-dot(d1, d1) * 4.8) * uBandAlpha.x;\n' +
       '  float w2 = exp(-dot(d2, d2) * 4.4) * uBandAlpha.y;\n' +
       '  float w3 = exp(-dot(d3, d3) * 4.6) * uBandAlpha.z;\n' +
-      '  float wSum = w1 + w2 + w3;\n' +
-      '  float cov = clamp(wSum, 0.0, 0.94);\n' +
+      '  float wSum = (w1 + w2 + w3) * (1.0 + uAudioPulse * 0.24);\n' +
+      '  float cov = clamp(wSum, 0.0, 0.96);\n' +
       '  vec3 accentLab = (uColor1 * w1 + uColor2 * w2 + uColor3 * w3) / max(wSum, 0.0001);\n' +
       '  vec3 lab = mix(uColor0, accentLab, smoothstep(0.0, 0.94, cov));\n' +
       '  fragColor = vec4(oklabToSrgb(lab), 1.0);\n' +
@@ -481,6 +492,7 @@ MD3E.BgManager = (function () {
       'uniform float uMix;\n' +
       'uniform float uTime;\n' +
       'uniform float uWarpAmp;\n' +
+      'uniform float uAudioPulse;\n' +
       'vec3 samplePreBlur(sampler2D tex, vec2 uv) {\n' +
       '  vec3 sum = texture(tex, clamp(uv, 0.01, 0.99)).rgb * 4.0;\n' +
       '  sum += texture(tex, clamp(uv + vec2(-0.055, -0.055), 0.01, 0.99)).rgb * 2.0;\n' +
@@ -494,9 +506,10 @@ MD3E.BgManager = (function () {
       '  return sum / 16.0;\n' +
       '}\n' +
       'void main() {\n' +
-      '  float mx = sin(uTime * 0.45) * 0.028 * uWarpAmp;\n' +
-      '  float my = cos(uTime * 0.36) * 0.025 * uWarpAmp;\n' +
-      '  float sc = 0.84 - sin(uTime * 0.30) * 0.03 * uWarpAmp;\n' +
+      '  float amp = uWarpAmp * (1.0 + uAudioPulse * 0.65);\n' +
+      '  float mx = sin(uTime * 0.45) * 0.028 * amp;\n' +
+      '  float my = cos(uTime * 0.36) * 0.025 * amp;\n' +
+      '  float sc = 0.84 - sin(uTime * 0.30) * 0.03 * uWarpAmp - uAudioPulse * 0.042;\n' +
       '  vec2 uv = (vUv - 0.5) * vec2(sc, sc * 0.82) + 0.5 + vec2(mx, my);\n' +
       '  vec2 flipped = vec2(uv.x, 1.0 - uv.y);\n' +
       '  vec3 prevCol = samplePreBlur(uTexPrev, flipped);\n' +
@@ -696,6 +709,7 @@ MD3E.BgManager = (function () {
           prog: progAurora,
           uTime: gl.getUniformLocation(progAurora, 'uTime'),
           uWarpAmp: gl.getUniformLocation(progAurora, 'uWarpAmp'),
+          uAudioPulse: gl.getUniformLocation(progAurora, 'uAudioPulse'),
           uColor0: gl.getUniformLocation(progAurora, 'uColor0'),
           uColor1: gl.getUniformLocation(progAurora, 'uColor1'),
           uColor2: gl.getUniformLocation(progAurora, 'uColor2'),
@@ -708,7 +722,8 @@ MD3E.BgManager = (function () {
           uTexCurr: gl.getUniformLocation(progCoverMesh, 'uTexCurr'),
           uMix: gl.getUniformLocation(progCoverMesh, 'uMix'),
           uTime: gl.getUniformLocation(progCoverMesh, 'uTime'),
-          uWarpAmp: gl.getUniformLocation(progCoverMesh, 'uWarpAmp')
+          uWarpAmp: gl.getUniformLocation(progCoverMesh, 'uWarpAmp'),
+          uAudioPulse: gl.getUniformLocation(progCoverMesh, 'uAudioPulse')
         },
         down: {
           prog: progDown,
@@ -888,11 +903,13 @@ MD3E.BgManager = (function () {
         gl.uniform1f(glRes.coverMesh.uMix, state.coverMix);
         gl.uniform1f(glRes.coverMesh.uTime, Number(timeSec) || 0);
         gl.uniform1f(glRes.coverMesh.uWarpAmp, p.warpAmp != null ? p.warpAmp : 1.0);
+        gl.uniform1f(glRes.coverMesh.uAudioPulse, p.audioPulse != null ? p.audioPulse : 0.0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else {
         gl.useProgram(glRes.aurora.prog);
         gl.uniform1f(glRes.aurora.uTime, Number(timeSec) || 0);
         gl.uniform1f(glRes.aurora.uWarpAmp, p.warpAmp != null ? p.warpAmp : 1.0);
+        gl.uniform1f(glRes.aurora.uAudioPulse, p.audioPulse != null ? p.audioPulse : 0.0);
         gl.uniform3f(glRes.aurora.uColor0, currLab[0], currLab[1], currLab[2]);
         gl.uniform3f(glRes.aurora.uColor1, currLab[3], currLab[4], currLab[5]);
         gl.uniform3f(glRes.aurora.uColor2, currLab[6], currLab[7], currLab[8]);
@@ -3057,6 +3074,169 @@ MD3E.BgManager = (function () {
     return true;
   }
 
+  function updateTrackTempoSeed(seedStr) {
+    if (!seedStr) return;
+    var hash = 0;
+    for (var i = 0; i < seedStr.length; i++) {
+      hash = ((hash * 31) + seedStr.charCodeAt(i)) & 0x7fffffff;
+    }
+    trackTempoBpm = 94 + (hash % 31);
+  }
+
+  function probeRealAudioSource() {
+    var tNow = nowPerf();
+    if (tNow - lastAudioProbePerf < 1500) return Boolean(audioAnalyser);
+    lastAudioProbePerf = tNow;
+
+    if (typeof window !== 'undefined') {
+      var extAnalyser = window.__md3eAudioAnalyser ||
+        (window.LibFrontendPlay && window.LibFrontendPlay.analyser);
+      if (extAnalyser && typeof extAnalyser.getByteFrequencyData === 'function') {
+        audioAnalyser = extAnalyser;
+        if (!audioFreqBuf || audioFreqBuf.length !== (extAnalyser.frequencyBinCount || 128)) {
+          audioFreqBuf = new Uint8Array(extAnalyser.frequencyBinCount || 128);
+        }
+        return true;
+      }
+    }
+
+    if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (typeof AudioCtx !== 'function') return false;
+
+    try {
+      var mediaEls = document.querySelectorAll('audio, video');
+      var activeEl = null;
+      for (var i = 0; i < mediaEls.length; i++) {
+        var el = mediaEls[i];
+        if (el && !el.paused && el.readyState >= 2) {
+          activeEl = el;
+          break;
+        }
+      }
+      if (!activeEl) return Boolean(audioAnalyser);
+      if (connectedAudioEls && connectedAudioEls.has(activeEl)) {
+        if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+          audioCtx.resume().catch(function () {});
+        }
+        return Boolean(audioAnalyser);
+      }
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+        audioCtx.resume().catch(function () {});
+      }
+      if (!audioAnalyser && typeof audioCtx.createAnalyser === 'function') {
+        audioAnalyser = audioCtx.createAnalyser();
+        audioAnalyser.fftSize = 256;
+        audioAnalyser.smoothingTimeConstant = 0.78;
+        audioFreqBuf = new Uint8Array(audioAnalyser.frequencyBinCount);
+      }
+      if (audioAnalyser && typeof audioCtx.createMediaElementSource === 'function') {
+        var srcNode = audioCtx.createMediaElementSource(activeEl);
+        srcNode.connect(audioAnalyser);
+        audioAnalyser.connect(audioCtx.destination);
+        if (connectedAudioEls) connectedAudioEls.add(activeEl);
+        return true;
+      }
+    } catch (e) {}
+    return Boolean(audioAnalyser);
+  }
+
+  function pulseAudioImpulse(strength) {
+    var s = Math.max(0, Math.min(1, Number(strength) || 0));
+    if (s <= 0) return;
+    vocalImpulse = Math.min(1.0, Math.max(vocalImpulse, vocalImpulse * 0.35 + s * 0.75));
+  }
+
+  function sampleAudioEnergy(now, dtSec, cfg) {
+    var safeDt = Math.max(0.008, Math.min(0.2, Number(dtSec) || 0.033));
+    if (!cfg || !cfg.bgAudioReactive || cfg.motionIntensity === 'reduced' || !isPlaybackActiveNow()) {
+      audioPulseSmoothed *= Math.exp(-safeDt * 8);
+      vocalImpulse *= Math.exp(-safeDt * 7);
+      if (audioPulseSmoothed < 0.002) audioPulseSmoothed = 0;
+      if (vocalImpulse < 0.002) vocalImpulse = 0;
+      if (audioReactiveMode !== 'off' && (!cfg || !cfg.bgAudioReactive)) {
+        audioReactiveMode = 'off';
+      }
+      return audioPulseSmoothed;
+    }
+
+    var rawEnergy = 0;
+    var gotFft = false;
+    if (audioAnalyser && audioFreqBuf) {
+      try {
+        audioAnalyser.getByteFrequencyData(audioFreqBuf);
+        var bassSum = 0;
+        var bassBins = Math.min(6, audioFreqBuf.length);
+        for (var b = 1; b < bassBins; b++) {
+          bassSum += audioFreqBuf[b];
+        }
+        var midSum = 0;
+        var midEnd = Math.min(26, audioFreqBuf.length);
+        for (var m = bassBins; m < midEnd; m++) {
+          midSum += audioFreqBuf[m];
+        }
+        var bass = bassBins > 1 ? (bassSum / ((bassBins - 1) * 255)) : 0;
+        var mid = midEnd > bassBins ? (midSum / ((midEnd - bassBins) * 255)) : 0;
+        if (bass + mid > 0.015) {
+          gotFft = true;
+          audioReactiveMode = 'fft';
+          audioBassAvg = audioBassAvg * 0.92 + bass * 0.08;
+          var onset = Math.max(0, (bass - audioBassAvg * 1.04) * 2.4);
+          rawEnergy = Math.min(1.25, bass * 0.75 + mid * 0.35 + onset);
+        }
+      } catch (e) {}
+    }
+
+    if (!gotFft) {
+      probeRealAudioSource();
+      audioReactiveMode = 'rhythm';
+      var clockSec = (MD3E.LyricEngine && typeof MD3E.LyricEngine.getCurrentTimeMs === 'function')
+        ? (MD3E.LyricEngine.getCurrentTimeMs() / 1000)
+        : (playerAuroraPhase * 1.25);
+      if (!Number.isFinite(clockSec) || clockSec <= 0) {
+        clockSec = now / 1000;
+      }
+      var beatPhase = clockSec * (trackTempoBpm / 60) * Math.PI;
+      var kick = Math.pow(Math.max(0, Math.sin(beatPhase)), 6) * 0.56;
+      var groove = (0.5 + 0.5 * Math.sin(beatPhase * 0.5 + 0.4)) * 0.16;
+      rawEnergy = Math.min(1.2, kick + groove + vocalImpulse * 0.62);
+    }
+
+    vocalImpulse *= Math.exp(-safeDt * 4.5);
+    if (vocalImpulse < 0.002) vocalImpulse = 0;
+
+    var intensity = Math.min(1.6, Math.max(0.2, (cfg.bgAudioIntensity != null ? Number(cfg.bgAudioIntensity) : 100) / 100));
+    var targetEnergy = Math.min(1.35, rawEnergy * intensity);
+    var rate = targetEnergy > audioPulseSmoothed ? 18 : 6.5;
+    audioPulseSmoothed += (targetEnergy - audioPulseSmoothed) * Math.min(1, 1 - Math.exp(-safeDt * rate));
+    return audioPulseSmoothed;
+  }
+
+  function syncAudioReactive(cfg) {
+    var cur = cfg || (MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get());
+    updateTrackTempoSeed(currentPlayerRenderedUrl || currentUrl || 'md3e');
+    if (!cur || !cur.bgAudioReactive || cur.motionIntensity === 'reduced') {
+      audioReactiveMode = 'off';
+      audioPulseSmoothed = 0;
+      vocalImpulse = 0;
+      if (playerBgEl && playerBgEl.style) {
+        playerBgEl.style.setProperty('--md3e-audio-pulse', '0');
+      }
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) {
+        document.documentElement.style.setProperty('--md3e-audio-pulse', '0');
+      }
+    } else {
+      var hasFft = probeRealAudioSource();
+      if (audioReactiveMode === 'off') {
+        audioReactiveMode = hasFft ? 'fft' : 'rhythm';
+      }
+    }
+    if (playerFluidEngine) playerFluidEngine.markDirty();
+    if (mainFluidEngine) mainFluidEngine.markDirty();
+    syncAuroraAnimationState();
+  }
+
   function getActiveAuroraTarget() {
     if (document.hidden || windowUnfocusedHibernated) return null;
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
@@ -3116,6 +3296,10 @@ MD3E.BgManager = (function () {
         return;
       }
       var fluidBaseFps = Math.min(cfg.perfBoost !== false ? 24 : 30, baseFps);
+      var audioReactiveOn = Boolean(cfg.bgAudioReactive && cfg.motionIntensity !== 'reduced' && isPlaybackActiveNow());
+      if (audioReactiveOn && target.mode === 'player-fluid') {
+        fluidBaseFps = Math.min(cfg.perfBoost !== false ? 30 : 45, Math.max(fluidBaseFps, 28));
+      }
       var fluidFps = (isCrossfadeActive && !isUnfocused)
         ? 60
         : ((isScrollingNow || isUnfocused || isTransitioning) ? Math.min(fluidBaseFps, 10) : fluidBaseFps);
@@ -3126,23 +3310,29 @@ MD3E.BgManager = (function () {
       }
       var fluidDt = lastAuroraFrameAt ? Math.min(240, Math.max(0, now - lastAuroraFrameAt)) : fluidMinInterval;
       lastAuroraFrameAt = now;
+      var audioEnergy = sampleAudioEnergy(now, fluidDt / 1000, cfg);
+      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.style) {
+        document.documentElement.style.setProperty('--md3e-audio-pulse', audioEnergy > 0.002 ? audioEnergy.toFixed(3) : '0');
+      }
       var fVel = isTransitioning ? 0.35 : 1.0;
       auroraVelocity += (fVel - auroraVelocity) * Math.min(1, fluidDt / 260);
       var fSpeedMul = Math.min(3.0, Math.max(0.2, (cfg.auroraSpeed != null ? Number(cfg.auroraSpeed) : 100) / 100));
-      var fDeltaPhase = fluidFlowActive ? ((fluidDt / 1000) * 0.85 * fSpeedMul * auroraVelocity) : 0;
+      var fDeltaPhase = fluidFlowActive ? ((fluidDt / 1000) * 0.85 * fSpeedMul * auroraVelocity * (1 + audioEnergy * 1.35)) : 0;
       if (target.mode === 'player-fluid') {
         playerAuroraPhase += fDeltaPhase;
         var useCoverMesh = Boolean((cfg.playerBgMode || 'cover-mesh') !== 'theme-bg' && target.engine.hasCover());
         var playerScrimVal = (cfg.playerBgScrim != null ? Number(cfg.playerBgScrim) : 38) / 100;
         var playerBriVal = (cfg.playerBgBrightness != null ? Number(cfg.playerBgBrightness) : 100) / 100;
         var playerConVal = (cfg.playerBgContrast != null ? Number(cfg.playerBgContrast) : 100) / 100;
+        var baseWarpAmp = dynamicEnabled ? 1.0 : (useCoverMesh ? 0.0 : 0.35);
         target.engine.render(playerAuroraPhase, fluidDt / 1000, {
           mode: useCoverMesh ? 'cover-mesh' : 'aurora',
           blurOffset: useCoverMesh ? 1.85 : 0.62,
-          warpAmp: dynamicEnabled ? 1.0 : (useCoverMesh ? 0.0 : 0.35),
+          warpAmp: baseWarpAmp * (1 + audioEnergy * 0.75),
+          audioPulse: audioEnergy,
           bandAlpha: [0.80, 0.80, 0.74],
-          saturate: useCoverMesh ? 1.62 : 1.18,
-          brightness: useCoverMesh ? (0.88 * playerBriVal) : playerBriVal,
+          saturate: (useCoverMesh ? 1.62 : 1.18) + audioEnergy * 0.15,
+          brightness: (useCoverMesh ? (0.88 * playerBriVal) : playerBriVal) * (1 + audioEnergy * 0.11),
           contrast: playerConVal,
           contrastPivot: useCoverMesh ? 0.36 : 0.30,
           scrimInner: playerScrimVal * 0.28,
@@ -3156,10 +3346,11 @@ MD3E.BgManager = (function () {
         target.engine.render(mainAuroraPhase, fluidDt / 1000, {
           mode: 'aurora',
           blurOffset: 0.62,
-          warpAmp: dynamicEnabled ? 1.0 : 0.35,
+          warpAmp: (dynamicEnabled ? 1.0 : 0.35) * (1 + audioEnergy * 0.65),
+          audioPulse: audioEnergy,
           bandAlpha: isLightMain ? [0.34, 0.32, 0.26] : [0.80, 0.80, 0.72],
-          saturate: isLightMain ? 1.08 : 1.18,
-          brightness: auroraBriVal,
+          saturate: (isLightMain ? 1.08 : 1.18) + audioEnergy * 0.12,
+          brightness: auroraBriVal * (1 + audioEnergy * 0.09),
           contrast: auroraConVal,
           contrastPivot: isLightMain ? 0.68 : 0.30,
           scrimInner: 0.0,
@@ -3355,6 +3546,9 @@ MD3E.BgManager = (function () {
     syncPlayerStageBackground: syncPlayerStageBackground,
     flushPendingPlayerBg: flushPendingPlayerBg,
     syncAuroraAnimationState: syncAuroraAnimationState,
+    syncAudioReactive: syncAudioReactive,
+    pulseAudioImpulse: pulseAudioImpulse,
+    getAudioReactiveMode: function () { return audioReactiveMode; },
     onPlayStateChange: onPlayStateChange,
     onWindowFocusChange: onWindowFocusChange,
     initParallax: initParallax,
