@@ -850,8 +850,8 @@ MD3E.BgManager = (function () {
       var h = img.naturalHeight || img.videoHeight || img.height || 0;
       if (!(w > 0 && h > 0)) return false;
 
+      var uploadSrc = img;
       try {
-        var uploadSrc = img;
         if ((w > 128 || h > 128) && typeof document !== 'undefined' && typeof document.createElement === 'function') {
           try {
             if (!coverUploadCanvas) {
@@ -891,6 +891,10 @@ MD3E.BgManager = (function () {
         state.dirty = true;
         return true;
       } catch (e) {
+        if (uploadSrc === coverUploadCanvas) {
+          coverUploadCanvas = null;
+          coverUploadCtx = null;
+        }
         try { gl.bindTexture(gl.TEXTURE_2D, null); } catch (ignore) {}
         return false;
       }
@@ -2939,7 +2943,7 @@ MD3E.BgManager = (function () {
     if (mode === 'theme-bg') {
       if (useFluid) {
         if (lastPaletteCache) {
-          playerFluidEngine.setPalette(lastPaletteCache, !playerFluidEngine.hasTexture());
+          playerFluidEngine.setPalette(resolveDarkStagePalette(lastPaletteCache, cfg), !playerFluidEngine.hasTexture());
         }
         syncAuroraAnimationState();
         return;
@@ -3472,7 +3476,6 @@ MD3E.BgManager = (function () {
         playerAuroraPhase += fDeltaPhase;
         var useCoverMesh = Boolean((cfg.playerBgMode || 'cover-mesh') !== 'theme-bg' && target.engine.hasCover());
         var isThemeBgFluid = (cfg.playerBgMode === 'theme-bg');
-        var isLightStage = Boolean(isThemeBgFluid && typeof document !== 'undefined' && document.body && document.body.classList.contains('md3e-light'));
         var playerScrimVal = (cfg.playerBgScrim != null ? Number(cfg.playerBgScrim) : 38) / 100;
         var playerBriVal = isThemeBgFluid
           ? ((cfg.auroraBrightness != null ? Number(cfg.auroraBrightness) : 100) / 100)
@@ -3486,11 +3489,11 @@ MD3E.BgManager = (function () {
           blurOffset: useCoverMesh ? 1.85 : 0.62,
           warpAmp: baseWarpAmp * (1 + audioEnergy * 0.75),
           audioPulse: audioEnergy,
-          bandAlpha: isLightStage ? [0.34, 0.32, 0.26] : [0.80, 0.80, 0.74],
-          saturate: (useCoverMesh ? 1.62 : (isLightStage ? 1.08 : 1.18)) + audioEnergy * 0.15,
+          bandAlpha: [0.80, 0.80, 0.74],
+          saturate: (useCoverMesh ? 1.62 : 1.18) + audioEnergy * 0.15,
           brightness: (useCoverMesh ? (0.88 * playerBriVal) : playerBriVal) * (1 + audioEnergy * 0.11),
           contrast: playerConVal,
-          contrastPivot: useCoverMesh ? 0.36 : (isLightStage ? 0.68 : 0.30),
+          contrastPivot: useCoverMesh ? 0.36 : 0.30,
           scrimInner: isThemeBgFluid ? (playerScrimVal * 0.16) : (playerScrimVal * 0.28),
           scrimOuter: isThemeBgFluid ? Math.min(0.45, playerScrimVal * 0.50) : Math.min(0.86, playerScrimVal * 0.92)
         });

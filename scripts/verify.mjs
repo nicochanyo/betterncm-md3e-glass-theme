@@ -874,6 +874,18 @@ function checkRegressionGuards() {
     motionJs.includes('cachedInVinyl') &&
     motionJs.includes('syncGlareListeners') &&
     motionJs.includes('nextKind !== prevKind') &&
+    bgMgrJs.includes('uploadSrc === coverUploadCanvas') &&
+    bgMgrJs.includes('resolveDarkStagePalette(lastPaletteCache, cfg)') &&
+    !bgMgrJs.includes('isLightStage') &&
+    motionJs.includes('keepAliveShellClassesStripped') &&
+    motionJs.includes('MD3E.LyricEngine.onVinylClosing()') &&
+    motionJs.includes('infoDown.isCoverExpand') &&
+    studioJs.includes('isSelfConfigWrite') &&
+    studioJs.includes('navObsAttached') &&
+    vinylCss.includes('.lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling)') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-lyric-scrolling') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-lyric-back-btn.is-visible') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&
@@ -3471,6 +3483,7 @@ async function unitTestMotionPlaybarSpecialBg() {
   let openClicks = 0;
   let prepareOpenCalls = 0;
   let onVinylOpeningCalls = 0;
+  let onVinylClosingCalls = 0;
   let scanNowCalls = 0;
   let flushPendingBgCalls = 0;
   let pageState = 'opened';
@@ -3798,6 +3811,7 @@ async function unitTestMotionPlaybarSpecialBg() {
       LyricEngine: {
         prepareForVinylOpen: () => { prepareOpenCalls++; },
         onVinylOpening: () => { onVinylOpeningCalls++; },
+        onVinylClosing: () => { onVinylClosingCalls++; },
         scanNow: () => { scanNowCalls++; }
       },
       BgManager: {
@@ -4007,6 +4021,44 @@ async function unitTestMotionPlaybarSpecialBg() {
   flushRafTicks(1);
   advanceMockClock(220);
   assert.equal(bodyClassList.contains('vinyl-mode'), true);
+
+  // Rapid triple reversal (collapse -> mid-flight expand -> mid-flight collapse BEFORE finish -> expand to finish)
+  // MUST NOT overwrite keepAliveSaved* with false
+  const closingBeforeRapid = onVinylClosingCalls;
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(onVinylClosingCalls, closingBeforeRapid + 1, 'Expected Keep-Alive collapse to notify LyricEngine.onVinylClosing');
+  advanceMockClock(160);
+  mockVinylTopOverride = 360;
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  // Reverse back to collapse BEFORE expand finishes (vinyl-mode is not restored yet)
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  advanceMockClock(160);
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  mockVinylTopOverride = null;
+  flushRafTicks(1);
+  advanceMockClock(260);
+  assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected rapid triple reversal NOT to lose saved vinyl-mode');
+  assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), true, 'Expected rapid triple reversal NOT to lose saved vinyl-mainpage-hidden');
 
   // Forced Redux closing -> closed exits Keep-Alive cleanly
   for (const fn of docListeners.mousedown || []) {

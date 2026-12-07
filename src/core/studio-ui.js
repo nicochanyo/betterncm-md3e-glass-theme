@@ -10,6 +10,8 @@ MD3E.StudioUI = (function () {
   var toastEl = null;
   var toastTimer = null;
   var conflictDetected = false;
+  var isSelfConfigWrite = false;
+  var navObsAttached = false;
   var fileInputEl = null;
   var importInputEl = null;
   var REPO_URL = 'https://github.com/nicochanyo/betterncm-md3e-glass-theme';
@@ -32,6 +34,15 @@ MD3E.StudioUI = (function () {
 
   function t(key, params) {
     return (MD3E.I18n && typeof MD3E.I18n.t === 'function') ? MD3E.I18n.t(key, params) : String(key);
+  }
+
+  function setConfigFromUi(patch) {
+    isSelfConfigWrite = true;
+    try {
+      MD3E.Config.set(patch);
+    } finally {
+      isSelfConfigWrite = false;
+    }
   }
 
   var PALETTE_ICON_SVG =
@@ -666,7 +677,7 @@ MD3E.StudioUI = (function () {
           var playerCustomSw = panelEl.querySelector('.md3e-switch[data-cfg="playerCustomBg"]');
           if (playerCustomSw) playerCustomSw.checked = true;
         }
-        MD3E.Config.set(patch);
+        setConfigFromUi(patch);
         panelEl.querySelectorAll('[data-seg="' + key + '"]').forEach(function (b) {
           b.classList.toggle('is-active', b.getAttribute('data-value') === value);
         });
@@ -692,7 +703,7 @@ MD3E.StudioUI = (function () {
         if (valEl) valEl.textContent = num + unit;
         var patch = {};
         patch[key] = num;
-        MD3E.Config.set(patch);
+        setConfigFromUi(patch);
         updatePreviewBox();
       });
     });
@@ -703,7 +714,7 @@ MD3E.StudioUI = (function () {
         var key = sw.getAttribute('data-cfg');
         var patch = {};
         patch[key] = Boolean(sw.checked);
-        MD3E.Config.set(patch);
+        setConfigFromUi(patch);
         syncConditionalSections();
         updatePreviewBox();
       });
@@ -713,7 +724,7 @@ MD3E.StudioUI = (function () {
     panelEl.querySelectorAll('[data-preset]').forEach(function (card) {
       card.addEventListener('click', function () {
         var id = card.getAttribute('data-preset');
-        MD3E.Config.set({ colorSource: 'preset', presetId: id });
+        setConfigFromUi({ colorSource: 'preset', presetId: id });
         panelEl.querySelectorAll('[data-preset]').forEach(function (c) {
           c.classList.toggle('is-active', c.getAttribute('data-preset') === id);
         });
@@ -729,7 +740,7 @@ MD3E.StudioUI = (function () {
     var colorHexEl = panelEl.querySelector('#md3e-custom-color-hex');
     if (colorPicker) {
       colorPicker.addEventListener('input', function () {
-        MD3E.Config.set({ colorSource: 'custom', customSeedHex: colorPicker.value });
+        setConfigFromUi({ colorSource: 'custom', customSeedHex: colorPicker.value });
         if (colorHexEl) colorHexEl.textContent = colorPicker.value;
         panelEl.querySelectorAll('[data-seg="colorSource"]').forEach(function (b) {
           b.classList.toggle('is-active', b.getAttribute('data-value') === 'custom');
@@ -751,7 +762,7 @@ MD3E.StudioUI = (function () {
           showToast(t('toast.invalidUrl'));
           return;
         }
-        MD3E.Config.set({ bgMode: 'url', bgUrl: u });
+        setConfigFromUi({ bgMode: 'url', bgUrl: u });
         panelEl.querySelectorAll('[data-seg="bgMode"]').forEach(function (b) {
           b.classList.toggle('is-active', b.getAttribute('data-value') === 'url');
         });
@@ -923,6 +934,26 @@ MD3E.StudioUI = (function () {
     if (wrap.parentElement !== iconBar || (anchor && wrap.nextElementSibling !== anchor)) {
       iconBar.insertBefore(wrap, anchor);
     }
+    if (!navObsAttached && typeof MutationObserver !== 'undefined') {
+      navObsAttached = true;
+      var navDebounce = null;
+      var navObs = new MutationObserver(function (mutations) {
+        if (document.getElementById('md3e-studio-btn-wrap')) return;
+        for (var i = 0; i < mutations.length; i++) {
+          var tNode = mutations[i].target;
+          if (!tNode || !tNode.closest || !tNode.closest('#md3e-studio-btn-wrap')) {
+            if (navDebounce === null) {
+              navDebounce = setTimeout(function () {
+                navDebounce = null;
+                injectHeaderButton();
+              }, 120);
+            }
+            return;
+          }
+        }
+      });
+      navObs.observe(nav, { childList: true, subtree: true });
+    }
     return true;
   }
 
@@ -1026,29 +1057,10 @@ MD3E.StudioUI = (function () {
         if (injectHeaderButton()) clearInterval(retry);
       }, 250);
     }
-    var navHost = document.querySelector('#page_pc_main_nav');
-    if (navHost) {
-      var navDebounce = null;
-      var navObs = new MutationObserver(function (mutations) {
-        if (document.getElementById('md3e-studio-btn-wrap')) return;
-        for (var i = 0; i < mutations.length; i++) {
-          var t = mutations[i].target;
-          if (!t || !t.closest || !t.closest('#md3e-studio-btn-wrap')) {
-            if (navDebounce === null) {
-              navDebounce = setTimeout(function () {
-                navDebounce = null;
-                injectHeaderButton();
-              }, 120);
-            }
-            return;
-          }
-        }
-      });
-      navObs.observe(navHost, { childList: true, subtree: true });
-    }
 
     if (MD3E.Config && typeof MD3E.Config.subscribe === 'function') {
       MD3E.Config.subscribe(function () {
+        if (isSelfConfigWrite) return;
         if (panelEl && panelEl.classList.contains('is-open')) {
           syncControlsFromConfig();
         }
