@@ -800,7 +800,8 @@ MD3E.LyricEngine = (function () {
   }
 
   function isVinylPlayerOpen() {
-    if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing')) {
+    if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing') ||
+        document.body.classList.contains('md3e-stage-keepalive-hidden')) {
       return false;
     }
     return document.body.classList.contains('vinyl-mode') || document.body.classList.contains('md3e-vinyl-open');

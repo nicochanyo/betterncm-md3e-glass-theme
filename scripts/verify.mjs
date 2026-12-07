@@ -342,7 +342,7 @@ function checkRegressionGuards() {
   assert.equal(/^\s*\.md3e-yrc-word\s*\{[^}]*will-change:\s*transform/im.test(vinylCss), false, '05-vinyl-stage.css must not put will-change: transform on base .md3e-yrc-word');
   assert.equal(/\.lyric\s+\.line\.current\s+\.md3e-yrc-word,\s*\n\.lyric\s+\.line\.selected\s+\.md3e-yrc-word\s*\{[^}]*will-change:\s*transform/im.test(vinylCss), false, '05-vinyl-stage.css must not put will-change: transform on all .line.current .md3e-yrc-word spans (only on .is-singing)');
   assert.ok(/\.lyric\s+\.line\.current\s+\.md3e-yrc-word\.is-singing[^}]*will-change:\s*transform/i.test(vinylCss) && /\.md3e-near-1[^{]*\{[^}]*filter:\s*blur\(1\.5px\)[\s\S]{0,120}scale\(0\.76\)/i.test(vinylCss) && /\.md3e-near-6[^{]*\{[^}]*filter:\s*blur\(1\.5px\)[\s\S]{0,120}scale\(0\.76\)/i.test(vinylCss) && !/\.lyric\s+\.line\s*\{[^}]*transition:[^}]*text-shadow/i.test(vinylCss), '05-vinyl-stage.css must scope will-change: transform to .is-singing only, apply uniform blur(1.5px) + scale(0.76) on .md3e-near-1..6, and remove text-shadow transition on .lyric .line');
-  assert.ok(/if\s*\(\s*ps\s*!==\s*lastPageState\s*\)\s*\{[\s\S]{0,900}detectVinylOpen\(\)[\s\S]{0,220}onVinylOpening\(\)/.test(motionJs), 'motion-engine.js must call detectVinylOpen() before onVinylOpening() in ensureStoreSubscription');
+  assert.ok(/if\s*\(\s*ps\s*!==\s*lastPageState\s*\)\s*\{[\s\S]{0,1100}detectVinylOpen\(\)[\s\S]{0,220}onVinylOpening\(\)/.test(motionJs), 'motion-engine.js must call detectVinylOpen() before onVinylOpening() in ensureStoreSubscription');
   assert.equal(mainJs.includes('onPlayingStateChange(isPlaying ? 1 : 2)'), false, 'main.js must pass Boolean(isPlaying) instead of ambiguous 1/2 code');
   assert.ok(mainJs.includes('onPlayingStateChange(Boolean(isPlaying))'), 'main.js must pass Boolean(isPlaying) to LyricEngine.onPlayingStateChange');
   assert.ok(ctxJs.includes('winhelper.popupMenu') && ctxJs.includes('appMode') && ctxJs.includes('cb()') && ctxJs.includes('async:action/doAction') && ctxJs.includes('suppressedUntil'), 'context-menu.js must intercept winhelper.popupMenu for appMode 0, resolve cb() immediately, dispatch async:action/doAction, and suppress second-click reopen');
@@ -488,7 +488,8 @@ function checkRegressionGuards() {
     motionJs.includes('clearVinylSettled(') &&
     motionJs.includes('ev.target !== vinylContainer') &&
     motionJs.includes('vinylClosingUntil') &&
-    motionJs.includes('scheduleVinylSettled(1200)') &&
+    motionJs.includes('scheduleVinylSettled(') &&
+    motionJs.includes("currentVinylEffectKind === 'special-bg' ? 600 : 1200") &&
     motionJs.includes('onVinylClosing'),
     'CSS and motion-engine.js must keep perimeter glow under perf-boost, cull settled stages smoothly, eagerly clear settled state on close, and debounce vinyl settle/closing'
   );
@@ -823,6 +824,15 @@ function checkRegressionGuards() {
     motionJs.includes('waitForNativeStageReadyAndClear') &&
     motionJs.includes('function getNativeStageSnapKey') &&
     motionJs.includes('getNativeStageBgKey') &&
+    motionJs.includes('collapseKeepAliveStage') &&
+    motionJs.includes('expandKeepAliveStage') &&
+    motionJs.includes('shouldSkipNcmWebglFrame') &&
+    motionJs.includes('md3e-stage-keepalive-parked') &&
+    vinylCss.includes('.md3e-stage-keepalive-hidden') &&
+    vinylCss.includes('.md3e-stage-keepalive-parked') &&
+    vinylCss.includes('.md3e-stage-keepalive-animating') &&
+    lyricJs.includes('md3e-stage-keepalive-hidden') &&
+    bgMgrJs.includes('md3e-stage-keepalive-hidden') &&
     motionJs.includes('readyStreak') &&
     motionJs.includes('md3e-freeze-opening') &&
     motionJs.includes('md3e-freeze-closing') &&
@@ -3411,17 +3421,22 @@ function unitTestDualKawaseFluid() {
   console.log('[verify] DualKawaseFluid unit tests (WebGL2 Oklab Aurora + Cover-Mesh + gl_VertexID 6-pass 128/64/32 + zero-alloc morph + uContrast + 640x360 IGN): PASS');
 }
 
-function unitTestMotionPlaybarSpecialBg() {
+async function unitTestMotionPlaybarSpecialBg() {
   const code = fs.readFileSync(path.join(SRC, 'core', 'motion-engine.js'), 'utf8');
   const docListeners = {};
   const cfgSubCallbacks = [];
   let closeClicks = 0;
   let parentCloseClicks = 0;
   let openClicks = 0;
+  let prepareOpenCalls = 0;
   let pageState = 'opened';
+  let displayMode = 'creative_special';
+  let resourceId = 'res_monet';
+  let savedKind = 'special-bg';
   const curCfg = {
     vinylGlass: true,
     appleMusicPlayer: true,
+    perfBoost: true,
     motionIntensity: 'expressive',
     glare: false,
     playerCustomBg: true,
@@ -3553,7 +3568,7 @@ function unitTestMotionPlaybarSpecialBg() {
     __mockStyle: { display: 'block', visibility: 'visible', opacity: '1', transform: 'none', backgroundColor: 'rgb(30, 74, 103)' },
     getBoundingClientRect: () => ({ left: 0, top: pageState === 'opened' ? 0 : 720, width: 1280, height: 720, right: 1280, bottom: 720 }),
     querySelector: (sel) => {
-      if (sel.indexOf('CoverPageContainer_') !== -1) return {};
+      if (sel.indexOf('CoverPageContainer_') !== -1) return displayMode === 'creative_special' ? {} : null;
       if (sel.indexOf('CoverBackgroundContainer_') !== -1) return coverBgHostEl;
       return null;
     },
@@ -3605,13 +3620,15 @@ function unitTestMotionPlaybarSpecialBg() {
     dispatch: () => {},
     getState: () => ({
       'page:vinylPage': { pageState },
-      'page:vinylEffect': { displayMode: 'creative_special', currentResourceId: 'res_monet' },
+      'page:vinylEffect': { displayMode, currentResourceId: resourceId },
       playing: { curTrack: { id: currentTrackId } }
     })
   };
-  const notifyStoreState = (nextState, nextTrackId) => {
+  const notifyStoreState = (nextState, nextTrackId, nextDm, nextRid) => {
     pageState = nextState;
     if (nextTrackId) currentTrackId = nextTrackId;
+    if (nextDm !== undefined) displayMode = nextDm;
+    if (nextRid !== undefined) resourceId = nextRid;
     for (const cb of storeSubCallbacks) cb();
   };
   footerEl.__reactFiber$test = { memoizedProps: { store }, return: { memoizedProps: { store } } };
@@ -3662,18 +3679,30 @@ function unitTestMotionPlaybarSpecialBg() {
         moveTo: () => {},
         lineTo: () => {},
         quadraticCurveTo: () => {},
-        fillRect: () => {}
+        fillRect: () => {},
+        clearRect: () => {}
       }),
       appendChild: () => {}
     };
   }
   function MockHTMLCanvasElement() {}
   MockHTMLCanvasElement.prototype.getContext = function (type, attrs) {
-    glCalls.push({ id: this.id || '', type, attrs: attrs ? Object.assign({}, attrs) : null });
+    if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+      const counters = { clear: 0, draw: 0 };
+      glCalls.push({ id: this.id || '', type, attrs: attrs ? Object.assign({}, attrs) : null, counters });
+      return {
+        __counters: counters,
+        clear: () => { counters.clear++; },
+        drawArrays: () => { counters.draw++; },
+        drawElements: () => { counters.draw++; },
+        blitFramebuffer: () => { counters.draw++; }
+      };
+    }
     return createMock2DCanvas().getContext('2d');
   };
 
-  const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open']);
+  const htmlClassList = makeClassList(['vinyl-mode', 'vinyl-mainpage-hidden']);
+  const bodyClassList = makeClassList(['md3e-glass-theme', 'md3e-vinyl-glass', 'md3e-vinyl-open', 'vinyl-mode', 'vinyl-mainpage-hidden']);
   const sandbox = {
     HTMLCanvasElement: MockHTMLCanvasElement,
     MD3E: {
@@ -3690,16 +3719,16 @@ function unitTestMotionPlaybarSpecialBg() {
       },
       I18n: { t: (k) => k },
       CoverTracker: { getState: () => ({ highResCover: 'https://p1.music.126.net/a.jpg', coverSrc: 'https://p1.music.126.net/a.jpg' }) },
-      LyricEngine: { prepareForVinylOpen: () => {}, onVinylOpening: () => {}, scanNow: () => {} },
+      LyricEngine: { prepareForVinylOpen: () => { prepareOpenCalls++; }, onVinylOpening: () => {}, scanNow: () => {} },
       BgManager: { syncPlayerStageBackground: () => {}, syncAuroraAnimationState: () => {} }
     },
-    localStorage: { getItem: () => 'special-bg', setItem: () => {} },
+    localStorage: { getItem: () => savedKind, setItem: () => {} },
     navigator: { hardwareConcurrency: 8 },
     document: {
       hidden: false,
       images: [],
       body: { classList: bodyClassList },
-      documentElement: { classList: makeClassList(), style: { setProperty: () => {} } },
+      documentElement: { classList: htmlClassList, style: { setProperty: () => {} } },
       getElementById: (id) => (id === 'root' ? footerEl : null),
       addEventListener: (evt, fn) => {
         if (!docListeners[evt]) docListeners[evt] = [];
@@ -3730,6 +3759,7 @@ function unitTestMotionPlaybarSpecialBg() {
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
     Image: function () { this.complete = false; this.naturalWidth = 0; },
     CustomEvent: function (t, init) { this.type = t; this.detail = init && init.detail; },
+    Promise,
     Date: MockDate,
     Math,
     Number,
@@ -3757,44 +3787,132 @@ function unitTestMotionPlaybarSpecialBg() {
   vm.runInNewContext(code, sandbox);
   sandbox.MD3E.MotionEngine.start();
 
-  // Verify WebGL preserveDrawingBuffer hook skips MD3E canvases and patches NCM canvases
+  // Verify WebGL preserveDrawingBuffer + throttling + zero-GPU park skip MD3E canvases and wrap NCM canvases
   const ncmCanvas = { id: '', className: 'monet-bg', getAttribute: () => null, getContext: sandbox.HTMLCanvasElement.prototype.getContext };
   const md3eCanvas = { id: 'md3e-bg-canvas', className: 'md3e-bg-canvas', getAttribute: () => null, getContext: sandbox.HTMLCanvasElement.prototype.getContext };
-  ncmCanvas.getContext('webgl2', { alpha: true });
-  md3eCanvas.getContext('webgl2', { alpha: true });
+  const ncmGl = ncmCanvas.getContext('webgl2', { alpha: true });
+  const md3eGl = md3eCanvas.getContext('webgl2', { alpha: true });
   assert.equal(glCalls[0].attrs && glCalls[0].attrs.preserveDrawingBuffer, true, 'Expected NCM WebGL2 canvas to get preserveDrawingBuffer: true');
   assert.equal(glCalls[1].attrs && glCalls[1].attrs.preserveDrawingBuffer, undefined, 'Expected MD3E canvas NOT to be forced preserveDrawingBuffer: true');
+
+  // 12-frame warmup runs every multi-pass call cleanly
+  for (let f = 0; f < 12; f++) {
+    ncmGl.clear();
+    ncmGl.drawArrays();
+    ncmGl.drawElements();
+    await Promise.resolve();
+    advanceMockClock(5);
+  }
+  assert.equal(glCalls[0].counters.clear, 12);
+  assert.equal(glCalls[0].counters.draw, 24);
+
+  // Within <28ms under perfBoost, entire multi-pass WebGL frame is skipped atomically
+  advanceMockClock(5);
+  ncmGl.clear();
+  ncmGl.drawArrays();
+  ncmGl.drawElements();
+  await Promise.resolve();
+  assert.equal(glCalls[0].counters.clear, 12, 'Expected sub-28ms NCM WebGL clear to be skipped under perfBoost');
+  assert.equal(glCalls[0].counters.draw, 24, 'Expected sub-28ms NCM WebGL draws to be skipped atomically');
+
+  // After >= 28ms, next frame executes normally
+  advanceMockClock(30);
+  ncmGl.clear();
+  ncmGl.drawArrays();
+  ncmGl.drawElements();
+  await Promise.resolve();
+  assert.equal(glCalls[0].counters.clear, 13);
+  assert.equal(glCalls[0].counters.draw, 26);
 
   // Initially under special-bg -> auto-yield active cleanly
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true);
 
-  // Trigger mousedown + mouseup on footer while player is opened in special-bg (clicks tid_vinyl_unfold_btn, NOT parent .close wrapper)
+  // Part 1: Special-bg Keep-Alive collapse & park (ZERO unmount clicks, ZERO GPU draws when parked)
   for (const fn of docListeners.mousedown || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
   }
   for (const fn of docListeners.mouseup || []) {
     fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
-  assert.equal(closeClicks, 1, 'Expected special-bg playbar mouseup when opened to click tid_vinyl_unfold_btn');
+  assert.equal(closeClicks, 0, 'Expected special-bg collapse to use Keep-Alive slide-down instead of native close/unmount');
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), true);
+  assert.equal(bodyClassList.contains('vinyl-mode'), false, 'Expected Keep-Alive collapse to temporarily restore playbar main-page mode');
+  assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), false, 'Expected Keep-Alive collapse to restore main shell visibility');
+
+  advanceMockClock(420);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), true, 'Expected Keep-Alive stage parked after 380ms slide-down');
+  ncmGl.clear();
+  ncmGl.drawArrays();
+  md3eGl.drawArrays();
+  await Promise.resolve();
+  assert.equal(glCalls[0].counters.clear, 13, 'Expected NCM WebGL clear NO-OP while Keep-Alive parked');
+  assert.equal(glCalls[0].counters.draw, 26, 'Expected NCM WebGL draw NO-OP while Keep-Alive parked');
+  assert.equal(glCalls[1].counters.draw, 1, 'Expected MD3E WebGL2 canvas NOT to be throttled/parked');
+
+  // Expand Keep-Alive stage back from footer click (ZERO reload/remount)
+  const prevPrepareCalls = prepareOpenCalls;
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(openClicks, 0, 'Expected special-bg expand from Keep-Alive NOT to trigger NCM native reload');
+  assert.equal(prepareOpenCalls > prevPrepareCalls, true, 'Expected Keep-Alive expand to prepare LyricEngine for sync');
+  flushRafTicks(1, 16);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-parked'), false);
+  assert.equal(bodyClassList.contains('md3e-vinyl-open'), true);
+  assert.equal(bodyClassList.contains('vinyl-mode'), true, 'Expected Keep-Alive expand to restore vinyl-mode');
+  assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), true, 'Expected Keep-Alive expand to restore vinyl-mainpage-hidden');
+
+  advanceMockClock(420);
+  ncmGl.clear();
+  ncmGl.drawArrays();
+  await Promise.resolve();
+  assert.equal(glCalls[0].counters.clear, 14, 'Expected NCM WebGL rendering to resume after Keep-Alive expand');
+  assert.equal(glCalls[0].counters.draw, 27);
+
+  // Forced Redux closing -> closed exits Keep-Alive cleanly
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), true);
+  notifyStoreState('closed');
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false, 'Expected Redux closed transition to exit Keep-Alive cleanly');
+
+  // Part 2: Native fallback close/open (classic/native mode) -> priority close button, ghost avatar exclusion, flat teal rejection
+  savedKind = 'classic-vinyl';
+  advanceMockClock(1000);
+  sandbox.MD3E.Config.set({ playerCustomBg: false });
+  notifyStoreState('opened', 'trk_monet', 'classic', 'classic');
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+  }
+  assert.equal(closeClicks, 1, 'Expected native playbar mouseup when opened to click tid_vinyl_unfold_btn');
   assert.equal(parentCloseClicks, 0, 'Expected priority lookup NOT to click outer .close div before tid_vinyl_unfold_btn');
   assert.equal(snapCtxDrawCalls.indexOf(ghostAvatarImg), -1, 'Expected ghost avatar inside opacity:0 ancestor NOT to be drawn into freeze snapshot');
-  assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), true, 'Expected closing freeze curtain mounted after capturing live Monet canvas');
+  assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), true, 'Expected closing freeze curtain mounted after capturing live canvas');
   notifyStoreState('closed');
   assert.equal(vinylEl.classList.contains('md3e-has-stage-freeze'), false, 'Expected closing freeze cleared once page reaches closed state');
 
-  // Re-open on a DIFFERENT track under the same Artist/Monet resource -> falls back to bgCanvas (non-full, keeps md3e-freeze-opening without md3e-freeze-full)
+  // Phase A: NCM reloads large canvas with flat solid #1e4a67 teal clear frame alongside loaded large fallback <img>
   notifyStoreState('opening', 'trk_other');
   assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected opening freeze curtain mounted across song switch via bgCanvas fallback');
   assert.equal(vinylEl.classList.contains('md3e-freeze-full'), false, 'Expected bg-only fallback on song switch NOT to hide new track vinyl disc');
-
-  // Phase A: NCM reloads large canvas with flat solid #1e4a67 teal clear frame alongside loaded large fallback <img>
   liveMonetCanvas.__pixelMode = 'teal';
   notifyStoreState('opened', 'trk_other');
   advanceMockClock(150);
   flushRafTicks(3, 24);
   assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected flat solid #1e4a67 teal frame + fallback img NOT to drop freeze curtain early');
 
-  // Phase B: Live Monet textures finish loading (variance >= 16) -> 2 rAF ticks confirm readiness and crossfade clears cleanly
+  // Phase B: Live canvas finishes loading (variance >= 16) -> 2 rAF ticks confirm readiness and crossfade clears cleanly
   liveMonetCanvas.__pixelMode = 'artwork';
   flushRafTicks(2, 24);
   advanceMockClock(32);
@@ -3802,31 +3920,18 @@ function unitTestMotionPlaybarSpecialBg() {
   advanceMockClock(280);
   assert.equal(vinylEl.classList.contains('md3e-has-stage-freeze'), false, 'Expected stage freeze cleanly detached after fadeout');
 
-  // Also toggle open from closed state via footer click when same track matches full snapshot
-  notifyStoreState('closed', 'trk_other');
-  for (const fn of docListeners.mousedown || []) {
-    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
-  }
-  for (const fn of docListeners.mouseup || []) {
-    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
-  }
-  assert.equal(openClicks, 1, 'Expected special-bg playbar mouseup when closed to open player');
-  assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), true, 'Expected opening freeze mounted on footer expand');
-  notifyStoreState('opened', 'trk_other');
-  advanceMockClock(150);
-  flushRafTicks(2, 24);
-  advanceMockClock(32);
-  advanceMockClock(280);
-  mockTimers.clear();
-
-  // Changing playerBgMode under special-bg MUST remain auto-yielded to native special background (never force-overriding special themes)
+  // Changing back to special-bg + cover-mesh MUST auto-yield safely with no leaked classes
+  savedKind = 'special-bg';
+  notifyStoreState('opened', 'trk_other', 'creative_special', 'res_monet');
   sandbox.MD3E.Config.set({ playerCustomBg: true, playerBgMode: 'cover-mesh' });
+  mockTimers.clear();
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
   assert.equal(vinylEl.classList.contains('md3e-freeze-opening'), false, 'Expected no leaked md3e-freeze-opening class on vinylEl');
   assert.equal(vinylEl.classList.contains('md3e-freeze-closing'), false, 'Expected no leaked md3e-freeze-closing class on vinylEl');
   assert.equal(vinylEl.classList.contains('md3e-freeze-full'), false, 'Expected no leaked md3e-freeze-full class on vinylEl');
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false, 'Expected no leaked md3e-stage-keepalive-hidden class');
 
-  console.log('[verify] MotionEngine special-bg playbar toggle & yield unit test: PASS');
+  console.log('[verify] MotionEngine Keep-Alive takeover, WebGL GPU throttle & special-bg yield unit test: PASS');
 }
 
 checkChromium91Compat();
@@ -3836,7 +3941,7 @@ unitTestI18n();
 unitTestCoverTracker();
 unitTestDualKawaseFluid();
 unitTestLyricEngine();
-unitTestMotionPlaybarSpecialBg();
+await unitTestMotionPlaybarSpecialBg();
 unitTestContextMenu();
 checkRegressionGuards();
 console.log('[verify] All checks passed.');

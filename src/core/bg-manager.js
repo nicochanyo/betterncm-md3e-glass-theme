@@ -2818,7 +2818,8 @@ MD3E.BgManager = (function () {
       syncAuroraAnimationState();
       return;
     }
-    var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
+    var isVinylVisible = !document.body.classList.contains('md3e-stage-keepalive-hidden') &&
+      (document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode'));
     if (!isVinylVisible) {
       pendingPlayerBg = { coverUrl: coverUrl, cfg: cfg, thumbImg: thumbImg || null };
       return;
@@ -3289,7 +3290,8 @@ MD3E.BgManager = (function () {
     if (document.hidden || windowUnfocusedHibernated) return null;
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
-    var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
+    var isVinylVisible = !document.body.classList.contains('md3e-stage-keepalive-hidden') &&
+      (document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode'));
     if (isVinylVisible && cfg.vinylGlass && !isRnp && isPlayerCustomBgAllowed(cfg)) {
       if (playerBgEl && playerBgEl.classList.contains('is-webgl-fluid') && playerFluidEngine && playerFluidEngine.isReady()) {
         return { mode: 'player-fluid', engine: playerFluidEngine };
