@@ -50,5 +50,6 @@ node scripts/verify.mjs
 
 ## 問題回報與授權
 
+- 更新紀錄：[UPDATELOG.md](UPDATELOG.md)
 - 問題回報與建議：[GitHub Issues](https://github.com/nicochanyo/betterncm-md3e-glass-theme/issues)
 - 授權條款：本專案依據 [GNU General Public License v3.0](LICENSE) 釋出。
