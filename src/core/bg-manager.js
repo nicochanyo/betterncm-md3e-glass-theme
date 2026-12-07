@@ -2832,23 +2832,33 @@ MD3E.BgManager = (function () {
     }
 
     var mode = cfg.playerBgMode || 'cover-mesh';
+    host.classList.remove('is-theme-transparent');
+    host.classList.toggle('is-cover-mesh', mode !== 'theme-bg');
+    var hasWallpaper = document.body.classList.contains('md3e-has-wallpaper');
+    var themeAuroraFluid = Boolean(mode === 'theme-bg' && !hasWallpaper);
+    var useFluid = Boolean((mode !== 'theme-bg' || themeAuroraFluid) && playerFluidEngine && playerFluidEngine.isReady());
+    host.classList.toggle('is-webgl-fluid', useFluid);
+
     if (mode === 'theme-bg') {
-      host.classList.remove('is-cover-mesh');
-      host.classList.remove('is-webgl-fluid');
-      host.classList.add('is-theme-transparent');
+      if (useFluid) {
+        if (lastPaletteCache) {
+          playerFluidEngine.setPalette(lastPaletteCache, !playerFluidEngine.hasTexture());
+        }
+        syncAuroraAnimationState();
+        return;
+      }
+      var themeUrl = bakedObjectUrl || currentUrl || '';
+      var themeKey = 'theme|' + themeUrl;
+      if (themeKey === lastPlayerKey) return;
       if (playerBakeTimer !== null) {
         clearTimeout(playerBakeTimer);
         playerBakeTimer = null;
       }
-      lastPlayerKey = 'theme-transparent';
+      lastPlayerKey = themeKey;
+      swapPlayerBgLayer(themeUrl);
       syncAuroraAnimationState();
       return;
     }
-
-    host.classList.remove('is-theme-transparent');
-    host.classList.toggle('is-cover-mesh', true);
-    var useFluid = Boolean(playerFluidEngine && playerFluidEngine.isReady());
-    host.classList.toggle('is-webgl-fluid', useFluid);
 
     clearPlayerAuroraRestoreTimer();
     if (playerAuroraElRef) setAuroraSwapping(playerAuroraElRef, false);
@@ -3280,8 +3290,7 @@ MD3E.BgManager = (function () {
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
     var isVinylVisible = document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode');
-    var isThemeTransparent = Boolean(cfg.playerBgMode === 'theme-bg' && playerBgEl && playerBgEl.classList.contains('is-theme-transparent'));
-    if (isVinylVisible && cfg.vinylGlass && !isRnp && !isThemeTransparent && isPlayerCustomBgAllowed(cfg)) {
+    if (isVinylVisible && cfg.vinylGlass && !isRnp && isPlayerCustomBgAllowed(cfg)) {
       if (playerBgEl && playerBgEl.classList.contains('is-webgl-fluid') && playerFluidEngine && playerFluidEngine.isReady()) {
         return { mode: 'player-fluid', engine: playerFluidEngine };
       }
@@ -3293,8 +3302,7 @@ MD3E.BgManager = (function () {
         ? { mode: 'player', orbs: playerAuroraOrbs }
         : null;
     }
-    if (!document.body.classList.contains('md3e-has-wallpaper') &&
-        (!document.body.classList.contains('md3e-vinyl-settled') || document.body.classList.contains('md3e-player-bg-theme'))) {
+    if (!document.body.classList.contains('md3e-has-wallpaper') && !document.body.classList.contains('md3e-vinyl-settled')) {
       if (!mainFluidEngine && mainFluidCanvas) {
         ensureMainFluidEngine();
       }
@@ -3361,22 +3369,28 @@ MD3E.BgManager = (function () {
       if (target.mode === 'player-fluid') {
         playerAuroraPhase += fDeltaPhase;
         var useCoverMesh = Boolean((cfg.playerBgMode || 'cover-mesh') !== 'theme-bg' && target.engine.hasCover());
+        var isThemeBgFluid = (cfg.playerBgMode === 'theme-bg');
+        var isLightStage = Boolean(isThemeBgFluid && typeof document !== 'undefined' && document.body && document.body.classList.contains('md3e-light'));
         var playerScrimVal = (cfg.playerBgScrim != null ? Number(cfg.playerBgScrim) : 38) / 100;
-        var playerBriVal = (cfg.playerBgBrightness != null ? Number(cfg.playerBgBrightness) : 100) / 100;
-        var playerConVal = (cfg.playerBgContrast != null ? Number(cfg.playerBgContrast) : 100) / 100;
+        var playerBriVal = isThemeBgFluid
+          ? ((cfg.auroraBrightness != null ? Number(cfg.auroraBrightness) : 100) / 100)
+          : ((cfg.playerBgBrightness != null ? Number(cfg.playerBgBrightness) : 100) / 100);
+        var playerConVal = isThemeBgFluid
+          ? ((cfg.auroraContrast != null ? Number(cfg.auroraContrast) : 100) / 100)
+          : ((cfg.playerBgContrast != null ? Number(cfg.playerBgContrast) : 100) / 100);
         var baseWarpAmp = dynamicEnabled ? 1.0 : (useCoverMesh ? 0.0 : 0.35);
         target.engine.render(playerAuroraPhase, fluidDt / 1000, {
           mode: useCoverMesh ? 'cover-mesh' : 'aurora',
           blurOffset: useCoverMesh ? 1.85 : 0.62,
           warpAmp: baseWarpAmp * (1 + audioEnergy * 0.75),
           audioPulse: audioEnergy,
-          bandAlpha: [0.80, 0.80, 0.74],
-          saturate: (useCoverMesh ? 1.62 : 1.18) + audioEnergy * 0.15,
+          bandAlpha: isLightStage ? [0.34, 0.32, 0.26] : [0.80, 0.80, 0.74],
+          saturate: (useCoverMesh ? 1.62 : (isLightStage ? 1.08 : 1.18)) + audioEnergy * 0.15,
           brightness: (useCoverMesh ? (0.88 * playerBriVal) : playerBriVal) * (1 + audioEnergy * 0.11),
           contrast: playerConVal,
-          contrastPivot: useCoverMesh ? 0.36 : 0.30,
-          scrimInner: playerScrimVal * 0.28,
-          scrimOuter: Math.min(0.86, playerScrimVal * 0.92)
+          contrastPivot: useCoverMesh ? 0.36 : (isLightStage ? 0.68 : 0.30),
+          scrimInner: isThemeBgFluid ? (playerScrimVal * 0.16) : (playerScrimVal * 0.28),
+          scrimOuter: isThemeBgFluid ? Math.min(0.45, playerScrimVal * 0.50) : Math.min(0.86, playerScrimVal * 0.92)
         });
       } else {
         mainAuroraPhase += fDeltaPhase;

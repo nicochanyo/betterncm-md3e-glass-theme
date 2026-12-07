@@ -761,9 +761,9 @@ function checkRegressionGuards() {
     lyricJs.includes('inStaleWindow') &&
     lyricJs.includes('isNewActiveLine') &&
     lyricJs.includes('waapiDrift') &&
-    vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word') &&
+    vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-yrc-word') &&
     vinylCss.includes('.lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip') &&
-    vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word > .md3e-yrc-clip') &&
+    vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-yrc-word > .md3e-yrc-clip') &&
     bgMgrJs.includes('isCrossfadeActive') &&
     bgMgrJs.includes('stepSec / 0.80'),
     'Must include auroraContrast/playerBgContrast settings, multi-hue coverAccents/auroraColors, WebGL2 FS_COVER_MESH with 0.80s 60fps crossfade, data-md3e-has-yrc/stale-window stall/flicker guards, and end-of-line zero-twitch WAAPI/scroll guards'
@@ -803,8 +803,15 @@ function checkRegressionGuards() {
     /\.page-header\s*\{[^}]*z-index:\s*50\s*!important;/i.test(vinylCss) &&
     !/\.page-header\s*\{[^}]*position:\s*relative/i.test(vinylCss) &&
     !bgMgrJs.includes("document.documentElement.style.setProperty('--md3e-audio-pulse'") &&
-    bgCss.includes('not(.md3e-vinyl-transitioning):not(.md3e-player-bg-theme)') &&
-    vinylCss.includes('#md3e-player-bg.is-theme-transparent') &&
+    bgCss.includes('not(.md3e-vinyl-transitioning)') &&
+    shellCss.includes('not(.md3e-vinyl-transitioning)') &&
+    !vinylCss.includes('#md3e-player-bg.is-theme-transparent') &&
+    vinylCss.includes('.line.md3e-duet-overlap .md3e-yrc-word') &&
+    motionJs.includes('LAST_VINYL_KIND_KEY') &&
+    motionJs.includes("vp.pageState === 'closing'") &&
+    lyricJs.includes('TTML_LINE_LEAD_MS') &&
+    lyricJs.includes('keepPrevAsOverlap') &&
+    lyricJs.includes('hasOverlap') &&
     lyricJs.includes("li.classList.contains('md3e-ttml-line')") &&
     motionJs.includes('syncModeDrawerStagePanel') &&
     !motionJs.includes('syncModeSwitcherShieldBanner') &&
@@ -2736,6 +2743,23 @@ function unitTestLyricEngine() {
   const resGuard = LEO._hydrateSingleLine(fakeTtmlLi, 'sig_test', 0, {}, 0, 0);
   assert.equal(resGuard.hydrated, false, 'Expected hydrateSingleLine to skip .md3e-ttml-line');
   assert.equal(Boolean(fakeYrcDiv.removed), false, 'Expected .md3e-yrc-line on TTML line NEVER to be removed by YRC fallback');
+
+  // 12) Simultaneous duet overlap detection & 3-part mm:ss:mmm colon timestamp parsing & track-change offset reset
+  const overlapTtml =
+    '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">' +
+      '<body><div>' +
+        '<p begin="01:02:250" end="01:08:500" ttm:agent="v1"><span begin="01:02:250" end="01:08:500">Primary vocal</span></p>' +
+        '<p begin="01:04:000" end="01:09:000" ttm:agent="v2"><span begin="01:04:000" end="01:09:000">Simultaneous duet</span></p>' +
+      '</div></body>' +
+    '</tt>';
+  const parsedOverlap = LEO.parseTtml(overlapTtml);
+  assert.ok(parsedOverlap && parsedOverlap.lines.length === 2);
+  assert.equal(parsedOverlap.lines[0].startMs, 62250, 'Expected mm:ss:mmm 3-part colon timestamp 01:02:250 -> 62250ms');
+  assert.equal(parsedOverlap.lines[1].startMs, 64000, 'Expected mm:ss:mmm 3-part colon timestamp 01:04:000 -> 64000ms');
+  assert.equal(parsedOverlap.hasDuet, true);
+  assert.equal(parsedOverlap.hasOverlap, true, 'Expected simultaneous duet lines to set hasOverlap = true');
+  LEO.onTrackChange('o_track_overlap_reset');
+  assert.ok(code.includes('TTML_LINE_LEAD_MS') && code.includes('TTML_WORD_LEAD_MS'), 'Expected separate crisp TTML clock lead constants');
 
   console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji): PASS');
 }

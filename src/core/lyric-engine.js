@@ -76,6 +76,7 @@ MD3E.LyricEngine = (function () {
   var baseLyricOffsetMs = 0;
   var baseFirstDataTimeMs = NaN;
   var activeUserOffsetMs = 0;
+  var ttmlUserOffsetMs = 0;
   var lastAppliedRawOffsetMs = 0;
   var freeStartTimeMs = 0;
   var userScrollActive = false;
@@ -85,6 +86,8 @@ MD3E.LyricEngine = (function () {
   var parsedYrcCache = [];
   var LINE_LEAD_MS = 180;
   var WORD_LEAD_MS = 110;
+  var TTML_LINE_LEAD_MS = 40;
+  var TTML_WORD_LEAD_MS = 20;
   var AMLL_TTML_BASE = 'https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/';
   var ttmlCache = typeof Map !== 'undefined' ? new Map() : null;
   var romaCache = typeof Map !== 'undefined' ? new Map() : null;
@@ -377,7 +380,7 @@ MD3E.LyricEngine = (function () {
 
   function parseTtmlTimeMs(raw) {
     if (raw === null || raw === undefined) return NaN;
-    var s = String(raw).trim();
+    var s = String(raw).trim().replace(',', '.');
     if (!s) return NaN;
     if (/ms$/i.test(s)) {
       var msVal = parseFloat(s.slice(0, -2));
@@ -400,6 +403,14 @@ MD3E.LyricEngine = (function () {
       }
     }
     if (parts.length === 3) {
+      if (parts[2].indexOf('.') === -1 && parts[2].length === 3) {
+        var mm = parseFloat(parts[0]);
+        var ss = parseFloat(parts[1]);
+        var ms = parseFloat(parts[2]);
+        if (Number.isFinite(mm) && Number.isFinite(ss) && Number.isFinite(ms)) {
+          return Math.round((mm * 60 + ss) * 1000 + ms);
+        }
+      }
       var h = parseFloat(parts[0]);
       var m2 = parseFloat(parts[1]);
       var sec2 = parseFloat(parts[2]);
@@ -704,11 +715,24 @@ MD3E.LyricEngine = (function () {
       return a.startMs - b.startMs;
     });
 
+    var hasOverlap = false;
+    var maxPrevEnd = -Infinity;
+    for (var oi = 0; oi < rawLines.length; oi++) {
+      if (oi > 0 && rawLines[oi].startMs < maxPrevEnd - 80) {
+        hasOverlap = true;
+        break;
+      }
+      if (rawLines[oi].endMs > maxPrevEnd) {
+        maxPrevEnd = rawLines[oi].endMs;
+      }
+    }
+
     return {
       lines: rawLines,
       agents: agents,
       primaryAgent: primaryAgent,
       hasDuet: hasDuet,
+      hasOverlap: hasOverlap,
       hasBgVocals: hasBgVocals,
       hasRoman: hasRoman
     };
@@ -818,11 +842,21 @@ MD3E.LyricEngine = (function () {
     }
   }
 
+  function isTtmlStageActive() {
+    return Boolean(ttmlMountEl && ttmlMountEl.isConnected !== false);
+  }
+
   function getLineTimeMs() {
+    if (isTtmlStageActive()) {
+      return getCurrentTimeMs() + freeStartTimeMs + ttmlUserOffsetMs + TTML_LINE_LEAD_MS;
+    }
     return getCurrentTimeMs() + freeStartTimeMs + activeUserOffsetMs + LINE_LEAD_MS;
   }
 
   function getWordTimeMs() {
+    if (isTtmlStageActive()) {
+      return getCurrentTimeMs() + freeStartTimeMs + ttmlUserOffsetMs + TTML_WORD_LEAD_MS;
+    }
     return getCurrentTimeMs() + freeStartTimeMs + activeUserOffsetMs + WORD_LEAD_MS;
   }
 
@@ -1094,7 +1128,8 @@ MD3E.LyricEngine = (function () {
         forceWordTick = true;
       } else if (liveUl) {
         syncActiveLineFromClock(liveUl, { timeMs: getLineTimeMs(), checkStray: true });
-        if (activeLineEl && parsedYrcCache.length > 0 && activeYrcSig &&
+        if (activeLineEl && !(activeLineEl.classList && activeLineEl.classList.contains('md3e-ttml-line')) &&
+            parsedYrcCache.length > 0 && activeYrcSig &&
             activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
             (!activeLineEl.__md3eYrcWords || activeLineEl.__md3eYrcSig !== activeYrcSig)) {
           hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(liveUl, activeYrcSig), 0, activeYrcLrcOffsetMs);
@@ -1102,7 +1137,8 @@ MD3E.LyricEngine = (function () {
         if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
           activeWords = activeLineEl.__md3eYrcWords;
         }
-        if (activeWords && activeWords.length > 0) {
+        var hasActiveBg = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0);
+        if ((activeWords && activeWords.length > 0) || hasActiveBg || activeOverlapLineEls.length > 0) {
           lastWordTickPerf = tNow;
           forceWordTick = false;
           updateWordsForCurrentLine(getWordTimeMs());
@@ -1345,6 +1381,7 @@ MD3E.LyricEngine = (function () {
             baseFirstDataTimeMs = anchor.ms;
           }
           userDeltaMs = (curUsed === 'lrc') ? (rawOff - baseLyricOffsetMs) : rawOff;
+          ttmlUserOffsetMs = Number.isFinite(userDeltaMs) ? userDeltaMs : 0;
           var domDeltaMs = (Number.isFinite(anchor.ms) && Number.isFinite(baseFirstDataTimeMs))
             ? (anchor.ms - baseFirstDataTimeMs)
             : NaN;
@@ -2112,6 +2149,7 @@ MD3E.LyricEngine = (function () {
       var el = activeOverlapLineEls[i];
       if (!el) continue;
       if (el.classList) el.classList.remove('md3e-duet-overlap');
+      if (typeof el.removeAttribute === 'function') el.removeAttribute('data-md3e-overlap');
       if (el.__md3eYrcWords && el !== activeLineEl) resetWordStates(el.__md3eYrcWords);
       if (el.__md3eBgWords && el !== activeLineEl) resetWordStates(el.__md3eBgWords);
     }
@@ -2119,23 +2157,28 @@ MD3E.LyricEngine = (function () {
   }
 
   function sweepOverlapDuetLines(tMs, running, isPerf, cfg) {
-    var ul = activeLineEl && activeLineEl.parentElement;
-    if (!ul || !ul.classList || !ul.classList.contains('md3e-ttml-stage') || !activeTtmlData || !activeTtmlData.hasDuet || (cfg && cfg.lyricDuetAlign === false)) {
+    var emptyOv = { anyActive: false, allSung: true, anySinging: false, allWaapi: true, nextStartMs: Infinity, nextEventMs: Infinity };
+    var ul = (activeLineEl && activeLineEl.parentElement) || ttmlMountEl;
+    if (!ul || !ul.classList || !ul.classList.contains('md3e-ttml-stage') ||
+        !activeTtmlData || (!activeTtmlData.hasDuet && !activeTtmlData.hasOverlap) ||
+        (activeTtmlData.hasDuet && !activeTtmlData.hasOverlap && cfg && cfg.lyricDuetAlign === false)) {
       if (activeOverlapLineEls.length) clearOverlapDuetLines();
-      return;
+      return emptyOv;
     }
-    var entries = ul.__md3eLineEntries;
+    var entries = getLineEntries(ul);
     var idx = typeof ul.__md3eClockIdx === 'number' ? ul.__md3eClockIdx : -1;
-    if (!entries || idx < 0) {
+    if (!entries.length || idx < 0) {
       if (activeOverlapLineEls.length) clearOverlapDuetLines();
-      return;
+      return emptyOv;
     }
     var nextOverlaps = [];
-    for (var offset = -1; offset <= 1; offset += 2) {
-      var adj = entries[idx + offset];
+    var scanFrom = Math.max(0, idx - 6);
+    var scanTo = Math.min(entries.length - 1, idx + 4);
+    for (var s = scanFrom; s <= scanTo; s++) {
+      var adj = entries[s];
       if (!adj || !adj.el || adj.el === activeLineEl) continue;
       var adjEnd = Number(adj.el.__md3eLineEndMs) || 0;
-      if (adj.startMs <= tMs + 60 && adjEnd > tMs && adj.el.__md3eYrcWords) {
+      if (adj.startMs <= tMs + 40 && adjEnd > tMs - 20 && (adj.el.__md3eYrcWords || adj.el.__md3eBgWords)) {
         nextOverlaps.push(adj.el);
       }
     }
@@ -2143,32 +2186,65 @@ MD3E.LyricEngine = (function () {
       var oldEl = activeOverlapLineEls[p];
       if (nextOverlaps.indexOf(oldEl) === -1) {
         if (oldEl.classList) oldEl.classList.remove('md3e-duet-overlap');
+        if (typeof oldEl.removeAttribute === 'function') oldEl.removeAttribute('data-md3e-overlap');
         if (oldEl !== activeLineEl) {
           if (oldEl.__md3eYrcWords) resetWordStates(oldEl.__md3eYrcWords);
           if (oldEl.__md3eBgWords) resetWordStates(oldEl.__md3eBgWords);
         }
       }
     }
+    var ovAllSung = true;
+    var ovAnySinging = false;
+    var ovAllWaapi = true;
+    var ovNextStartMs = Infinity;
+    var ovNextEventMs = Infinity;
     for (var n = 0; n < nextOverlaps.length; n++) {
       var ovEl = nextOverlaps[n];
+      var isNewlyAdded = activeOverlapLineEls.indexOf(ovEl) === -1;
       if (ovEl.classList && !ovEl.classList.contains('md3e-duet-overlap')) {
         ovEl.classList.add('md3e-duet-overlap');
       }
+      if (typeof ovEl.setAttribute === 'function' && ovEl.getAttribute('data-md3e-overlap') !== '1') {
+        ovEl.setAttribute('data-md3e-overlap', '1');
+      }
+      if (isNewlyAdded) {
+        if (ovEl.__md3eYrcWords) prepareLineWaapiSpans(ovEl.__md3eYrcWords);
+        if (ovEl.__md3eBgWords) prepareLineWaapiSpans(ovEl.__md3eBgWords);
+      }
       if (ovEl.__md3eYrcWords) {
-        sweepWordArray(ovEl.__md3eYrcWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        var ovMainRes = sweepWordArray(ovEl.__md3eYrcWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        if (!ovMainRes.allSung) ovAllSung = false;
+        if (ovMainRes.anySinging) ovAnySinging = true;
+        if (!ovMainRes.allWaapi) ovAllWaapi = false;
+        if (ovMainRes.nextStartMs < ovNextStartMs) ovNextStartMs = ovMainRes.nextStartMs;
+        if (ovMainRes.nextEventMs < ovNextEventMs) ovNextEventMs = ovMainRes.nextEventMs;
       }
       if (ovEl.__md3eBgWords && (!cfg || cfg.lyricBgVocals !== false)) {
-        sweepWordArray(ovEl.__md3eBgWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        var ovBgRes = sweepWordArray(ovEl.__md3eBgWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        if (!ovBgRes.allSung) ovAllSung = false;
+        if (ovBgRes.anySinging) ovAnySinging = true;
+        if (!ovBgRes.allWaapi) ovAllWaapi = false;
+        if (ovBgRes.nextStartMs < ovNextStartMs) ovNextStartMs = ovBgRes.nextStartMs;
+        if (ovBgRes.nextEventMs < ovNextEventMs) ovNextEventMs = ovBgRes.nextEventMs;
       }
     }
     activeOverlapLineEls = nextOverlaps;
+    return {
+      anyActive: nextOverlaps.length > 0,
+      allSung: ovAllSung,
+      anySinging: ovAnySinging,
+      allWaapi: ovAllWaapi,
+      nextStartMs: ovNextStartMs,
+      nextEventMs: ovNextEventMs
+    };
   }
 
   function updateWordsForCurrentLine(tMs) {
     var cfg = peekConfig();
     var hasMain = Boolean(activeWords && activeWords.length);
     var hasBg = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0 && (!cfg || cfg.lyricBgVocals !== false));
-    if (!hasMain && !hasBg) {
+    var ttmlOn = isTtmlStageActive();
+    if (!hasMain && !hasBg && !ttmlOn) {
       return { allSung: false, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
     }
     var running = isPlaybackRunning();
@@ -2184,8 +2260,18 @@ MD3E.LyricEngine = (function () {
     var isPerf = (!cfg || cfg.perfBoost !== false);
 
     if (activeLineAllSung && hasMain && !hasBg && tMs >= activeWords[activeWords.length - 1].endMs) {
-      sweepOverlapDuetLines(tMs, running, isPerf, cfg);
-      return { allSung: true, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
+      var fastOv = sweepOverlapDuetLines(tMs, running, isPerf, cfg);
+      if (!fastOv.anyActive || fastOv.allSung) {
+        return { allSung: true, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
+      }
+      activeLineAllSung = false;
+      return {
+        allSung: false,
+        anySinging: fastOv.anySinging,
+        nextStartMs: fastOv.nextStartMs,
+        allWaapi: fastOv.allWaapi,
+        nextEventMs: fastOv.nextEventMs
+      };
     }
 
     var res = hasMain
@@ -2212,7 +2298,16 @@ MD3E.LyricEngine = (function () {
       }
     }
 
-    sweepOverlapDuetLines(tMs, running, isPerf, cfg);
+    var ovRes = sweepOverlapDuetLines(tMs, running, isPerf, cfg);
+    if (ovRes.anyActive && !ovRes.allSung) {
+      res.allSung = false;
+      activeLineAllSung = false;
+      if (ovRes.anySinging) res.anySinging = true;
+      if (!ovRes.allWaapi) res.allWaapi = false;
+      if (ovRes.nextStartMs < res.nextStartMs) res.nextStartMs = ovRes.nextStartMs;
+      if (ovRes.nextEventMs < res.nextEventMs) res.nextEventMs = ovRes.nextEventMs;
+    }
+
     return {
       allSung: res.allSung,
       anySinging: res.anySinging,
@@ -2381,7 +2476,16 @@ MD3E.LyricEngine = (function () {
 
     if (nextActiveEl !== activeLineEl) {
       var prevLineEl = activeLineEl;
-      if (prevLineEl && prevLineEl.__md3eYrcWords) {
+      var keepPrevAsOverlap = Boolean(
+        ul && ul.classList && ul.classList.contains('md3e-ttml-stage') &&
+        prevLineEl && Number(prevLineEl.__md3eLineEndMs) > getWordTimeMs() &&
+        (prevLineEl.__md3eYrcWords || prevLineEl.__md3eBgWords)
+      );
+      if (keepPrevAsOverlap) {
+        if (prevLineEl.classList) prevLineEl.classList.add('md3e-duet-overlap');
+        if (typeof prevLineEl.setAttribute === 'function') prevLineEl.setAttribute('data-md3e-overlap', '1');
+        if (activeOverlapLineEls.indexOf(prevLineEl) === -1) activeOverlapLineEls.push(prevLineEl);
+      } else if (prevLineEl && prevLineEl.__md3eYrcWords) {
         var leavingWords = prevLineEl.__md3eYrcWords;
         for (var lw = 0; lw < leavingWords.length; lw++) {
           var lWord = leavingWords[lw];
@@ -2400,7 +2504,7 @@ MD3E.LyricEngine = (function () {
         }
         (function (leavingEl) {
           var resetTimer = setTimeout(function () {
-            if (leavingEl && leavingEl !== activeLineEl && leavingEl.__md3eYrcWords) {
+            if (leavingEl && leavingEl !== activeLineEl && activeOverlapLineEls.indexOf(leavingEl) === -1 && leavingEl.__md3eYrcWords) {
               resetWordStates(leavingEl.__md3eYrcWords);
             }
           }, 700);
@@ -3071,7 +3175,8 @@ MD3E.LyricEngine = (function () {
       }
       lastWordTickResult = null;
       var hasBgActive = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0 && (!cfg || cfg.lyricBgVocals !== false));
-      if ((!cfg || cfg.motionIntensity !== 'reduced') && ((activeLineEl && activeWords && activeWords.length > 0) || hasBgActive)) {
+      var hasOverlapActive = activeOverlapLineEls.length > 0;
+      if ((!cfg || cfg.motionIntensity !== 'reduced') && ((activeLineEl && activeWords && activeWords.length > 0) || hasBgActive || hasOverlapActive || isTtmlStageActive())) {
         var wordTimeMs = getWordTimeMs();
         var wordIntervalMs = isPerf ? (isUnfocused ? 72 : 38) : 15;
         if (forceWordTick || (tNow - lastWordTickPerf) >= wordIntervalMs) {
@@ -3096,7 +3201,7 @@ MD3E.LyricEngine = (function () {
       }
     } catch (e) {}
     if (isPlaybackRunning() && isVinylPlayerOpen()) {
-      var hasSweepingWords = Boolean((activeLineEl && activeWords && activeWords.length > 0) || (activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0 && (!cfg || cfg.lyricBgVocals !== false)));
+      var hasSweepingWords = Boolean((activeLineEl && activeWords && activeWords.length > 0) || (activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0 && (!cfg || cfg.lyricBgVocals !== false)) || activeOverlapLineEls.length > 0);
       var activelySweepingYrc = Boolean((!cfg || cfg.motionIntensity !== 'reduced') && hasSweepingWords && !activeLineAllSung);
       if (!activelySweepingYrc) {
         var idleWaitMs = 140;
@@ -3150,7 +3255,7 @@ MD3E.LyricEngine = (function () {
     var cfg = peekConfig();
     var ul = getLiveLyricUl();
     var isHidden = typeof document !== 'undefined' && document.hidden === true;
-    var hasWork = Boolean(hasNativeProgress || trackSwitchPending || progressGetter || parsedYrcCache.length > 0 || (activeLineEl && activeWords && activeWords.length > 0));
+    var hasWork = Boolean(hasNativeProgress || trackSwitchPending || progressGetter || parsedYrcCache.length > 0 || ttmlMountEl || (activeLineEl && activeWords && activeWords.length > 0));
     var shouldRun = Boolean(
       !isHidden &&
       ul &&
@@ -3862,9 +3967,9 @@ MD3E.LyricEngine = (function () {
     userScrollActive = false;
     setBackBtnVisible(false);
 
-    if (!ul.classList || !ul.classList.contains('md3e-ttml-stage')) {
-      var mountedTtml = syncExternalLyricSources(ul);
-      if (mountedTtml) ul = mountedTtml;
+    var curStage = getLiveLyricUl();
+    if (!curStage || !curStage.classList || !curStage.classList.contains('md3e-ttml-stage')) {
+      syncExternalLyricSources(curStage || findNativeLyricUl());
     }
     for (var i = 0; i < operatorRecenterTimers.length; i++) {
       clearTimeout(operatorRecenterTimers[i]);
@@ -4171,6 +4276,9 @@ MD3E.LyricEngine = (function () {
     baseFirstDataTimeMs = NaN;
     baseAnchorIdx = -1;
     activeUserOffsetMs = 0;
+    ttmlUserOffsetMs = 0;
+    freeStartTimeMs = 0;
+    syncFreeStartTime();
     lastAppliedRawOffsetMs = 0;
     activeLineEl = null;
     activeWords = null;

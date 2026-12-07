@@ -11,11 +11,11 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
   isolation: isolate;
 }
 
-/* Opaque base surface only when MD3E custom player backdrop overrides the main theme backdrop */
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) #page_pc_songplay,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) #vinyl-page-container,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) .VinylPageContainer_v1ep2mqc,
-body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield):not(.md3e-player-bg-theme) [class*="VinylPageContainer_"] {
+/* Opaque base surface when MD3E player backdrop slides up/down with the player stage */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #page_pc_songplay,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) #vinyl-page-container,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) .VinylPageContainer_v1ep2mqc,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing):not(.md3e-player-bg-native):not(.md3e-player-native-bg-yield) [class*="VinylPageContainer_"] {
   background: rgb(var(--md3e-surface-lowest-rgb)) !important;
 }
 
@@ -197,26 +197,6 @@ body:not(.md3e-aurora-dynamic) #md3e-player-bg-aurora .md3e-aurora-orb {
 
 #md3e-player-bg.is-cover-mesh .md3e-player-bg-scrim {
   background: transparent !important;
-}
-
-/* Follow Theme Mode: seamlessly reveal underlying #md3e-bg-stage with gentle scrim and zero duplicate GPU layer */
-#md3e-player-bg.is-theme-transparent {
-  background: transparent !important;
-}
-
-#md3e-player-bg.is-theme-transparent .md3e-player-bg-layer,
-#md3e-player-bg.is-theme-transparent #md3e-player-bg-aurora,
-#md3e-player-bg.is-theme-transparent #md3e-player-fluid,
-#md3e-player-bg.is-theme-transparent .md3e-bg-dither {
-  display: none !important;
-}
-
-#md3e-player-bg.is-theme-transparent .md3e-player-bg-scrim {
-  background: radial-gradient(
-    ellipse at 32% 45%,
-    rgba(0, 0, 0, var(--md3e-player-scrim-inner, 0.14)) 0%,
-    rgba(0, 0, 0, var(--md3e-player-scrim-outer, 0.36)) 100%
-  ) !important;
 }
 
 /* Neutralize NCM v3 flickering native cover canvas/bg layers inside VinylPage when MD3E player backdrop is active */
@@ -689,14 +669,20 @@ body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet .md3e-bg-vocal-line {
   text-align: right !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-duet-on:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
-body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-duet-on:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
-.md3e-ttml-stage .line.md3e-duet-overlap {
-  opacity: 0.96 !important;
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-ttml-stage .line.md3e-duet-overlap,
+.md3e-ttml-stage .line.md3e-duet-overlap,
+.md3e-ttml-stage .line[data-md3e-overlap="1"] {
+  opacity: 1 !important;
   filter: none !important;
   color: rgba(255, 255, 255, 0.96) !important;
   text-shadow: none !important;
-  transform: scale(0.94) !important;
+  transform: scale(1) translate3d(0, -3px, 0) !important;
+}
+
+.lyric.md3e-ttml-stage .line.md3e-duet-overlap > p,
+.lyric.md3e-ttml-stage .line[data-md3e-overlap="1"] > p {
+  color: #ffffff !important;
 }
 
 .md3e-bg-vocal-line {
@@ -707,11 +693,15 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-duet-on:not(.rnp-lyric-page-op
   opacity: 0.86;
 }
 
-.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word {
+.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word,
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-line .md3e-yrc-word,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line .md3e-yrc-word {
   color: rgba(255, 255, 255, 0.52);
 }
 
-.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word.is-sung {
+.lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word.is-sung,
+.lyric .line.md3e-duet-overlap .md3e-bg-vocal-line .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line .md3e-yrc-word.is-sung {
   color: #ffffff;
 }
 
@@ -902,7 +892,9 @@ body.md3e-glass-theme.md3e-lyric-blur-off .lyric-line {
 body.md3e-glass-theme.md3e-motion-reduced .lyric .line.current .md3e-yrc-word,
 body.md3e-glass-theme.md3e-motion-reduced .lyric .line.selected .md3e-yrc-word,
 body.md3e-glass-theme.md3e-motion-reduced .lyric .line.md3e-active .md3e-yrc-word,
-body.md3e-glass-theme.md3e-motion-reduced .lyric .line[data-md3e-active="1"] .md3e-yrc-word {
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line[data-md3e-active="1"] .md3e-yrc-word,
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line.md3e-duet-overlap .md3e-yrc-word,
+body.md3e-glass-theme.md3e-motion-reduced .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word {
   color: #ffffff !important;
   transform: none !important;
 }
@@ -963,19 +955,23 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word,
 .lyric .line.selected .md3e-yrc-word,
 .lyric .line.md3e-active .md3e-yrc-word,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word {
   color: rgba(255, 255, 255, 0.36);
   transform: none;
 }
 
-.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word {
+.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-yrc-word {
   color: inherit;
 }
 
 .lyric .line.current .md3e-yrc-word.is-sung,
 .lyric .line.selected .md3e-yrc-word.is-sung,
 .lyric .line.md3e-active .md3e-yrc-word.is-sung,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung {
   color: #ffffff;
 }
 
@@ -986,7 +982,11 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
 .lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
 .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing::after,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung::after,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing::after,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung::after {
   content: attr(data-text);
   position: absolute;
   left: 0;
@@ -1002,7 +1002,9 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word.is-singing,
 .lyric .line.selected .md3e-yrc-word.is-singing,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing {
   will-change: transform;
   transform: translate3d(0, -3.6px, 0);
 }
@@ -1010,21 +1012,27 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word.is-sung,
 .lyric .line.selected .md3e-yrc-word.is-sung,
 .lyric .line.md3e-active .md3e-yrc-word.is-sung,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung {
   transform: translateY(-3.6px);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing.is-long-hold,
 .lyric .line.selected .md3e-yrc-word.is-singing.is-long-hold,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing.is-long-hold,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.is-long-hold,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.is-long-hold {
   transform: translate3d(0, -4.6px, 0) scale(1.028);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing::after,
 .lyric .line.selected .md3e-yrc-word.is-singing::after,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing::after,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing::after {
   contain: style;
   -webkit-mask-image: linear-gradient(
     90deg,
@@ -1051,7 +1059,9 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word.is-sung::after,
 .lyric .line.selected .md3e-yrc-word.is-sung::after,
 .lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung::after,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung::after {
   -webkit-mask-image: none;
   mask-image: none;
   -webkit-mask-size: auto;
@@ -1088,7 +1098,9 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
 .lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip {
   visibility: visible;
   will-change: transform;
 }
@@ -1096,18 +1108,22 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
 .lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip > .md3e-yrc-fill {
   will-change: transform;
 }
 
-.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]) .md3e-yrc-word > .md3e-yrc-clip {
+.lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-yrc-word > .md3e-yrc-clip {
   visibility: hidden;
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
 .lyric .line.selected .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
 .lyric .line.md3e-active .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
-.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep::after {
+.lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
+.lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.md3e-waapi-sweep::after,
+.lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.md3e-waapi-sweep::after {
   content: none !important;
   display: none !important;
 }
@@ -1140,7 +1156,9 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung::after,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-sung::after,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-sung::after,
-body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after {
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung::after {
   content: none !important;
   display: none !important;
 }
@@ -1148,7 +1166,9 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing,
-body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing {
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing {
   will-change: auto;
   transform: translateY(-3.6px);
 }
@@ -1156,14 +1176,18 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing.is-long-hold,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing.is-long-hold,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing.is-long-hold,
-body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold {
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.is-long-hold,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.is-long-hold {
   transform: translateY(-4.4px);
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing::after,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-singing::after,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-singing::after,
-body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after {
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing::after,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing::after {
   padding: 5px 4px;
   margin: -5px -4px;
   text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);
@@ -1176,7 +1200,9 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.selected .md3e-yrc-word.is-sung,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-active .md3e-yrc-word.is-sung,
-body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung {
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-sung,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung,
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung {
   color: #ffffff;
   text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);
 }

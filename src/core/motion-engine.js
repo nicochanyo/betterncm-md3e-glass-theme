@@ -46,10 +46,21 @@ MD3E.MotionEngine = (function () {
   var playbarMoved = false;
   var lastAmCoverUrl = '';
   var VINYL_STYLE_MAP_KEY = 'md3e-glass-theme.vinylStyleMap.v1';
+  var LAST_VINYL_KIND_KEY = 'md3e-glass-theme.lastVinylEffectKind.v1';
   var learnedStyleMap = null;
   var pendingCardClickKind = '';
   var pendingCardClickAt = 0;
-  var currentVinylEffectKind = 'classic-vinyl';
+  var currentVinylEffectKind = (function () {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        var savedKind = localStorage.getItem(LAST_VINYL_KIND_KEY);
+        if (savedKind === 'classic-vinyl' || savedKind === 'record-cover' || savedKind === 'special-bg') {
+          return savedKind;
+        }
+      }
+    } catch (e) {}
+    return 'classic-vinyl';
+  })();
   var MAX_TRACK_IMG_CACHE = 24;
   var trackImgCache = typeof Map !== 'undefined' ? new Map() : null;
 
@@ -393,8 +404,9 @@ MD3E.MotionEngine = (function () {
           }
         }
         if (dm !== lastDisplayMode || rid !== lastResourceId) {
-          if (pendingCardClickKind && (Date.now() - pendingCardClickAt) < 2500 && rid && rid !== lastResourceId) {
-            recordVinylStyleKind(rid, pendingCardClickKind);
+          if (pendingCardClickKind && (Date.now() - pendingCardClickAt) < 2500 &&
+              ((rid && rid !== lastResourceId) || (dm && dm !== lastDisplayMode))) {
+            recordVinylStyleKind(rid, pendingCardClickKind, dm);
             pendingCardClickKind = '';
           }
           lastDisplayMode = dm;
@@ -494,12 +506,35 @@ MD3E.MotionEngine = (function () {
     return learnedStyleMap;
   }
 
-  function recordVinylStyleKind(rid, kind) {
-    if (!rid || !kind) return;
+  function persistLastVinylKind(kind) {
+    if (!kind) return;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(LAST_VINYL_KIND_KEY, kind);
+      }
+    } catch (e) {}
+  }
+
+  function recordVinylStyleKind(rid, kind, dm) {
+    if (!kind) return;
     var map = loadVinylStyleMap();
-    var key = String(rid);
-    if (map[key] === kind) return;
-    map[key] = kind;
+    var changed = false;
+    if (rid) {
+      var rKey = String(rid);
+      if (map[rKey] !== kind) {
+        map[rKey] = kind;
+        changed = true;
+      }
+    }
+    if (dm && rid) {
+      var cKey = String(dm) + '|' + String(rid);
+      if (map[cKey] !== kind) {
+        map[cKey] = kind;
+        changed = true;
+      }
+    }
+    persistLastVinylKind(kind);
+    if (!changed) return;
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(VINYL_STYLE_MAP_KEY, JSON.stringify(map));
@@ -557,12 +592,15 @@ MD3E.MotionEngine = (function () {
         var cardWrap = selCard.closest ? selCard.closest('[class*="EffectCardContainer_"]') : null;
         var selKind = classifyStyleLabel(cardWrap ? cardWrap.textContent : '');
         if (selKind) {
-          if (rid) recordVinylStyleKind(rid, selKind);
+          recordVinylStyleKind(rid, selKind, dm);
           return selKind;
         }
       }
     }
 
+    if (dm && rid && map[dm + '|' + rid]) {
+      return map[dm + '|' + rid];
+    }
     if (rid && map[rid]) {
       return map[rid];
     }
@@ -572,7 +610,7 @@ MD3E.MotionEngine = (function () {
       if (reduxTitle) {
         var reduxKind = classifyStyleLabel(reduxTitle);
         if (reduxKind) {
-          recordVinylStyleKind(rid, reduxKind);
+          recordVinylStyleKind(rid, reduxKind, dm);
           return reduxKind;
         }
       }
@@ -600,7 +638,18 @@ MD3E.MotionEngine = (function () {
   }
 
   function syncVinylEffectState(store) {
-    var nextKind = detectVinylEffectKind(store);
+    var s = store || getReduxStore();
+    var vp = null;
+    if (s && typeof s.getState === 'function') {
+      try {
+        vp = s.getState()['page:vinylPage'];
+      } catch (e) {}
+    }
+    if ((vp && vp.pageState === 'closing') || Date.now() < vinylClosingUntil) {
+      return;
+    }
+
+    var nextKind = detectVinylEffectKind(s);
     var cfg = peekCfg();
     var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
     var coverActive = Boolean(cfg.vinylGlass && cfg.appleMusicPlayer && !isRnp && nextKind === 'record-cover');
@@ -609,6 +658,7 @@ MD3E.MotionEngine = (function () {
     var prevCoverActive = document.body.classList.contains('md3e-am-cover-active');
 
     currentVinylEffectKind = nextKind;
+    persistLastVinylKind(nextKind);
     if (document.body && document.body.classList) {
       if (prevCoverActive !== coverActive) document.body.classList.toggle('md3e-am-cover-active', coverActive);
       if (prevYield !== yieldBg) document.body.classList.toggle('md3e-player-native-bg-yield', yieldBg);
