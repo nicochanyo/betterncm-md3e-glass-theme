@@ -3,7 +3,7 @@
    ========================================================================== */
 
 /* Keep ONE single main footer floating above VinylPageContainer (990) & below Portals/Popovers (1030+) */
-html.md3e-glass-active body.md3e-glass-theme:not(.md3e-has-minibar):not(.rnp-lyric-page-open):not(.apb-active) footer {
+html.md3e-glass-active body.md3e-glass-theme:not(.md3e-has-minibar):not(.rnp-lyric-page-open) footer {
   position: fixed !important;
   z-index: 998 !important;
   visibility: hidden !important;
@@ -17,7 +17,7 @@ html.md3e-glass-active body.md3e-glass-theme:not(.md3e-has-minibar):not(.rnp-lyr
   transition: color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease);
 }
 
-html.md3e-glass-active body.md3e-glass-theme.md3e-floating-playbar:not(.md3e-has-minibar):not(.rnp-lyric-page-open):not(.apb-active) footer {
+html.md3e-glass-active body.md3e-glass-theme.md3e-floating-playbar:not(.md3e-has-minibar):not(.rnp-lyric-page-open) footer {
   bottom: -104px;
   left: 16px !important;
   right: 16px !important;
@@ -25,7 +25,7 @@ html.md3e-glass-active body.md3e-glass-theme.md3e-floating-playbar:not(.md3e-has
   border-radius: var(--md3e-radius-xl) !important;
 }
 
-html.md3e-glass-active body.md3e-glass-theme:not(.md3e-floating-playbar):not(.md3e-has-minibar):not(.rnp-lyric-page-open):not(.apb-active) footer {
+html.md3e-glass-active body.md3e-glass-theme:not(.md3e-floating-playbar):not(.md3e-has-minibar):not(.rnp-lyric-page-open) footer {
   bottom: -88px;
   left: 0 !important;
   right: 0 !important;
@@ -33,13 +33,13 @@ html.md3e-glass-active body.md3e-glass-theme:not(.md3e-floating-playbar):not(.md
   border-radius: var(--md3e-radius-lg) var(--md3e-radius-lg) 0 0 !important;
 }
 
-html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer,
-html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer,
-html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer,
-html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-html.md3e-glass-active .vinyl-mode body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-html.md3e-glass-active .vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode {
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer,
+html.md3e-glass-active body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+html.md3e-glass-active .vinyl-mode body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+html.md3e-glass-active .vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode {
   position: fixed !important;
   z-index: 998 !important;
   content-visibility: visible !important;
@@ -84,7 +84,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="VinylP
 }
 
 /* Clipped frosted glass pill layer (eliminates square corner dark artifacts) */
-body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -106,7 +106,7 @@ body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active
   transition: background-color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease), border-color var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease), box-shadow var(--md3e-vinyl-motion-dur, 320ms) var(--md3e-vinyl-motion-ease, ease);
 }
 
-body.md3e-glass-theme.md3e-light.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vinyl-open):not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-light.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vinyl-open):not(.rnp-lyric-page-open) footer::before {
   background-color: rgba(255, 255, 255, 0.72);
   background-image: linear-gradient(
     135deg,
@@ -116,33 +116,33 @@ body.md3e-glass-theme.md3e-light.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vin
   border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
-body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar:not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-color: rgba(var(--md3e-surface-high-rgb), calc(var(--md3e-glass-alpha) + 0.28));
 }
 
-body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vinyl-open):not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.md3e-has-minibar:not(.vinyl-mode):not(.md3e-vinyl-open):not(.rnp-lyric-page-open) footer::before {
   background-color: rgba(255, 255, 255, 0.86);
 }
 
-body.md3e-glass-theme.md3e-glass-deep-frost.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-glass-deep-frost.md3e-has-minibar:not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(var(--md3e-glass-saturate));
   backdrop-filter: blur(var(--md3e-glass-blur-sm)) saturate(var(--md3e-glass-saturate));
 }
 
 /* Perf-Boost (Balanced) main-page playbar: retain live frosted blur, strip saturate() & simplify shadow */
-body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.md3e-vinyl-open):not(.vinyl-mode):not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.md3e-vinyl-open):not(.vinyl-mode):not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: blur(var(--md3e-glass-blur-md));
   backdrop-filter: blur(var(--md3e-glass-blur-md));
   box-shadow: inset 0 1px 0 rgba(var(--md3e-specular-rgb), 0.14), 0 8px 18px -6px rgba(0, 0, 0, 0.34);
 }
 
 /* Smooth ambient blend inside Player View (melts into song stage instead of darkening) */
-body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer::before {
   background-color: rgba(var(--md3e-primary-rgb), 0.08);
   background-image: linear-gradient(
     180deg,
@@ -156,10 +156,10 @@ body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page
 }
 
 /* Balanced + Perf-Boost inside Player View sits over pre-blurred ambient mesh: omit redundant live blur pass */
-body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-has-minibar.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-has-minibar.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-perf-boost.md3e-has-minibar.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-has-minibar.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-has-minibar.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-color: rgba(var(--md3e-primary-rgb), 0.11);
@@ -173,18 +173,18 @@ body.md3e-glass-theme.md3e-light.md3e-perf-boost.md3e-has-minibar.vinyl-mode:not
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 28px -14px rgba(0, 0, 0, 0.26), 0 0 18px -8px rgba(var(--md3e-primary-rgb), 0.24);
 }
 
-body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-color: rgba(var(--md3e-primary-container-rgb), 0.26);
 }
 
 /* Native special-bg themes run full-viewport 60FPS WebGL/Canvas; disable live footer backdrop-filter to prevent per-frame readback */
-body.md3e-glass-theme.md3e-has-minibar.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-has-minibar.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer::before,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer::before {
+body.md3e-glass-theme.md3e-has-minibar.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-has-minibar.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open) footer::before,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open) footer::before {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: rgba(16, 18, 28, 0.36) !important;
@@ -197,10 +197,10 @@ body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-player-native-bg-yield.vi
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 8px 20px -10px rgba(0, 0, 0, 0.28) !important;
 }
 
-body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer,
-body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer,
-body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer {
+body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer,
+body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer,
+body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer {
   --colorBlack1: rgba(255, 255, 255, 0.96) !important;
   --colorBlack2: rgba(255, 255, 255, 0.88) !important;
   --colorBlack3: rgba(255, 255, 255, 0.78) !important;
@@ -222,8 +222,8 @@ body.md3e-glass-theme.md3e-light.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page
   color: rgba(255, 255, 255, 0.94) !important;
 }
 
-body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.apb-active) footer button:not(#btn_pc_minibar_play):not([data-testid="tid_playbar_play_btn"]):not(.md3e-play-fab) .cmd-icon,
-body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open):not(.apb-active) footer button:not(#btn_pc_minibar_play):not([data-testid="tid_playbar_play_btn"]):not(.md3e-play-fab) .cmd-icon {
+body.md3e-glass-theme.md3e-has-minibar.md3e-vinyl-open:not(.rnp-lyric-page-open) footer button:not(#btn_pc_minibar_play):not([data-testid="tid_playbar_play_btn"]):not(.md3e-play-fab) .cmd-icon,
+body.md3e-glass-theme.md3e-has-minibar.vinyl-mode:not(.rnp-lyric-page-open) footer button:not(#btn_pc_minibar_play):not([data-testid="tid_playbar_play_btn"]):not(.md3e-play-fab) .cmd-icon {
   color: rgba(255, 255, 255, 0.90) !important;
 }
 
@@ -248,10 +248,10 @@ body.md3e-glass-theme footer .right {
 }
 
 /* Floating Detached Pill Mode */
-body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.apb-active) footer,
-body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-.vinyl-mode body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-.vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode {
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open) footer,
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+.vinyl-mode body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+.vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode {
   bottom: 14px;
   left: 16px !important;
   right: 16px !important;
@@ -261,10 +261,10 @@ body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page
 }
 
 /* Docked Glass Mode */
-body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open):not(.apb-active) footer,
-body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-.vinyl-mode body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode,
-.vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode {
+body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open) footer,
+body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+.vinyl-mode body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode,
+.vinyl-mainpage-hidden body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open) footer.should-hide-under-vinyl-mode {
   bottom: 0;
   left: 0 !important;
   right: 0 !important;
@@ -273,15 +273,15 @@ body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyri
 }
 
 /* First-Play Smooth Entrance (uses bottom + child fade-in; zero transform/opacity on footer backdrop root) */
-body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open):not(.apb-active) footer.md3e-playbar-entering {
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.rnp-lyric-page-open) footer.md3e-playbar-entering {
   animation: md3e-playbar-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open):not(.apb-active) footer.md3e-playbar-entering {
+body.md3e-glass-theme.md3e-has-minibar:not(.md3e-floating-playbar):not(.rnp-lyric-page-open) footer.md3e-playbar-entering {
   animation: md3e-playbar-rise-docked 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.md3e-playbar-entering #page_pc_mini_bar {
+body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open) footer.md3e-playbar-entering #page_pc_mini_bar {
   animation: md3e-fade-in 300ms 40ms var(--md3e-ease-effects) both;
 }
 
@@ -419,7 +419,7 @@ body.md3e-glass-theme footer button:not(.md3e-play-fab):not(#btn_pc_minibar_play
 /* --------------------------------------------------------------------------
    Progress Slider & Glowing Flowing-Light Track
    -------------------------------------------------------------------------- */
-body.md3e-glass-theme.md3e-floating-playbar:not(.apb-active) footer [class*="SpaceContainer_"] {
+body.md3e-glass-theme.md3e-floating-playbar footer [class*="SpaceContainer_"] {
   position: absolute !important;
   top: 0 !important;
   left: calc(var(--md3e-radius-xl) + 4px) !important;
@@ -431,7 +431,7 @@ body.md3e-glass-theme.md3e-floating-playbar:not(.apb-active) footer [class*="Spa
   z-index: 12 !important;
 }
 
-body.md3e-glass-theme:not(.md3e-floating-playbar):not(.apb-active) footer [class*="SpaceContainer_"] {
+body.md3e-glass-theme:not(.md3e-floating-playbar) footer [class*="SpaceContainer_"] {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -443,8 +443,8 @@ body.md3e-glass-theme:not(.md3e-floating-playbar):not(.apb-active) footer [class
   z-index: 12 !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"],
-body.md3e-glass-theme:not(.apb-active) footer .slider-default {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"],
+body.md3e-glass-theme footer .slider-default {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -459,46 +459,46 @@ body.md3e-glass-theme:not(.apb-active) footer .slider-default {
   transition: height 180ms var(--md3e-ease-spring-fast), top 180ms var(--md3e-ease-spring-fast) !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"]:not(:hover):not(.dragging),
-body.md3e-glass-theme:not(.apb-active) footer .slider-default:not(:hover):not(.dragging) {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"]:not(:hover):not(.dragging),
+body.md3e-glass-theme footer .slider-default:not(:hover):not(.dragging) {
   height: 3px !important;
   top: 0 !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"]:hover,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default:hover,
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"].dragging,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default.dragging {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"]:hover,
+body.md3e-glass-theme footer .slider-default:hover,
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"].dragging,
+body.md3e-glass-theme footer .slider-default.dragging {
   height: 6px !important;
   top: -1px !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"]::before,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default::before {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"]::before,
+body.md3e-glass-theme footer .slider-default::before {
   height: 100% !important;
   background: rgba(var(--md3e-specular-rgb), 0.16) !important;
   border-radius: var(--md3e-radius-pill) !important;
 }
 
-body.md3e-glass-theme.md3e-light:not(.vinyl-mode):not(.md3e-vinyl-open):not(.apb-active) footer [class*="StyledSliderContainer_"]::before,
-body.md3e-glass-theme.md3e-light:not(.vinyl-mode):not(.md3e-vinyl-open):not(.apb-active) footer .slider-default::before {
+body.md3e-glass-theme.md3e-light:not(.vinyl-mode):not(.md3e-vinyl-open) footer [class*="StyledSliderContainer_"]::before,
+body.md3e-glass-theme.md3e-light:not(.vinyl-mode):not(.md3e-vinyl-open) footer .slider-default::before {
   background: rgba(18, 22, 36, 0.12) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.apb-active) footer [class*="StyledSliderContainer_"]::before,
-body.md3e-glass-theme.vinyl-mode:not(.apb-active) footer [class*="StyledSliderContainer_"]::before,
-body.md3e-glass-theme.md3e-vinyl-open:not(.apb-active) footer .slider-default::before,
-body.md3e-glass-theme.vinyl-mode:not(.apb-active) footer .slider-default::before {
+body.md3e-glass-theme.md3e-vinyl-open footer [class*="StyledSliderContainer_"]::before,
+body.md3e-glass-theme.vinyl-mode footer [class*="StyledSliderContainer_"]::before,
+body.md3e-glass-theme.md3e-vinyl-open footer .slider-default::before,
+body.md3e-glass-theme.vinyl-mode footer .slider-default::before {
   background: rgba(255, 255, 255, 0.18) !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"] .cache,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default .cache {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"] .cache,
+body.md3e-glass-theme footer .slider-default .cache {
   display: none !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"] .track,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default .track {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"] .track,
+body.md3e-glass-theme footer .slider-default .track {
   position: relative;
   height: 100% !important;
   overflow: hidden !important;
@@ -559,8 +559,8 @@ body.md3e-glass-theme.md3e-flow-enabled.md3e-is-playing .slider-default .track::
   pointer-events: none;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"] .thumb,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default .thumb {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"] .thumb,
+body.md3e-glass-theme footer .slider-default .thumb {
   background: #ffffff !important;
   border: 2.5px solid rgb(var(--md3e-primary-rgb)) !important;
   box-shadow: 0 0 10px rgba(var(--md3e-primary-rgb), 0.72) !important;
@@ -571,16 +571,16 @@ body.md3e-glass-theme:not(.apb-active) footer .slider-default .thumb {
     opacity 140ms ease !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"]:not(:hover):not(.dragging) .thumb,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default:not(:hover):not(.dragging) .thumb {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"]:not(:hover):not(.dragging) .thumb,
+body.md3e-glass-theme footer .slider-default:not(:hover):not(.dragging) .thumb {
   opacity: 0 !important;
   transform: translate(-50%, -50%) scale(0.2) !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"]:hover .thumb,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default:hover .thumb,
-body.md3e-glass-theme:not(.apb-active) footer [class*="StyledSliderContainer_"].dragging .thumb,
-body.md3e-glass-theme:not(.apb-active) footer .slider-default.dragging .thumb {
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"]:hover .thumb,
+body.md3e-glass-theme footer .slider-default:hover .thumb,
+body.md3e-glass-theme footer [class*="StyledSliderContainer_"].dragging .thumb,
+body.md3e-glass-theme footer .slider-default.dragging .thumb {
   display: block !important;
   opacity: 1 !important;
   width: 15px !important;
@@ -589,7 +589,7 @@ body.md3e-glass-theme:not(.apb-active) footer .slider-default.dragging .thumb {
   transform: translate(-50%, -50%) scale(1) !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) .curtime-thumb .cmd-button {
+body.md3e-glass-theme .curtime-thumb .cmd-button {
   background: rgba(var(--md3e-surface-high-rgb), 0.92) !important;
   -webkit-backdrop-filter: blur(10px) !important;
   backdrop-filter: blur(10px) !important;
@@ -600,7 +600,7 @@ body.md3e-glass-theme:not(.apb-active) .curtime-thumb .cmd-button {
   box-shadow: var(--md3e-glass-shadow) !important;
 }
 
-body.md3e-glass-theme:not(.apb-active) [class*="MinibarHoverMask_"] {
+body.md3e-glass-theme [class*="MinibarHoverMask_"] {
   display: none !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -617,8 +617,8 @@ body.md3e-glass-theme [class*="volumnTooltipCss_"] {
   box-shadow: var(--md3e-glass-highlight), var(--md3e-glass-shadow-float) !important;
 }
 
-body.md3e-glass-theme.md3e-perf-boost:not(.apb-active) footer [class*="StyledSliderContainer_"] .track,
-body.md3e-glass-theme.md3e-perf-boost:not(.apb-active) footer .slider-default .track {
+body.md3e-glass-theme.md3e-perf-boost footer [class*="StyledSliderContainer_"] .track,
+body.md3e-glass-theme.md3e-perf-boost footer .slider-default .track {
   box-shadow: 0 0 8px rgba(var(--md3e-primary-rgb), 0.78) !important;
 }
 

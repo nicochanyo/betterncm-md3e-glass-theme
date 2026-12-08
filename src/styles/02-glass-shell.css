@@ -55,8 +55,8 @@ html.md3e-glass-active.transparent-glass-window.minibar-glass-blur .main-content
 }
 
 /* Clear extra bottom padding for floating playbar while keeping full-bleed scroll behind it */
-body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.apb-active):not(.mq-playing) .KeepAliveWrapper_kut5be8 .scrollCss_s18cj33p,
-body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.apb-active):not(.mq-playing) .ka-content > .scrollCss_s18cj33p {
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.mq-playing) .KeepAliveWrapper_kut5be8 .scrollCss_s18cj33p,
+body.md3e-glass-theme.md3e-has-minibar.md3e-floating-playbar:not(.mq-playing) .ka-content > .scrollCss_s18cj33p {
   padding-bottom: var(--md3e-bottombar-clearance) !important;
   box-sizing: border-box !important;
 }
