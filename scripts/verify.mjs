@@ -634,7 +634,7 @@ function checkRegressionGuards() {
   );
   assert.ok(
     /body\.md3e-glass-theme\.md3e-perf-boost:not\(\.md3e-glass-deep-frost\):not\(\.md3e-motion-reduced\)[\s\S]{0,400}\.md3e-yrc-word\.is-sung::after[\s\S]{0,200}content:\s*none\s*!important[\s\S]{0,80}display:\s*none\s*!important/i.test(vinylCss) &&
-    vinylCss.includes('0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44)') &&
+    vinylCss.includes('0 0 12px rgba(255, 255, 255, 0.42)') &&
     vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active)') &&
     vinylCss.includes('.line.md3e-active') &&
     /md3e-perf-boost\.md3e-vinyl-glass[\s\S]{0,1600}will-change:\s*auto\s*!important/i.test(vinylCss) &&
@@ -946,7 +946,15 @@ function checkRegressionGuards() {
     studioJs.includes('lyricShadow') &&
     vinylCss.includes('md3e-lyric-shadow-off') &&
     vinylCss.includes('text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;') &&
-    vinylCss.includes('.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric .line.md3e-active .md3e-bg-vocal-trans'),
+    vinylCss.includes('.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric .line.md3e-active .md3e-bg-vocal-trans') &&
+    lyricJs.includes('function bindActiveWords') &&
+    lyricJs.includes('words[startIdx - 1].state !== 2') &&
+    vinylCss.includes('translate3d(0, -3.6px, 0)') &&
+    !vinylCss.includes('scale(1.028)') &&
+    lyricJs.includes('(curIdx - targetIdx) <= 2') &&
+    lyricJs.includes('!ul.__md3eIsGliding && Math.abs(delta)') &&
+    lyricJs.includes('wk.cachedW = wk.el.offsetWidth') &&
+    !lyricJs.includes('var longHoldAt ='),
     'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
@@ -3264,7 +3272,145 @@ function unitTestLyricEngine() {
   assert.equal(tLi0.classList.contains('md3e-duet-overlap'), false, 'Expected line 0 .md3e-duet-overlap to clear once x-bg ends');
   assert.equal(mountedUl.__md3eOverlapClamped, false, 'Expected __md3eOverlapClamped to clear once overlap finishes');
 
-  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap): PASS');
+  // Test U: Mid-line re-hydration & pixel-calibrated WAAPI sweep never leave leading words stuck gray
+  let uNow = 10000;
+  let uRafCb = null;
+  const uReg = {};
+  const makeUaapiSpan = () => {
+    const classes = new Set();
+    const el = {
+      tagName: 'SPAN',
+      className: '',
+      children: [],
+      attributes: {},
+      offsetWidth: 0,
+      classList: {
+        add: (...c) => c.forEach((x) => classes.add(x)),
+        remove: (...c) => c.forEach((x) => classes.delete(x)),
+        contains: (c) => classes.has(c),
+        toggle: (c, f) => (f ? classes.add(c) : classes.delete(c))
+      },
+      style: { props: {}, setProperty: function (k, v) { this.props[k] = v; }, removeProperty: function (k) { delete this.props[k]; } },
+      setAttribute: function (k, v) { this.attributes[k] = String(v); },
+      getAttribute: function (k) { return this.attributes[k] || null; },
+      removeAttribute: function (k) { delete this.attributes[k]; },
+      appendChild: function (c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild: function (c) { const ix = el.children.indexOf(c); if (ix !== -1) el.children.splice(ix, 1); },
+      animate: (kf, opts) => ({
+        keyframes: kf,
+        options: opts,
+        currentTime: 0,
+        playState: 'running',
+        pause: function () { this.playState = 'paused'; },
+        play: function () { this.playState = 'running'; },
+        cancel: function () { this.playState = 'idle'; }
+      })
+    };
+    return el;
+  };
+  const makeUdiv = () => {
+    const el = makeUaapiSpan();
+    el.tagName = 'DIV';
+    return el;
+  };
+  const uLine = {
+    offsetTop: 120,
+    offsetHeight: 52,
+    isConnected: true,
+    classList: makeClassList(['line', 'current']),
+    appended: [],
+    getAttribute: (a) => (a === 'data-time' ? '10.0' : null),
+    setAttribute: () => {},
+    removeAttribute: () => {},
+    querySelector: (sel) => {
+      if (sel === 'p') return { textContent: '二人の距離を' };
+      if (sel === '.md3e-yrc-line') return uLine.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+      return null;
+    },
+    appendChild: function (c) { c.parentNode = uLine; uLine.appended.push(c); return c; },
+    removeChild: function (c) { const ix = uLine.appended.indexOf(c); if (ix !== -1) uLine.appended.splice(ix, 1); }
+  };
+  const uUl = {
+    isConnected: true,
+    scrollTop: 0,
+    scrollHeight: 800,
+    clientHeight: 400,
+    children: [uLine],
+    classList: makeClassList(['lyric']),
+    style: {},
+    addEventListener: () => {},
+    scrollTo: () => {},
+    querySelectorAll: (sel) => {
+      if (sel.indexOf('selected') !== -1) return [];
+      if (sel.indexOf('has-yrc') !== -1) return uLine.classList.contains('md3e-has-yrc') ? [uLine] : [];
+      if (sel.indexOf('line') !== -1) return [uLine];
+      return [];
+    },
+    querySelector: (sel) => (sel.indexOf('current') !== -1 ? uLine : null),
+    getBoundingClientRect: () => ({ top: 0, left: 0, height: 400 })
+  };
+  uLine.parentElement = uUl;
+  const uSandbox = {
+    MD3E: { Config: { peek: () => ({ vinylGlass: true, perfBoost: true, lyricDuetAlign: true, lyricBgVocals: true, motionIntensity: 'expressive' }) } },
+    performance: { now: () => uNow },
+    Date: { now: () => uNow },
+    console,
+    document: {
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-perf-boost', 'md3e-is-playing']) },
+      createElement: (tag) => (tag === 'span' ? makeUaapiSpan() : makeUdiv()),
+      getElementById: (id) => (id === 'mod_pc_lyric_record' ? uUl : null),
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      __MD3E_DEMO_YRC__: '[10000,2400](10000,400,0)二人(10400,400,0)の(10800,600,0)距離を',
+      addEventListener: () => {},
+      legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { uReg[ns + '.' + evt] = fn; } }
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
+    requestAnimationFrame: (cb) => { uRafCb = cb; return 1; },
+    cancelAnimationFrame: () => { uRafCb = null; },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  vm.runInNewContext(code, uSandbox);
+  const LEU = uSandbox.MD3E.LyricEngine;
+  LEU.start();
+  uReg['audioplayer.PlayProgress']('u_track', 10.95); // advances past word 0 & 1 -> activeFirstUnsungIdx = 2
+  if (typeof uRafCb === 'function') uRafCb();
+  assert.equal(uLine.__md3eYrcWords[0].el.classList.contains('is-sung'), true);
+  assert.equal(uLine.__md3eYrcWords[1].el.classList.contains('is-sung'), true);
+  assert.equal(uLine.__md3eYrcWords[2].el.classList.contains('is-singing'), true);
+
+  // Simulate mid-line re-hydration (e.g. AMLL load / React DOM swap replacing __md3eYrcWords with fresh state=0 spans)
+  const freshHost = makeUdiv();
+  freshHost.className = 'md3e-yrc-line';
+  const freshSpans = ['二人', 'の', '距離を'].map((txt) => {
+    const sp = makeUaapiSpan();
+    sp.className = 'md3e-yrc-word';
+    sp.setAttribute('data-text', txt);
+    sp.offsetWidth = 32;
+    freshHost.appendChild(sp);
+    return sp;
+  });
+  const freshWords = [
+    { el: freshSpans[0], text: '二人', startMs: 10000, durMs: 400, endMs: 10400, state: 0, lastP: -1, lastMpStr: '', lastLong: false, clipEl: null, fillEl: null, clipAnim: null, fillAnim: null, waapiActive: false },
+    { el: freshSpans[1], text: 'の', startMs: 10400, durMs: 400, endMs: 10800, state: 0, lastP: -1, lastMpStr: '', lastLong: false, clipEl: null, fillEl: null, clipAnim: null, fillAnim: null, waapiActive: false },
+    { el: freshSpans[2], text: '距離を', startMs: 10800, durMs: 600, endMs: 11400, state: 0, lastP: -1, lastMpStr: '', lastLong: false, clipEl: null, fillEl: null, clipAnim: null, fillAnim: null, waapiActive: false }
+  ];
+  uLine.appended = [freshHost];
+  uLine.__md3eYrcWords = freshWords;
+  uNow += 45;
+  uReg['audioplayer.PlayProgress']('u_track', 11.00);
+  if (typeof uRafCb === 'function') uRafCb();
+  assert.equal(freshWords[0].el.classList.contains('is-sung'), true, 'Expected leading word 0 after mid-line re-hydrate to mark .is-sung instead of staying gray');
+  assert.equal(freshWords[1].el.classList.contains('is-sung'), true, 'Expected leading word 1 after mid-line re-hydrate to mark .is-sung instead of staying gray');
+  assert.equal(freshWords[2].el.classList.contains('is-singing'), true, 'Expected word 2 to continue sweeping');
+  assert.equal(freshWords[2].clipAnim.keyframes[0].transform, 'translate3d(-52px, 0, 0)', 'Expected pixel-calibrated WAAPI clip start for 32px word');
+  assert.equal(freshWords[2].fillAnim.keyframes[0].transform, 'translate3d(52px, 0, 0)', 'Expected pixel-calibrated WAAPI fill start for 32px word');
+
+  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap + MidLineRehydrateWaapi): PASS');
 }
 
 function unitTestCoverTracker() {

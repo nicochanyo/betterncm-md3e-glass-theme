@@ -1090,7 +1090,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
   display: inline-block;
   white-space: pre-wrap;
   color: inherit;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lyric .line.current .md3e-yrc-word,
@@ -1117,8 +1117,8 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
   color: #ffffff;
   text-shadow:
     0 2px 6px rgba(0, 0, 0, 0.34),
-    0 0 16px rgba(255, 255, 255, 0.44),
-    0 0 28px rgba(var(--md3e-primary-rgb), 0.32);
+    0 0 12px rgba(255, 255, 255, 0.42),
+    0 0 20px rgba(var(--md3e-primary-rgb), 0.28);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing::after,
@@ -1142,7 +1142,10 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
   white-space: pre-wrap;
   pointer-events: none;
   color: #ffffff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44);
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.34),
+    0 0 12px rgba(255, 255, 255, 0.42),
+    0 0 20px rgba(var(--md3e-primary-rgb), 0.28);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing,
@@ -1162,6 +1165,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
 .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung,
 .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung {
   transform: translateY(-3.6px);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing.is-long-hold,
@@ -1170,7 +1174,8 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
 .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold,
 .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.is-long-hold,
 .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.is-long-hold {
-  transform: translate3d(0, -4.6px, 0) scale(1.028);
+  transform: translate3d(0, -3.6px, 0);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing::after,
@@ -1219,26 +1224,29 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
 /* Zero-Paint Compositor-Thread WAAPI Counter-Translating Word Sweep */
 .md3e-yrc-clip {
   position: absolute;
-  left: -8px;
-  right: -14px;
-  top: -10px;
-  bottom: -10px;
+  left: -14px;
+  right: -20px;
+  top: -16px;
+  bottom: -16px;
   overflow: hidden;
   pointer-events: none;
   visibility: hidden;
-  -webkit-mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 10px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000000 0%, #000000 calc(100% - 16px), transparent 100%);
 }
 
 .md3e-yrc-fill {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 10px 14px 10px 8px;
+  padding: 16px 20px 16px 14px;
   box-sizing: border-box;
   white-space: pre-wrap;
   color: #ffffff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44);
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.34),
+    0 0 12px rgba(255, 255, 255, 0.42),
+    0 0 20px rgba(var(--md3e-primary-rgb), 0.28);
 }
 
 .lyric .line.current .md3e-yrc-word.is-singing.md3e-waapi-sweep > .md3e-yrc-clip,
@@ -1296,7 +1304,7 @@ body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-fros
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line .md3e-yrc-word {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung::after,
@@ -1325,7 +1333,8 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-active="1"] .md3e-yrc-word.is-singing.is-long-hold,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-singing.is-long-hold,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing.is-long-hold {
-  transform: translateY(-4.4px);
+  transform: translateY(-3.6px);
+  transition: transform 460ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-singing::after,
@@ -1336,11 +1345,11 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-singing::after {
   padding: 5px 4px;
   margin: -5px -4px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 12px rgba(255, 255, 255, 0.42);
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .md3e-yrc-fill {
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 12px rgba(255, 255, 255, 0.42);
 }
 
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.current .md3e-yrc-word.is-sung,
@@ -1350,10 +1359,7 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line.md3e-duet-overlap .md3e-yrc-word.is-sung,
 body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced) .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word.is-sung {
   color: #ffffff;
-  text-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.34),
-    0 0 16px rgba(255, 255, 255, 0.44),
-    0 0 28px rgba(var(--md3e-primary-rgb), 0.32);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.34), 0 0 12px rgba(255, 255, 255, 0.42);
 }
 
 /* Disable active lyric shadow & glow (main + small text) when user switches Lyric Shadow off */
