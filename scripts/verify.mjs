@@ -304,8 +304,8 @@ function checkRegressionGuards() {
   assert.ok(vinylCss.includes('* 1.26'), '05-vinyl-stage.css must enlarge active lyrics (* 1.26)');
   assert.equal(/\.lyric\s+\.line,\s*\n[\s\S]{0,180}filter:\s*blur\(/i.test(vinylCss), false, '05-vinyl-stage.css must keep base offscreen .line unblurred');
   assert.ok(
-    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6') &&
-    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5') &&
+    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open) .lyric .line.md3e-near-6') &&
+    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open) .lyric .line.md3e-near-5') &&
     vinylCss.includes('.md3e-near-3') &&
     vinylCss.includes('blur(1.5px)') &&
     !vinylCss.includes('blur(6.6px)') &&
@@ -799,7 +799,7 @@ function checkRegressionGuards() {
     bgMgrJs.includes('isPlayerCustomBgAllowed') &&
     vinylCss.includes('md3e-player-native-bg-yield') &&
     vinylCss.includes('md3e-player-bg-native') &&
-    /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\):not\(\.refined-now-playing\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
+    /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
     /\.page-header\s*\{[^}]*z-index:\s*50\s*!important;/i.test(vinylCss) &&
     !/\.page-header\s*\{[^}]*position:\s*relative/i.test(vinylCss) &&
     !bgMgrJs.includes("document.documentElement.style.setProperty('--md3e-audio-pulse'") &&
@@ -883,9 +883,9 @@ function checkRegressionGuards() {
     studioJs.includes('isSelfConfigWrite') &&
     studioJs.includes('navObsAttached') &&
     vinylCss.includes('.lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling)') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-lyric-scrolling') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-lyric-scrolling') &&
     vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-lyric-back-btn.is-visible') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&

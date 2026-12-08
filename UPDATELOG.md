@@ -1,5 +1,11 @@
 # 更新紀錄
 
+## v1.0.1 (2026-12-08)
+
+### 問題修復
+- 修復與 RefinedNowPlayingNext 共存時懸浮播放列永久失效的問題：`refined-now-playing` 是 RNPN 載入後常駐的類名，不再作為「RNPN 播放頁已開啟」的判斷，改為只使用 `rnp-lyric-page-open`。
+- 修復 AdvancedPlayBar 關閉播放列後仍讓 MD3E 誤判為啟用、導致懸浮播放列被停用的問題；現在優先讀取 `window.__advancedPlayBar.state.barEnabled`。
+
 ## v1.0.0 (2026-12-08)
 
 ### 功能更新

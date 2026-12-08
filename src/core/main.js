@@ -70,12 +70,18 @@
   }
 
   function detectEcosystemFlags() {
-    var apb = Boolean(
-      (window.__advancedPlayBar && window.__advancedPlayBar.state && window.__advancedPlayBar.state.barEnabled) ||
-      document.getElementById('apb-style') ||
-      document.querySelector('.apb-blur-host') ||
-      (typeof loadedPlugins !== 'undefined' && (loadedPlugins['advanced-playbar'] || loadedPlugins.AdvancedPlayBar))
-    );
+    // AdvancedPlayBar always injects #apb-style, even when its bar is turned
+    // off, so the DOM probe alone would make MD3E yield forever. Prefer the
+    // plugin's explicit state when it is available.
+    var apbState = window.__advancedPlayBar && window.__advancedPlayBar.state;
+    var apbStyleEl = document.getElementById('apb-style');
+    var apb = apbState
+      ? Boolean(apbState.barEnabled)
+      : Boolean(
+          (apbStyleEl && apbStyleEl.textContent && apbStyleEl.textContent.trim()) ||
+          document.querySelector('.apb-blur-host') ||
+          (typeof loadedPlugins !== 'undefined' && (loadedPlugins['advanced-playbar'] || loadedPlugins.AdvancedPlayBar))
+        );
     document.body.classList.toggle('apb-active', apb);
 
     var rnp = Boolean(

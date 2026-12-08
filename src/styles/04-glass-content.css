@@ -761,10 +761,10 @@ body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast [class*="SideSheetWrapper
 }
 
 /* Vinyl Music Stage: Flush-Docked Luminous Ambient Glass SideSheet (Dark & Light Mode Unified) */
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
   background-color: rgba(var(--md3e-primary-rgb), 0.08) !important;
   background-image: linear-gradient(
     180deg,
@@ -800,10 +800,10 @@ body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open):not(.refin
   color: rgba(255, 255, 255, 0.94) !important;
 }
 
-body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+body.md3e-glass-theme.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: rgba(var(--md3e-surface-rgb), 0.82) !important;
@@ -815,10 +815,10 @@ body.md3e-glass-theme.md3e-light.md3e-glass-ultra-fast.vinyl-mode:not(.rnp-lyric
 }
 
 /* Vinyl Stage (Balanced + Perf-Boost): Pseudo-frosted translucent glass over pre-blurred Vinyl bg */
-body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-perf-boost.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-perf-boost.md3e-light.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-perf-boost.md3e-light.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light.md3e-vinyl-open:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-perf-boost.md3e-light.vinyl-mode:not(.md3e-glass-deep-frost):not(.md3e-glass-ultra-fast):not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: rgba(var(--md3e-surface-lowest-rgb), 0.68) !important;
@@ -832,10 +832,10 @@ body.md3e-glass-theme.md3e-perf-boost.md3e-light.vinyl-mode:not(.md3e-glass-deep
 }
 
 /* Native special-bg themes: disable live SideSheet backdrop-filter over 60FPS WebGL/Canvas regardless of deep-frost/perfBoost */
-body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
-body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
+body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner,
+body.md3e-glass-theme.md3e-light.md3e-player-native-bg-yield.vinyl-mode:not(.rnp-lyric-page-open) [class*="SideSheetWrapper_"] .cmd-sidesheet-inner {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   background-color: rgba(16, 18, 28, 0.72) !important;
@@ -933,47 +933,47 @@ body.md3e-glass-theme .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr img {
 }
 
 /* Vinyl Stage Internal Refinements for Play Queue Drawer */
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .HeaderWrapper_h35th7g,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .HeaderWrapper_h35th7g {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g .right .icon:hover,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .HeaderWrapper_h35th7g .right .icon:hover {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .HeaderWrapper_h35th7g .right .icon:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .HeaderWrapper_h35th7g .right .icon:hover {
   background: rgba(255, 255, 255, 0.12) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="RcmdWrapper_rm1har6"] .content,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="RcmdWrapper_rm1har6"] .content {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="RcmdWrapper_rm1har6"] .content,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) [class*="RcmdWrapper_rm1har6"] .content {
   background: rgba(255, 255, 255, 0.08) !important;
   border: 1px solid rgba(255, 255, 255, 0.10) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.42);
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
-body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
-body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.md3e-light.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover,
+body.md3e-glass-theme.md3e-light.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr:hover {
   background: rgba(255, 255, 255, 0.12) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"],
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"] {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"],
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.selected,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.playing,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr.active,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) .CurPlayingListTrackWrapper_cnkt7y4 .tbody .tr[class*="playing"] {
   background: linear-gradient(
     90deg,
     rgba(var(--md3e-primary-rgb), 0.26) 0%,
@@ -1064,13 +1064,13 @@ body.md3e-glass-theme [class*="ModeSwitcherSideContainer_"] .modes .mode:hover {
   background: rgba(var(--md3e-specular-rgb), 0.09) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .line,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .line {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="ModeSwitcherSideContainer_"] .line,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) [class*="ModeSwitcherSideContainer_"] .line {
   background: rgba(255, 255, 255, 0.10) !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover,
-body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover {
+body.md3e-glass-theme.md3e-vinyl-open:not(.rnp-lyric-page-open) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover,
+body.md3e-glass-theme.vinyl-mode:not(.rnp-lyric-page-open) [class*="ModeSwitcherSideContainer_"] .modes .mode:hover {
   background: rgba(255, 255, 255, 0.11) !important;
 }
 
