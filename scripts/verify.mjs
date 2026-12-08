@@ -954,7 +954,12 @@ function checkRegressionGuards() {
     lyricJs.includes('(curIdx - targetIdx) <= 2') &&
     lyricJs.includes('!ul.__md3eIsGliding && Math.abs(delta)') &&
     lyricJs.includes('wk.cachedW = wk.el.offsetWidth') &&
-    !lyricJs.includes('var longHoldAt ='),
+    !lyricJs.includes('var longHoldAt =') &&
+    lyricJs.includes('function drainOwnLyricMutations') &&
+    lyricJs.includes('hasUlChildList') &&
+    lyricJs.includes("stateCode === ''") &&
+    vinylCss.includes('#mod_pc_lyric_record .line[data-md3e-active="1"]') &&
+    vinylCss.includes('text-shadow: inherit !important;'),
     'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
@@ -3410,7 +3415,222 @@ function unitTestLyricEngine() {
   assert.equal(freshWords[2].clipAnim.keyframes[0].transform, 'translate3d(-52px, 0, 0)', 'Expected pixel-calibrated WAAPI clip start for 32px word');
   assert.equal(freshWords[2].fillAnim.keyframes[0].transform, 'translate3d(52px, 0, 0)', 'Expected pixel-calibrated WAAPI fill start for 32px word');
 
-  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap + MidLineRehydrateWaapi): PASS');
+  // Test V: Silent internal-bridge -> lazy legacyNativeCmder fallback + source:'bridge' + PlayState/Seek guards
+  let vNow = 1000;
+  let vTimerSeq = 1;
+  const vTimeouts = [];
+  const vIntervals = [];
+  const vBridgeReg = {};
+  const vCmderReg = {};
+  const vInternalBridge = {
+    appendRegisterCall: (evt, ns, fn) => { vBridgeReg[ns + '.' + evt] = fn; }
+  };
+  let vPollCurrentSec = 2.0;
+  const vReq = {
+    c: {
+      mBridge: {
+        exports: {
+          Bridge: vInternalBridge,
+          getPlayProgress: () => ({ current: vPollCurrentSec, playId: 'v_song' })
+        }
+      }
+    }
+  };
+  // Align getter key pattern matched by findInternalAudioHooks if needed; test bridge vs cmder directly
+  const vSandbox = {
+    MD3E: { Config: { peek: () => ({ vinylGlass: true, perfBoost: true, motionIntensity: 'expressive' }) } },
+    performance: { now: () => vNow },
+    Date: { now: () => vNow },
+    console,
+    document: {
+      hidden: false,
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-is-playing']) },
+      createElement: (tag) => (tag === 'span' ? makeUaapiSpan() : makeUdiv()),
+      getElementById: () => null,
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      __MD3E_DEMO_YRC__: '',
+      addEventListener: () => {},
+      webpackJsonp: {
+        push: (item) => {
+          const mods = item && item[1];
+          const entry = item && item[2] && item[2][0] && item[2][0][0];
+          if (mods && entry && typeof mods[entry] === 'function') {
+            mods[entry]({}, {}, vReq);
+          }
+        }
+      },
+      legacyNativeCmder: null
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; this.takeRecords = () => []; },
+    setTimeout: (fn, ms) => {
+      const id = vTimerSeq++;
+      vTimeouts.push({ id, fn, ms, cleared: false });
+      return id;
+    },
+    clearTimeout: (id) => {
+      const hit = vTimeouts.find((t) => t.id === id);
+      if (hit) hit.cleared = true;
+    },
+    setInterval: (fn, ms) => {
+      vIntervals.push({ fn, ms });
+      return vIntervals.length;
+    }
+  };
+  vReq.c.mBridge.exports.getProgress = () => ({ current: vPollCurrentSec, playId: 'v_song' });
+  vm.runInNewContext(code, vSandbox);
+  const LEV = vSandbox.MD3E.LyricEngine;
+  LEV.start();
+  assert.equal(LEV.getNativeBridgeMode(), 'internal-bridge', 'Expected internal-bridge to be chosen first');
+  // Emit 1 early packet right at startup, then internal bridge goes silent
+  vBridgeReg['audioplayer.PlayProgress']('v_song', 1.0);
+  vNow += 2000; // internal clock turns stale (> 1800ms), playback still running
+  // Mount legacyNativeCmder lazily AFTER initNativeClock() ran
+  vSandbox.window.legacyNativeCmder = {
+    appendRegisterCall: (evt, ns, fn) => { vCmderReg[ns + '.' + evt] = fn; }
+  };
+  assert.ok(vIntervals.length >= 1, 'Expected start() heartbeat interval');
+  vIntervals[0].fn(); // arms 1500ms fallback check
+  const vFallbackTask = vTimeouts.slice().reverse().find((t) => !t.cleared && t.ms === 1500);
+  assert.ok(vFallbackTask, 'Expected scheduleBridgeFallbackCheck 1500ms timer to be armed');
+  vNow += 1550;
+  vFallbackTask.fn();
+  assert.equal(typeof vCmderReg['audioplayer.PlayProgress'], 'function', 'Expected lazy legacyNativeCmder PlayProgress fallback binding');
+  // Non-numeric / empty / null PlayState must not latch playback paused
+  vCmderReg['audioplayer.PlayState']('v_song', '', 'resume');
+  vCmderReg['audioplayer.PlayState']('v_song', '', '');
+  vCmderReg['audioplayer.PlayState']('v_song', '', null);
+  assert.equal(LEV.isPlaybackRunning(), true, 'Expected string/empty/null PlayState payloads not to latch paused');
+  // Advance via cmder PlayProgress, then ensure failed/positionless Seek does not zero clock
+  vCmderReg['audioplayer.PlayProgress']('v_song', 12.5);
+  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 12500) < 50, 'Expected cmder fallback progress to update lyric clock');
+  vCmderReg['audioplayer.Seek']('v_song', 1, 99, 0.0); // code !== 0 must be ignored
+  vCmderReg['audioplayer.Seek']('v_song', 2, 0); // missing posSec must not zero clock
+  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 12500) < 50, 'Expected failed/positionless Seek not to zero clock');
+
+  // Test W: NCM 3.1.44 inner-line childList + className wipe resilience (playing + paused frozen)
+  let wNow = 5000;
+  const wObservers = [];
+  const wReg = {};
+  const makeWLine = (sec, text) => {
+    const attrs = { 'data-time': String(sec) };
+    const cls = makeClassList(['line']);
+    const lineObj = {
+      offsetTop: sec * 40,
+      offsetHeight: 50,
+      isConnected: true,
+      classList: cls,
+      appended: [],
+      getAttribute: (a) => (Object.prototype.hasOwnProperty.call(attrs, a) ? attrs[a] : null),
+      setAttribute: (a, v) => { attrs[a] = String(v); },
+      removeAttribute: (a) => { delete attrs[a]; },
+      querySelector: (sel) => {
+        if (sel === 'p') return { textContent: text };
+        if (sel === '.md3e-yrc-line') return lineObj.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+        return null;
+      },
+      appendChild: (c) => { c.parentNode = lineObj; lineObj.appended.push(c); return c; },
+      removeChild: (c) => { const ix = lineObj.appended.indexOf(c); if (ix !== -1) lineObj.appended.splice(ix, 1); },
+      closest: () => null
+    };
+    return lineObj;
+  };
+  const wLine0 = makeWLine(2, '前句');
+  const wLine1 = makeWLine(10, '二人距離');
+  const wLine2 = makeWLine(16, '後句');
+  const wLines = [wLine0, wLine1, wLine2];
+  const wUl = {
+    isConnected: true,
+    scrollTop: 0,
+    scrollHeight: 800,
+    clientHeight: 400,
+    children: wLines,
+    classList: makeClassList(['lyric']),
+    style: {},
+    parentElement: mockHost,
+    addEventListener: () => {},
+    scrollTo: () => {},
+    closest: () => null,
+    querySelectorAll: (sel) => {
+      if (sel.indexOf('selected') !== -1) return [];
+      if (sel.indexOf('has-yrc') !== -1) return wLines.filter((l) => l.classList.contains('md3e-has-yrc'));
+      if (sel.indexOf('line') !== -1) return wLines;
+      return [];
+    },
+    querySelector: (sel) => (sel.indexOf('current') !== -1 ? (wLines.find((l) => l.classList.contains('current')) || null) : null),
+    getBoundingClientRect: () => ({ top: 0, left: 0, height: 400 })
+  };
+  wLine0.parentElement = wUl;
+  wLine1.parentElement = wUl;
+  wLine2.parentElement = wUl;
+  const wSandbox = {
+    MD3E: { Config: { peek: () => ({ vinylGlass: true, perfBoost: true, motionIntensity: 'expressive' }) } },
+    performance: { now: () => wNow },
+    Date: { now: () => wNow },
+    console,
+    document: {
+      hidden: false,
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-is-playing']) },
+      createElement: (tag) => (tag === 'span' ? makeUaapiSpan() : makeUdiv()),
+      getElementById: (id) => (id === 'mod_pc_lyric_record' ? wUl : null),
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      __MD3E_DEMO_YRC__: '[10000,2400](10000,400,0)二(10400,400,0)人(10800,800,0)距離',
+      addEventListener: () => {},
+      legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { wReg[ns + '.' + evt] = fn; } }
+    },
+    MutationObserver: function (cb) {
+      const rec = { cb, target: null, opts: null };
+      wObservers.push(rec);
+      this.observe = (target, opts) => { rec.target = target; rec.opts = opts; };
+      this.disconnect = () => {};
+      this.takeRecords = () => [];
+    },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  vm.runInNewContext(code, wSandbox);
+  const LEW = wSandbox.MD3E.LyricEngine;
+  LEW.start();
+  wReg['audioplayer.PlayProgress']('w_song', 10.6);
+  assert.equal(wUl.__md3eClockIdx, 1, 'Expected clock idx 1 on active line');
+  assert.equal(wLine1.classList.contains('md3e-active'), true);
+  assert.equal(wLine1.getAttribute('data-md3e-active'), '1');
+  assert.equal(wLine1.__md3eYrcWords[0].el.classList.contains('is-sung'), true);
+
+  const wLyricObs = wObservers.find((o) => o.target === wUl && o.opts && o.opts.subtree === true);
+  assert.ok(wLyricObs, 'Expected subtree lyricObserver bound to wUl');
+
+  // Simulate NCM 3.1.44 inner-line DOM rewrite + class wipe in the same mutation batch
+  wLine1.classList.remove('current', 'md3e-active', 'md3e-has-yrc');
+  wLine1.appended.length = 0;
+  wLyricObs.cb([
+    { type: 'childList', target: wLine1, addedNodes: [{ classList: makeClassList() }], removedNodes: [] },
+    { type: 'attributes', target: wLine1, attributeName: 'class' }
+  ]);
+  assert.equal(wUl.__md3eClockIdx, 1, 'Inner li childList mutation must NOT reset __md3eClockIdx to -1');
+  assert.equal(wUl.__md3eEntriesDirty, false, 'Inner li childList mutation must NOT dirty whole list entries');
+  assert.equal(wLine1.classList.contains('md3e-active'), true, 'Expected synchronous .md3e-active restore in same MO callback');
+  assert.equal(wLine1.classList.contains('current'), true, 'Expected synchronous .current restore in same MO callback');
+  assert.equal(wLine1.getAttribute('data-md3e-active'), '1');
+  assert.equal(wLine1.classList.contains('md3e-has-yrc'), true, 'Expected synchronous YRC re-hydration on inner line wipe');
+  assert.equal(wLine1.__md3eYrcWords[0].el.classList.contains('is-sung'), true, 'Expected frozen sung state preserved after inner YRC re-hydrate');
+
+  // Simulate paused state (> 1800ms stale clock) + React className wipe
+  wReg['audioplayer.PlayState']('w_song', '', 0);
+  wNow += 3000;
+  wLine1.classList.remove('current', 'md3e-active');
+  wLyricObs.cb([{ type: 'attributes', target: wLine1, attributeName: 'class' }]);
+  assert.equal(wLine1.classList.contains('md3e-active'), true, 'Expected synchronous .md3e-active restore while paused');
+  assert.equal(wLine1.classList.contains('current'), true, 'Expected synchronous .current restore while paused');
+  assert.equal(wUl.classList.contains('md3e-clock-driven'), true, 'Expected md3e-clock-driven preserved while paused');
+
+  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap + MidLineRehydrateWaapi + SilentBridgeFallback + Ncm3144InnerChildClassResilience): PASS');
 }
 
 function unitTestCoverTracker() {

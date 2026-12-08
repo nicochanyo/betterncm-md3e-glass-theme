@@ -1347,6 +1347,7 @@ MD3E.LyricEngine = (function () {
   }
 
   function handlePlayStateEvent(playId, stateCode) {
+    if (stateCode === undefined || stateCode === null || stateCode === '') return;
     var code = Number(stateCode);
     // Ignore payloads whose state cannot be parsed as a finite number: the
     // pause branch below would otherwise latch nativePlaying to false forever.
@@ -2618,6 +2619,12 @@ MD3E.LyricEngine = (function () {
     return entries;
   }
 
+  function drainOwnLyricMutations() {
+    if (lyricObserver && typeof lyricObserver.takeRecords === 'function') {
+      try { lyricObserver.takeRecords(); } catch (e) {}
+    }
+  }
+
   function setLineActiveMark(el, on) {
     if (!el) return;
     if (el.classList) {
@@ -2663,7 +2670,10 @@ MD3E.LyricEngine = (function () {
       : ul.querySelectorAll('li.line, .lyric-line');
     var activeIdx = -1;
     var nextActiveEl = null;
-    var isClockDriven = Boolean(isLiveClockActive() && ul.classList && ul.classList.contains('md3e-clock-driven'));
+    var isClockDriven = Boolean(
+      (isLiveClockActive() || (hasNativeProgress && !isPlaybackRunning())) &&
+      ul.classList && ul.classList.contains('md3e-clock-driven')
+    );
 
     // Prioritize clock-authoritative .md3e-active / data-md3e-active when clock-driven, then .current, then .selected
     if (isClockDriven) {
@@ -2722,6 +2732,7 @@ MD3E.LyricEngine = (function () {
           }
         }
       } finally {
+        drainOwnLyricMutations();
         isApplyingClockClass = prevApplying;
       }
     }
@@ -2998,6 +3009,7 @@ MD3E.LyricEngine = (function () {
             forceWordTick = true;
           }
         } finally {
+          drainOwnLyricMutations();
           isApplyingClockClass = false;
         }
       }
@@ -3516,7 +3528,7 @@ MD3E.LyricEngine = (function () {
       }
       if (isLiveClockActive()) {
         syncActiveLineFromClock(ul);
-      } else if (ul.classList && ul.classList.contains('md3e-clock-driven')) {
+      } else if (ul.classList && ul.classList.contains('md3e-clock-driven') && !(hasNativeProgress && !isPlaybackRunning())) {
         ul.classList.remove('md3e-clock-driven');
       }
       if (!activeLineEl || activeLineEl.isConnected === false ||
@@ -3544,6 +3556,7 @@ MD3E.LyricEngine = (function () {
           try {
             setLineHasYrcMark(activeLineEl, true);
           } finally {
+            drainOwnLyricMutations();
             isApplyingClockClass = prevAppYrc;
           }
         }
@@ -4443,7 +4456,8 @@ MD3E.LyricEngine = (function () {
     if (!lyricObserver) {
       lyricObserver = new MutationObserver(function (mutations) {
         if (isApplyingClockClass) return;
-        var hasChildList = false;
+        var hasUlChildList = false;
+        var hasInnerLineChildList = false;
         var hasLineClass = false;
         var hasDataTime = false;
         for (var i = 0; i < mutations.length; i++) {
@@ -4453,7 +4467,11 @@ MD3E.LyricEngine = (function () {
           if (t && t.closest && t.closest('.md3e-yrc-line')) continue;
           if (m.type === 'childList') {
             if (hasNonMd3eNode(m.addedNodes) || hasNonMd3eNode(m.removedNodes)) {
-              hasChildList = true;
+              if (t === ul) {
+                hasUlChildList = true;
+              } else {
+                hasInnerLineChildList = true;
+              }
             }
           } else if (m.type === 'attributes' && t && t.classList &&
               (t.classList.contains('line') || t.classList.contains('lyric-line'))) {
@@ -4464,7 +4482,7 @@ MD3E.LyricEngine = (function () {
             }
           }
         }
-        if (hasChildList || hasDataTime) {
+        if (hasUlChildList || hasDataTime) {
           ul.__md3eLineEntriesSig = '';
           ul.__md3eEntriesDirty = true;
           ul.__md3eCheckStrayCurrent = true;
@@ -4476,7 +4494,7 @@ MD3E.LyricEngine = (function () {
             activeLineEl = null;
             activeWords = null;
           }
-          if (hasChildList && !userScrollActive && isVinylPlayerOpen() && typeof requestAnimationFrame === 'function') {
+          if (hasUlChildList && !userScrollActive && isVinylPlayerOpen() && typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(function () {
               var curUl = getLiveLyricUl();
               if (curUl && !userScrollActive && isVinylPlayerOpen()) {
@@ -4492,16 +4510,39 @@ MD3E.LyricEngine = (function () {
           scheduleScan();
           return;
         }
+        if (hasInnerLineChildList && activeLineEl && !(activeLineEl.classList && activeLineEl.classList.contains('md3e-ttml-line')) &&
+            parsedYrcCache.length > 0 && activeYrcSig && activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
+            activeLineEl.__md3eYrcWords && typeof activeLineEl.querySelector === 'function' && !activeLineEl.querySelector('.md3e-yrc-line')) {
+          var prevInnerApp = isApplyingClockClass;
+          isApplyingClockClass = true;
+          try {
+            activeLineEl.__md3eYrcWords = null;
+            activeLineEl.__md3eYrcSig = '';
+            activeLineEl.__md3eYrcLineKey = '';
+            hydrateSingleLine(activeLineEl, activeYrcSig, activeYrcOffsetMs, buildLiveUsedMap(ul, activeYrcSig), 0, activeYrcLrcOffsetMs);
+            if (activeLineEl.__md3eYrcWords) {
+              bindActiveWords(activeLineEl.__md3eYrcWords);
+              forceWordTick = true;
+              updateWordsForCurrentLine(getWordTimeMs(), true);
+            }
+          } finally {
+            drainOwnLyricMutations();
+            isApplyingClockClass = prevInnerApp;
+          }
+        }
         if (hasLineClass) {
           ul.__md3eCheckStrayCurrent = true;
-          if (isLiveClockActive()) {
-            syncActiveLineFromClock(ul, { instant: false, checkStray: true });
+          var pausedFrozen = Boolean(!isLiveClockActive() && hasNativeProgress && !isPlaybackRunning());
+          if (isLiveClockActive() || pausedFrozen) {
+            var repairOpts = { instant: false, checkStray: true };
+            if (pausedFrozen) repairOpts.timeMs = getLineTimeMs();
+            syncActiveLineFromClock(ul, repairOpts);
             if (activeLineEl && activeLineEl.__md3eYrcWords && activeWords !== activeLineEl.__md3eYrcWords) {
               bindActiveWords(activeLineEl.__md3eYrcWords);
               forceWordTick = true;
             }
             if (activeWords && activeWords.length > 0) {
-              updateWordsForCurrentLine(getWordTimeMs());
+              updateWordsForCurrentLine(getWordTimeMs(), pausedFrozen);
             }
             return;
           }

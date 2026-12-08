@@ -721,12 +721,14 @@ body.md3e-lyric-duet-on .md3e-ttml-stage .line.is-duet .md3e-bg-vocal-line {
 }
 
 .lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word,
+.lyric .line[data-md3e-active="1"] .md3e-bg-vocal-line .md3e-yrc-word,
 .lyric .line.md3e-duet-overlap .md3e-bg-vocal-line .md3e-yrc-word,
 .lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line .md3e-yrc-word {
   color: rgba(255, 255, 255, 0.52);
 }
 
 .lyric .line.md3e-active .md3e-bg-vocal-line .md3e-yrc-word.is-sung,
+.lyric .line[data-md3e-active="1"] .md3e-bg-vocal-line .md3e-yrc-word.is-sung,
 .lyric .line.md3e-duet-overlap .md3e-bg-vocal-line .md3e-yrc-word.is-sung,
 .lyric .line[data-md3e-overlap="1"] .md3e-bg-vocal-line .md3e-yrc-word.is-sung {
   color: #ffffff;
@@ -844,6 +846,10 @@ body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass.vinyl-mode:not(.md3e-glas
   will-change: auto;
 }
 
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"],
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active,
@@ -905,6 +911,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricD
 }
 
 /* Clock authority: prevent premature NCM React .current toggle from causing 1-frame scale bounce */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-clock-driven .lyric-line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
@@ -913,11 +920,13 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-clo
   transform: scale(0.76) !important;
 }
 
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):not([class*="md3e-near-"]):not([data-md3e-near]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):not([class*="md3e-near-"]):not([data-md3e-near]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):not([class*="md3e-near-"]):not([data-md3e-near]) {
   opacity: 0.18 !important;
 }
 
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) #mod_pc_lyric_record.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling) .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"])[data-md3e-near],
 body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling) .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"])[data-md3e-near],
 body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-lyric-blur-off):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling) .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"])[data-md3e-near] {
   color: transparent !important;
@@ -966,6 +975,10 @@ body.md3e-glass-theme.md3e-motion-reduced .lyric .line[data-md3e-overlap="1"] .m
   transform: none !important;
 }
 
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
@@ -985,6 +998,10 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric-line[dat
     0 0 32px rgba(var(--md3e-primary-rgb), 0.32) !important;
 }
 
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"] > p,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected > p,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active > p,
@@ -996,6 +1013,10 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricD
 }
 
 /* Translation & romaji of the active line stay readable without competing with the main lyric */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"] > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active > p:not(:first-of-type),
@@ -1012,6 +1033,10 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-ttm
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;
 }
 
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"] .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active .md3e-roma-line,
@@ -1026,6 +1051,17 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-ttm
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"] .md3e-roma-line {
   opacity: 0.60 !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Prevent premature NCM .current from flashing black shadow or active color on upcoming line's p / romaji */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) > p,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) #mod_pc_lyric_record.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-roma-line {
+  color: inherit !important;
+  text-shadow: inherit !important;
 }
 
 /* Background-vocal small text & word sweep retain a subtle legibility shadow */
@@ -1106,6 +1142,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric .line[da
 
 .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) .md3e-yrc-word {
   color: inherit;
+  text-shadow: inherit !important;
 }
 
 .lyric .line.current .md3e-yrc-word.is-sung,
@@ -1288,6 +1325,10 @@ body.md3e-glass-theme:not(.md3e-is-playing) .lyric .line[data-md3e-active="1"] {
 }
 
 /* Balanced + Perf-Boost: Seamless continuous-glow YRC sweep, zero .is-sung::after duplicates & collapsed compositor surfaces */
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active,
+body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"],
 body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current,
 body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected,
 body.md3e-glass-theme.md3e-perf-boost.md3e-vinyl-glass:not(.md3e-glass-deep-frost):not(.md3e-motion-reduced):not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active,
@@ -1363,6 +1404,10 @@ body.md3e-glass-theme.md3e-perf-boost:not(.md3e-glass-deep-frost):not(.md3e-moti
 }
 
 /* Disable active lyric shadow & glow (main + small text) when user switches Lyric Shadow off */
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
@@ -1375,6 +1420,10 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric-line.current:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric-line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric-line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"] > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected > p:not(:first-of-type),
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active > p:not(:first-of-type),
@@ -1386,6 +1435,10 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric.md3e-ttml-stage .line[data-md3e-active="1"] .md3e-ttml-trans,
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric.md3e-ttml-stage .line.md3e-duet-overlap .md3e-ttml-trans,
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric.md3e-ttml-stage .line[data-md3e-overlap="1"] .md3e-ttml-trans,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.current .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.selected .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line.md3e-active .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) #mod_pc_lyric_record .line[data-md3e-active="1"] .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.current .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected .md3e-roma-line,
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active .md3e-roma-line,
