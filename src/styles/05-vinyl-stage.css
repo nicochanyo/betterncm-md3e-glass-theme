@@ -746,7 +746,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="6"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-6,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="6"] {
-  opacity: 0.18 !important;
+  opacity: 0.14 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -759,7 +759,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="5"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-5,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="5"] {
-  opacity: 0.22 !important;
+  opacity: 0.16 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -772,7 +772,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="4"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-4,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="4"] {
-  opacity: 0.28 !important;
+  opacity: 0.19 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -785,7 +785,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="3"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-3,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="3"] {
-  opacity: 0.35 !important;
+  opacity: 0.24 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -798,7 +798,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="2"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-2,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="2"] {
-  opacity: 0.42 !important;
+  opacity: 0.31 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -811,7 +811,7 @@ body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open)
 body.md3e-glass-theme.md3e-vinyl-glass.md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="1"],
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-near-1,
 body.md3e-glass-theme.md3e-vinyl-glass.vinyl-mode:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-near="1"] {
-  opacity: 0.50 !important;
+  opacity: 0.40 !important;
   filter: blur(1.5px);
   transform: scale(0.76) !important;
 }
@@ -851,9 +851,14 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-active="1"] {
   opacity: 1 !important;
   filter: none !important;
-  color: rgba(255, 255, 255, 0.96) !important;
-  text-shadow: none !important;
-  transform: scale(1) translate3d(0, -3px, 0) !important;
+  color: #ffffff !important;
+  /* Dark halo keeps the active line readable on bright cover-derived backgrounds;
+     the white + primary glow separates it from the blurred neighbouring lines. */
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.32),
+    0 0 18px rgba(255, 255, 255, 0.42),
+    0 0 32px rgba(var(--md3e-primary-rgb), 0.32) !important;
+  transform: scale(1.10) translate3d(0, -3px, 0) !important;
   will-change: transform, opacity;
 }
 
@@ -903,7 +908,7 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric.md3e-clock-driven .line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.current:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-clock-driven .lyric-line.active:not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]) {
-  opacity: 0.46 !important;
+  opacity: 0.34 !important;
   transform: scale(0.76) !important;
 }
 
@@ -973,7 +978,10 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line.md3e-active:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]),
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric-line[data-md3e-active="1"]:not(.md3e-has-yrc):not([data-md3e-has-yrc="1"]) {
   color: #ffffff !important;
-  text-shadow: 0 0 18px rgba(255, 255, 255, 0.34), 0 0 28px rgba(var(--md3e-primary-rgb), 0.30) !important;
+  text-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.32),
+    0 0 18px rgba(255, 255, 255, 0.42),
+    0 0 32px rgba(var(--md3e-primary-rgb), 0.32) !important;
 }
 
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p,
@@ -984,6 +992,29 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active > p,
 body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"] > p {
   color: #ffffff !important;
+}
+
+/* Translation / romaji of the active line stay readable but must not compete with the main lyric */
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"] > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active > p:not(:first-of-type),
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"] > p:not(:first-of-type) {
+  color: rgba(255, 255, 255, 0.86) !important;
+  opacity: 0.70 !important;
+}
+
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.current .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.selected .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line.md3e-active .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDisplayInnerContainer_"] .lyric .line[data-md3e-active="1"] .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.current .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.selected .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line.md3e-active .md3e-roma-line,
+body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="LyricDefaultPageContainer_"] .lyric .line[data-md3e-active="1"] .md3e-roma-line {
+  opacity: 0.60 !important;
 }
 
 /* Word-by-Word (YRC) Two-Layer Masked Glow & Monotonic Zero-Bounce Float-Up */
@@ -1019,7 +1050,8 @@ body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-no
 .lyric .line[data-md3e-active="1"] .md3e-yrc-word,
 .lyric .line.md3e-duet-overlap .md3e-yrc-word,
 .lyric .line[data-md3e-overlap="1"] .md3e-yrc-word {
-  color: rgba(255, 255, 255, 0.36);
+  /* Unsung words of the active line were too faint to read before the line started */
+  color: rgba(255, 255, 255, 0.50);
   transform: none;
 }
 
