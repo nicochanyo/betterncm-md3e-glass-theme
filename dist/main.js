@@ -8659,6 +8659,8 @@ MD3E.LyricEngine = (function () {
   var wpRequireCache = null;
   var wpProbeInstalled = false;
   var bridgeRetryTimer = null;
+  var cmderFallbackBound = false;
+  var bridgeFallbackTimer = null;
   var seekListenerBound = false;
   var progressGetter = null;
   var progressObsSub = null;
@@ -9909,6 +9911,15 @@ MD3E.LyricEngine = (function () {
     ensureWordLoop();
   }
 
+  // NCM's Seek payload is (playId, seekId, code, posSec) where code 0 means
+  // success. Ignore failed seeks, and never mistake `code` for a position: a
+  // missing posSec used to fall through to 0 and snap the lyric clock back to
+  // the start of the track.
+  function handleSeekCallback(playId, seekId, code, posSec) {
+    if (code !== undefined && code !== null && Number(code) !== 0) return;
+    handleSeekEvent(playId, posSec);
+  }
+
   function handleSeekEvent(playId, posSec) {
     var pid = playId ? String(playId) : '';
     var tNow = nowMs();
@@ -9962,6 +9973,9 @@ MD3E.LyricEngine = (function () {
 
   function handlePlayStateEvent(playId, stateCode) {
     var code = Number(stateCode);
+    // Ignore payloads whose state cannot be parsed as a finite number: the
+    // pause branch below would otherwise latch nativePlaying to false forever.
+    if (!Number.isFinite(code)) return;
     var pid = playId ? String(playId) : '';
     var wasRunning = isPlaybackRunning();
     var tNow = nowMs();
@@ -9984,10 +9998,58 @@ MD3E.LyricEngine = (function () {
     ensureWordLoop();
   }
 
+  // BetterNCM's legacy cmder still delivers audioplayer events on clients whose
+  // internal webpack bridge silently drops them (observed on NCM 3.1.44). It
+  // appends its own listener instead of replacing the global channel callback,
+  // so it can coexist with other plugins.
+  function bindLegacyCmder(cmder) {
+    if (cmderFallbackBound) return true;
+    if (!cmder || typeof cmder.appendRegisterCall !== 'function') return false;
+    cmderFallbackBound = true;
+    try {
+      cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
+        handleProgressEvent(playId, progressSec, { source: 'bridge' });
+      });
+      cmder.appendRegisterCall('Seek', 'audioplayer', handleSeekCallback);
+      cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
+        handlePlayStateEvent(playId, stateCode);
+      });
+    } catch (e) {}
+    return true;
+  }
+
+  function getLegacyCmder() {
+    try {
+      var cmder = (typeof window !== 'undefined' && window.legacyNativeCmder) ||
+        (typeof legacyNativeCmder !== 'undefined' ? legacyNativeCmder : null);
+      return cmder && typeof cmder.appendRegisterCall === 'function' ? cmder : null;
+    } catch (e) { return null; }
+  }
+
+  // If the internal bridge accepted the registrations but stops delivering
+  // progress while playback is running, fall back to `legacyNativeCmder` so the
+  // lyric clock keeps moving. Judge on *recent* progress instead of "progress
+  // was ever seen": on 3.1.44 a couple of early packets can arrive and then the
+  // bridge goes quiet, which used to leave the clock dead with the fallback
+  // permanently disarmed. The cmder is re-read on every check (never captured),
+  // and idle checks are dropped: callers re-arm us from playback state changes
+  // and from the `start()` heartbeat instead of recursing while paused.
+  function scheduleBridgeFallbackCheck() {
+    if (cmderFallbackBound || bridgeFallbackTimer !== null) return;
+    if (nativeBridgeMode !== 'internal-bridge') return;
+    if (!isPlaybackRunning() || isLiveClockActive()) return;
+    bridgeFallbackTimer = setTimeout(function () {
+      bridgeFallbackTimer = null;
+      if (cmderFallbackBound || nativeBridgeMode !== 'internal-bridge') return;
+      if (!isPlaybackRunning() || isLiveClockActive()) return;
+      bindLegacyCmder(getLegacyCmder());
+    }, 1500);
+    if (bridgeFallbackTimer && typeof bridgeFallbackTimer.unref === 'function') bridgeFallbackTimer.unref();
+  }
+
   function initNativeClock() {
     if (!startedAtPerf) startedAtPerf = nowMs();
-    var cmder = (typeof window !== 'undefined' && window.legacyNativeCmder) ||
-      (typeof legacyNativeCmder !== 'undefined' ? legacyNativeCmder : null);
+    var cmder = getLegacyCmder();
 
     var hooks = null;
     if (!nativeListenersBound || !progressGetter || (nativeBridgeMode === 'legacy-cmder' && !hasNativeProgress)) {
@@ -10019,10 +10081,7 @@ MD3E.LyricEngine = (function () {
           hooks.bridge.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
             handleProgressEvent(playId, progressSec, { source: 'bridge' });
           });
-          hooks.bridge.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
-            if (arguments.length >= 4 && typeof code === 'number' && code !== 0) return;
-            handleSeekEvent(playId, posSec);
-          });
+          hooks.bridge.appendRegisterCall('Seek', 'audioplayer', handleSeekCallback);
           hooks.bridge.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
             handlePlayStateEvent(playId, stateCode);
           });
@@ -10072,19 +10131,15 @@ MD3E.LyricEngine = (function () {
       } else if (!nativeListenersBound && cmder && typeof cmder.appendRegisterCall === 'function') {
         nativeListenersBound = true;
         nativeBridgeMode = 'legacy-cmder';
-        try {
-          cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
-            handleProgressEvent(playId, progressSec, { source: 'bridge' });
-          });
-          cmder.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
-            if (arguments.length >= 4 && typeof code === 'number' && code !== 0) return;
-            handleSeekEvent(playId, posSec);
-          });
-          cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
-            handlePlayStateEvent(playId, stateCode);
-          });
-        } catch (e) {}
+        bindLegacyCmder(cmder);
       }
+    }
+
+    // The internal bridge can register without error yet stay silent on NCM
+    // 3.1.44. While playback is running and progress is stale, give it a 1.5 s
+    // grace period and then append the legacy cmder as a safety net.
+    if (nativeBridgeMode === 'internal-bridge' && !cmderFallbackBound) {
+      scheduleBridgeFallbackCheck();
     }
 
     if (!seekListenerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -13153,8 +13208,20 @@ MD3E.LyricEngine = (function () {
     attachLyricObserver(ul);
     patchSmoothScroll(ul);
     hydrateYrcLines(ul);
-    if (!syncActiveLineFromClock(ul, { instant: false })) {
+    var syncOpts = { instant: false };
+    if (!isLiveClockActive() && hasNativeProgress && !isPlaybackRunning()) {
+      // Paused: the live clock is cold, so re-apply the frozen position. This
+      // runs from the lyric MutationObserver (pause re-renders clear our
+      // classes), not from a polling loop.
+      syncOpts.timeMs = getLineTimeMs();
+    }
+    if (!syncActiveLineFromClock(ul, syncOpts)) {
       updateLineFocusClasses(ul);
+    }
+    if (syncOpts.timeMs !== undefined) {
+      // A paused re-render can also rebuild the per-word nodes; re-apply their
+      // frozen state so the highlighted word does not reset to the line start.
+      updateWordsForCurrentLine(getWordTimeMs(), true);
     }
     if (!ul.querySelectorAll('li.line').length) {
       markUlPositioned(ul);
@@ -13437,6 +13504,7 @@ MD3E.LyricEngine = (function () {
       nativePlaying = true;
       lastNativeStatePerf = tNow;
       forceWordTick = true;
+      scheduleBridgeFallbackCheck();
     }
     ensureWordLoop();
   }
@@ -13469,6 +13537,10 @@ MD3E.LyricEngine = (function () {
     attachRootLyricMountObserver();
     scanNow();
     setInterval(function () {
+      // Re-arm the bridge fallback from the heartbeat so it also works when the
+      // vinyl page is closed; scheduleBridgeFallbackCheck() no-ops unless
+      // playback is running without recent progress.
+      if (!cmderFallbackBound) scheduleBridgeFallbackCheck();
       if ((typeof document !== 'undefined' && document.hidden === true) || !isVinylPlayerOpen()) return;
       var ulAlive = Boolean(observedLyricUl && observedLyricUl.isConnected !== false);
       var ulPositioned = Boolean(ulAlive && observedLyricUl.classList && observedLyricUl.classList.contains('md3e-lyric-positioned'));
