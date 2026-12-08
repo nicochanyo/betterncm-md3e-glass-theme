@@ -201,11 +201,11 @@ body.md3e-glass-theme.md3e-perf-boost.md3e-bg-kenburns .md3e-bg-layer.is-active 
 }
 
 /* Cull underlying stage & KenBurns GPU work once full-screen Vinyl player settles (keep visible during open/close transitions) */
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) #md3e-bg-stage {
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #md3e-bg-stage {
   visibility: hidden !important;
 }
 
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) #md3e-bg-stage .md3e-bg-layer {
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #md3e-bg-stage .md3e-bg-layer {
   animation-play-state: paused !important;
 }
 

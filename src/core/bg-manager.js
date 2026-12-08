@@ -2899,7 +2899,7 @@ MD3E.BgManager = (function () {
 
   function syncPlayerStageBackground(coverUrl, cfg, thumbImg) {
     if (!cfg || !cfg.vinylGlass) return;
-    if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing')) {
+    if (document.body.classList.contains('rnp-lyric-page-open')) {
       return;
     }
     if (!isPlayerCustomBgAllowed(cfg)) {
@@ -3391,7 +3391,7 @@ MD3E.BgManager = (function () {
   function getActiveAuroraTarget() {
     if (document.hidden || windowUnfocusedHibernated) return null;
     var cfg = MD3E.Config.peek ? MD3E.Config.peek() : MD3E.Config.get();
-    var isRnp = document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing');
+    var isRnp = document.body.classList.contains('rnp-lyric-page-open');
     var isVinylVisible = !document.body.classList.contains('md3e-stage-keepalive-hidden') &&
       (document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode'));
     if (isVinylVisible && cfg.vinylGlass && !isRnp) {

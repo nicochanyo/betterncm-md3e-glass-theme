@@ -304,8 +304,8 @@ function checkRegressionGuards() {
   assert.ok(vinylCss.includes('* 1.26'), '05-vinyl-stage.css must enlarge active lyrics (* 1.26)');
   assert.equal(/\.lyric\s+\.line,\s*\n[\s\S]{0,180}filter:\s*blur\(/i.test(vinylCss), false, '05-vinyl-stage.css must keep base offscreen .line unblurred');
   assert.ok(
-    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-6') &&
-    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric .line.md3e-near-5') &&
+    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open) .lyric .line.md3e-near-6') &&
+    vinylCss.includes('md3e-vinyl-open:not(.rnp-lyric-page-open) .lyric .line.md3e-near-5') &&
     vinylCss.includes('.md3e-near-3') &&
     vinylCss.includes('blur(1.5px)') &&
     !vinylCss.includes('blur(6.6px)') &&
@@ -634,7 +634,7 @@ function checkRegressionGuards() {
   );
   assert.ok(
     /body\.md3e-glass-theme\.md3e-perf-boost:not\(\.md3e-glass-deep-frost\):not\(\.md3e-motion-reduced\)[\s\S]{0,400}\.md3e-yrc-word\.is-sung::after[\s\S]{0,200}content:\s*none\s*!important[\s\S]{0,80}display:\s*none\s*!important/i.test(vinylCss) &&
-    vinylCss.includes('text-shadow: 0 0 7px rgba(255, 255, 255, 0.36);') &&
+    vinylCss.includes('0 2px 6px rgba(0, 0, 0, 0.34), 0 0 14px rgba(255, 255, 255, 0.44)') &&
     vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active)') &&
     vinylCss.includes('.line.md3e-active') &&
     /md3e-perf-boost\.md3e-vinyl-glass[\s\S]{0,1600}will-change:\s*auto\s*!important/i.test(vinylCss) &&
@@ -799,7 +799,7 @@ function checkRegressionGuards() {
     bgMgrJs.includes('isPlayerCustomBgAllowed') &&
     vinylCss.includes('md3e-player-native-bg-yield') &&
     vinylCss.includes('md3e-player-bg-native') &&
-    /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\):not\(\.refined-now-playing\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
+    /body\.md3e-glass-theme\.md3e-vinyl-glass:not\(\.rnp-lyric-page-open\):not\(\.apb-active\)\s+#page_pc_songplay,[\s\S]{0,600}z-index:\s*990\s*!important;/.test(vinylCss) &&
     /\.page-header\s*\{[^}]*z-index:\s*50\s*!important;/i.test(vinylCss) &&
     !/\.page-header\s*\{[^}]*position:\s*relative/i.test(vinylCss) &&
     !bgMgrJs.includes("document.documentElement.style.setProperty('--md3e-audio-pulse'") &&
@@ -883,9 +883,9 @@ function checkRegressionGuards() {
     studioJs.includes('isSelfConfigWrite') &&
     studioJs.includes('navObsAttached') &&
     vinylCss.includes('.lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling)') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .lyric.md3e-lyric-scrolling') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-lyric-scrolling') &&
     vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-lyric-back-btn.is-visible') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open):not(.refined-now-playing) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
     !vinylCss.includes('[class*="BackgroundContainer_"]') &&
@@ -900,6 +900,10 @@ function checkRegressionGuards() {
     lyricJs.includes('pendingSeekTargetMs') &&
     lyricJs.includes('pendingSeekUntilPerf') &&
     lyricJs.includes('isSeekJump') &&
+    lyricJs.includes('lastBridgeProgressPerf') &&
+    lyricJs.includes('preSeekProgressMs') &&
+    lyricJs.includes('seekConfirmPending') &&
+    lyricJs.includes('forceSeekResync') &&
     lyricJs.includes('activeTtmlData.hasBgVocals') &&
     lyricJs.includes('keepPrevAsOverlap') &&
     lyricJs.includes('hasOverlap') &&
@@ -918,7 +922,31 @@ function checkRegressionGuards() {
     lyricJs.includes('https://amll-ttml-db.gbclstudio.cn/ncm-lyrics/') &&
     fs.existsSync(path.join(ROOT, 'scripts', 'release.mjs')) &&
     fs.existsSync(path.join(ROOT, 'LICENSE')) &&
-    fs.existsSync(path.join(DIST, '.betterncm-ignore')),
+    fs.existsSync(path.join(DIST, '.betterncm-ignore')) &&
+    mainJs.includes('window.__advancedPlayBar.state') &&
+    playbarCss.includes(':not(.apb-active)') &&
+    playbarCss.includes(':not(.rnp-lyric-page-open):not(.apb-active) [class*="VinylPageContainer_"] .page-footer') &&
+    !lyricJs.includes("contains('refined-now-playing')") &&
+    !bgMgrJs.includes("contains('refined-now-playing')") &&
+    !motionJs.includes("contains('refined-now-playing')") &&
+    !vinylCss.includes('scale(1.10)') &&
+    vinylCss.includes('.md3e-ttml-trans') &&
+    vinylCss.includes('rgba(255, 255, 255, 0.50)') &&
+    !contentCss.includes('[class*="Comment"] .comment-count') &&
+    /body\.md3e-glass-theme\s+\.cmd-tooltip-inner\s*\{[\s\S]{0,400}-webkit-backdrop-filter:\s*none\s*!important;\s*\n\s*backdrop-filter:\s*none\s*!important;/i.test(contentCss) &&
+    playbarCss.includes('body.md3e-glass-theme:not(.apb-active) footer [class*="DefaultBarWrapper_"]') &&
+    playbarCss.includes('body.md3e-glass-theme.apb-active .md3e-flow-beam') &&
+    !playbarCss.includes('filter: brightness(1.06)') &&
+    motionJs.includes("classList.contains('apb-active')") &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass.apb-active:not(.rnp-lyric-page-open) #page_pc_songplay') &&
+    configJs.includes('lyricShadow: true') &&
+    mainJs.includes('md3e-lyric-shadow-off') &&
+    motionJs.includes('data-toggle="lyricShadow"') &&
+    motionJs.includes('lyricShadow: 1') &&
+    studioJs.includes('lyricShadow') &&
+    vinylCss.includes('md3e-lyric-shadow-off') &&
+    vinylCss.includes('text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;') &&
+    vinylCss.includes('.md3e-lyric-shadow-off:not(.rnp-lyric-page-open) .lyric .line.md3e-active .md3e-bg-vocal-trans'),
     'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
@@ -2897,10 +2925,11 @@ function unitTestLyricEngine() {
   };
   sLine0.parentElement = sUl;
   sLine1.parentElement = sUl;
+  let seekReduxState = 2;
   const seekSandbox = {
     MD3E: {
       Config: { get: () => ({ vinylGlass: true, perfBoost: true, lyricAmllTtml: true, lyricBgVocals: true, lyricDuetAlign: true }) },
-      MotionEngine: { getReduxStore: () => ({ getState: () => ({ playing: { playingState: 2 } }) }) }
+      MotionEngine: { getReduxStore: () => ({ getState: () => ({ playing: { playingState: seekReduxState } }) }) }
     },
     performance: { now: () => seekNow },
     document: {
@@ -2950,6 +2979,111 @@ function unitTestLyricEngine() {
   }
   assert.equal(sLine0.classList.contains('md3e-active'), false, 'Expected seek before first lyric line to clear active highlight');
   assert.equal(sUl.scrollTop, 0, 'Expected seek before first lyric line to scroll back to 0');
+
+  // 13b) Seek buffer overshoot hold + backward keyframe alignment + failed Seek + rapid seek + paused forward seek + dual-source priority
+  seekReg['audioplayer.Seek']('seek_pid', 0, 0, 15.05);
+  assert.equal(sLine1.classList.contains('md3e-active'), true, 'Expected Seek(15.05) to activate line 1');
+  seekNow += 300;
+  assert.equal(LES.getCurrentTimeMs(), 15050, 'Expected seek confirm window to hold clock steady instead of racing during audio buffer seek');
+  // Post-seek frame-aligned PlayProgress 300ms earlier crosses back over 15.00s boundary -> must snap back to line 0 without hysteresis trap
+  seekReg['audioplayer.PlayProgress']('seek_pid', 14.75);
+  assert.equal(sLine0.classList.contains('md3e-active'), true, 'Expected post-seek keyframe alignment (-300ms) to snap back cleanly to line 0');
+  assert.equal(sLine1.classList.contains('md3e-active'), false, 'Expected line 1 to deactivate on post-seek backward keyframe alignment');
+  assert.equal(LES.getCurrentTimeMs(), 14750, 'Expected getCurrentTimeMs to reflect confirmed post-seek audio timestamp');
+
+  // Failed Bridge.Seek callback with non-zero error code must be ignored
+  seekReg['audioplayer.Seek']('seek_pid', 1, -1, 0.0);
+  assert.equal(sLine0.classList.contains('md3e-active'), true, 'Expected failed Seek with non-zero error code not to clear active line');
+  assert.equal(LES.getCurrentTimeMs(), 14750, 'Expected failed Seek not to overwrite clockBaseMs');
+
+  // Rapid consecutive seek: Seek(10.60) -> Seek(15.50) -> stale 10.70 rejected -> rapid second jump 18.20 accepted immediately
+  seekReg['audioplayer.Seek']('seek_pid', 0, 0, 10.60);
+  seekNow += 40;
+  seekReg['audioplayer.Seek']('seek_pid', 0, 0, 15.50);
+  seekNow += 100;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 10.70);
+  assert.equal(sLine1.classList.contains('md3e-active'), true, 'Expected stale pre-seek PlayProgress (10.70) to remain blocked');
+  seekNow += 50;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 18.20);
+  assert.equal(LES.getCurrentTimeMs(), 18200, 'Expected rapid consecutive seek packet far from both old and prior target to apply immediately');
+
+  // Small stream-only backward seek (-500ms, previously missed by -650ms threshold) from 15.30 -> 14.80 triggers backward snap across boundary
+  seekReg['audioplayer.Seek']('seek_pid', 0, 0, 15.30);
+  seekNow += 30;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 15.30);
+  seekNow += 200;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 14.80);
+  assert.equal(sLine0.classList.contains('md3e-active'), true, 'Expected stream-only backward seek (-500ms) to cross back to line 0 cleanly');
+  assert.equal(sWords0[0].state, 2, 'Expected words on earlier line to reflect backward target time cleanly');
+
+  // Forward seek while paused (>1000ms after pause) updates highlight WITHOUT resuming playback
+  seekReduxState = 1;
+  LES.onPlayingStateChange(1);
+  assert.equal(LES.isPlaybackRunning(), false, 'Expected pause to stop playback');
+  seekNow += 1200;
+  seekReg['audioplayer.PlayProgress']('seek_pid', 15.50);
+  assert.equal(LES.isPlaybackRunning(), false, 'Expected forward seek while paused NOT to falsely resume playback');
+  assert.equal(sLine1.classList.contains('md3e-active'), true, 'Expected forward seek while paused to update active lyric line');
+
+  // Dual-source priority: Bridge.PlayProgress suppresses lagging RxJS progressObs duplicates while active
+  let dualNow = 60000;
+  const dualCalls = {};
+  let dualObsCb = null;
+  const dualBridge = { appendRegisterCall: (evt, ns, fn) => { dualCalls[ns + '.' + evt] = fn; } };
+  const dualReq = {
+    c: {
+      4: {
+        exports: {
+          Bridge: dualBridge,
+          o1: { subscribe: () => {}, pipe: () => {} },
+          e: { subscribe: (fn) => { dualObsCb = fn; }, pipe: () => {} },
+          getSnap: () => ({ current: 20.5, cacheProgress: 1, playId: 'dp1' })
+        }
+      }
+    }
+  };
+  const dualSandbox = {
+    MD3E: {
+      Config: { get: () => ({ vinylGlass: true, perfBoost: true }) },
+      MotionEngine: { getReduxStore: () => ({ getState: () => ({ playing: { playingState: 2 } }) }) }
+    },
+    performance: { now: () => dualNow },
+    document: {
+      body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-is-playing']) },
+      createElement: (tag) => (tag === 'span' ? makeWaapiSpan() : makeDiv()),
+      getElementById: () => null,
+      querySelector: () => null,
+      addEventListener: () => {}
+    },
+    window: {
+      addEventListener: () => {},
+      webpackJsonp: {
+        push: (chunk) => {
+          const mods = chunk[1];
+          const entries = chunk[2][0];
+          for (let idx = 0; idx < entries.length; idx++) mods[entries[idx]]({}, {}, dualReq);
+        }
+      }
+    },
+    MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 0
+  };
+  vm.runInNewContext(code, dualSandbox);
+  const LED = dualSandbox.MD3E.LyricEngine;
+  LED.start();
+  assert.equal(typeof dualObsCb, 'function', 'Expected RxJS progressObs subscription to attach');
+  assert.equal(typeof dualCalls['audioplayer.PlayProgress'], 'function', 'Expected internal Bridge PlayProgress hook');
+  dualCalls['audioplayer.PlayProgress']('dp1', 20.50);
+  dualNow += 40;
+  dualObsCb({ playId: 'dp1', current: 20.10 });
+  assert.ok(LED.getCurrentTimeMs() >= 20500, 'Expected live Bridge.PlayProgress to suppress stale RxJS progressObs backward drag');
+  dualNow += 1300;
+  dualObsCb({ playId: 'dp1', current: 21.80 });
+  assert.equal(LED.getCurrentTimeMs(), 21800, 'Expected RxJS progressObs fallback to resume after Bridge goes quiet >1200ms');
 
   // 14) TTML duet + ongoing x-bg overlap retention across line advance
   const makeFullNode = (tag) => {

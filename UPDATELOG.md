@@ -1,5 +1,18 @@
 # 更新紀錄
 
+## v1.0.1 (2026-12-08)
+
+### 視覺與相容性調整
+- 強化播放頁當前歌詞視覺層次：調降鄰近行（`md3e-near-1..6`）與提前標記行透明度、提亮 YRC 逐字未唱字（`0.50`）、補上暗底光暈對比，並統一降低主歌詞與 AMLL TTML 譯文／羅馬音亮度（整合精修 PR #4）。
+- 補齊逐字歌詞（網易雲 YRC／AMLL TTML）的陰影與光暈、統一翻譯／羅馬音／和聲小字輕量投影，並於「播放器模式」抽屜與外觀控制中心新增「歌詞陰影」即時開關。
+- 修復同時安裝 RefinedNowPlayingNext（RNPN）或 AdvancedPlayBar（APB）時的誤讓位問題：RNPN 改為僅在 `rnp-lyric-page-open` 讓位並同步清理 JS 端殘留判斷；APB 改為優先讀取 `window.__advancedPlayBar.state.barEnabled` 並補上冷啟動重檢（整合精修 PR #3）。
+
+### 問題修復
+- 修復啟用 AdvancedPlayBar 時展開播放頁隱藏 `.page-footer` 導致缺少播放列，以及展開動畫期間因層級設定造成雙播放列重疊的問題。
+- 修復滑鼠經過播放列圖示時偶發閃白的問題（移除 Tooltip 實時模糊重繪衝突、補齊 `apb-active` 內層容器／流光條／游標高光隔離，並移除播放列按鈕 hover 的多餘濾鏡與 APB 內層縮放）。
+- 修復播放列留言數徽章錯位的問題（收斂 `.comment-count` 與 `[class*="ButtonWrapper_"] .comment-count` 選擇器作用範圍，不再誤套用至播放列）。
+- 加強歌詞 Seek 進度同步穩定性：補上雙來源優先級、過濾失敗 Seek（`code !== 0`）、強化暫停時拖曳重同步，並避免 `stripYrcFromUl()` 誤刪 TTML 歌詞行。
+
 ## v1.0.0 (2026-12-08)
 
 ### 功能更新

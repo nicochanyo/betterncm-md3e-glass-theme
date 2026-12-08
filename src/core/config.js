@@ -50,6 +50,7 @@ MD3E.Config = (function () {
     vinylGlass: true,
     appleMusicPlayer: true,
     lyricBlur: true,
+    lyricShadow: true,
     playerCustomBg: true,
     playerBgMode: 'cover-mesh',  // 'cover-mesh' | 'theme-bg'
     playerBgBrightness: 100,     // 40 - 160 %
@@ -167,6 +168,7 @@ MD3E.Config = (function () {
     next.sidebarOpacity = clampNumber(next.sidebarOpacity, 0, 80, DEFAULT_CONFIG.sidebarOpacity);
     next.sidebarBrightness = clampNumber(next.sidebarBrightness, 50, 150, DEFAULT_CONFIG.sidebarBrightness);
     next.lyricBlur = Boolean(next.lyricBlur);
+    next.lyricShadow = next.lyricShadow !== false;
     next.playerCustomBg = next.playerCustomBg !== false;
     next.appleMusicPlayer = true;
     next.playerBgBrightness = clampNumber(next.playerBgBrightness, 40, 160, DEFAULT_CONFIG.playerBgBrightness);

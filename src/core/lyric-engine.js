@@ -9,11 +9,15 @@ MD3E.LyricEngine = (function () {
   var clockBaseMs = 0;
   var clockBasePerf = 0;
   var lastNativeProgressPerf = 0;
+  var lastBridgeProgressPerf = 0;
   var lastNativeStatePerf = 0;
   var lastReduxStatePerf = 0;
   var lastRawProgressMs = -1;
+  var preSeekProgressMs = -1;
   var pendingSeekTargetMs = -1;
   var pendingSeekUntilPerf = 0;
+  var seekConfirmPending = false;
+  var seekConfirmUntilPerf = 0;
   var hasNativeProgress = false;
   var nativePlaying = null;
   var reduxPlaying = null;
@@ -800,7 +804,7 @@ MD3E.LyricEngine = (function () {
   }
 
   function isVinylPlayerOpen() {
-    if (document.body.classList.contains('rnp-lyric-page-open') || document.body.classList.contains('refined-now-playing') ||
+    if (document.body.classList.contains('rnp-lyric-page-open') ||
         document.body.classList.contains('md3e-stage-keepalive-hidden')) {
       return false;
     }
@@ -831,14 +835,38 @@ MD3E.LyricEngine = (function () {
 
   function getCurrentTimeMs() {
     if (!isPlaybackRunning()) return clockBaseMs;
-    var elapsed = Math.max(0, nowMs() - clockBasePerf);
+    var tNow = nowMs();
+    if (seekConfirmPending && tNow < seekConfirmUntilPerf && (tNow - clockBasePerf) < 400) {
+      return clockBaseMs;
+    }
+    var elapsed = Math.max(0, tNow - clockBasePerf);
     if (hasNativeProgress) {
       elapsed = Math.min(1100, elapsed);
     }
     return clockBaseMs + elapsed;
   }
 
+  function getTrackDurationSec() {
+    if (MD3E.MotionEngine && typeof MD3E.MotionEngine.getReduxStore === 'function') {
+      try {
+        var store = MD3E.MotionEngine.getReduxStore(document.body);
+        var playing = store && typeof store.getState === 'function' ? store.getState().playing : null;
+        var durMs = playing && playing.curTrack ? Number(playing.curTrack.duration) : 0;
+        if (Number.isFinite(durMs) && durMs > 0) return durMs / 1000;
+      } catch (e) {}
+    }
+    return 0;
+  }
+
+  function cancelWordTimerOnly() {
+    if (wordTimerId !== null) {
+      clearTimeout(wordTimerId);
+      wordTimerId = null;
+    }
+  }
+
   function syncFreeStartTime() {
+    var hasReduxState = false;
     if (MD3E.MotionEngine && typeof MD3E.MotionEngine.getReduxStore === 'function') {
       try {
         var store = MD3E.MotionEngine.getReduxStore(document.body);
@@ -847,9 +875,11 @@ MD3E.LyricEngine = (function () {
         freeStartTimeMs = Number.isFinite(st) && st > 0 ? st * 1000 : 0;
         if (playing && typeof playing.playingState === 'number') {
           reduxPlaying = isReduxPlayingCode(playing.playingState);
+          hasReduxState = true;
         }
       } catch (e) {}
     }
+    return hasReduxState;
   }
 
   function isTtmlStageActive() {
@@ -1004,7 +1034,7 @@ MD3E.LyricEngine = (function () {
       var curMs = cur * 1000;
       var pid = snap.playId ? String(snap.playId) : '';
       if (!hasNativeProgress || trackSwitchPending || Math.abs(curMs - lastRawProgressMs) > 2 || (pid && pid !== activePlayId)) {
-        handleProgressEvent(pid, cur, { fromPoll: true });
+        handleProgressEvent(pid, cur, { fromPoll: true, source: 'poll' });
       }
     } catch (e) {}
   }
@@ -1016,6 +1046,15 @@ MD3E.LyricEngine = (function () {
     var prevPid = activePlayId;
     var targetMs = sec * 1000;
     var tNow = nowMs();
+
+    if (opts && (opts.source === 'obs' || opts.source === 'poll')) {
+      if (lastBridgeProgressPerf > 0 && (tNow - lastBridgeProgressPerf) < 1200 &&
+          !trackSwitchPending && (!pid || !prevPid || pid === prevPid)) {
+        return;
+      }
+    } else if (opts && opts.source === 'bridge') {
+      lastBridgeProgressPerf = tNow;
+    }
 
     var isColdInit = Boolean(!hasNativeProgress && !trackSwitchPending && !prevPid);
     var inStaleWindow = Boolean(lastTrackChangePerf > 0 && (tNow - lastTrackChangePerf) < 1800);
@@ -1029,19 +1068,43 @@ MD3E.LyricEngine = (function () {
     if (trackSwitchPending && inStaleWindow && stalePlayId && pid === stalePlayId && targetMs > 2500) {
       return;
     }
-    if (!isNewTrack && hasNativeProgress && pid === prevPid && Math.abs(targetMs - lastRawProgressMs) < 0.5 && (tNow - lastNativeProgressPerf) < 25) {
+    if (!isNewTrack && !seekConfirmPending && pendingSeekTargetMs < 0 && hasNativeProgress && pid === prevPid && Math.abs(targetMs - lastRawProgressMs) < 0.5 && (tNow - lastNativeProgressPerf) < 25) {
       return;
     }
 
+    var isPostSeekConfirm = false;
     if (isNewTrack) {
       pendingSeekTargetMs = -1;
+      preSeekProgressMs = -1;
       pendingSeekUntilPerf = 0;
-    } else if (pendingSeekTargetMs >= 0 && tNow < pendingSeekUntilPerf) {
-      if (Math.abs(targetMs - pendingSeekTargetMs) <= 1500) {
+      seekConfirmPending = false;
+      seekConfirmUntilPerf = 0;
+    } else {
+      if (pendingSeekTargetMs >= 0 && tNow < pendingSeekUntilPerf) {
+        if (Math.abs(targetMs - pendingSeekTargetMs) <= 2000) {
+          pendingSeekTargetMs = -1;
+          preSeekProgressMs = -1;
+          pendingSeekUntilPerf = 0;
+          isPostSeekConfirm = true;
+        } else if (preSeekProgressMs < 0 || Math.abs(targetMs - preSeekProgressMs) <= 2200) {
+          return;
+        } else {
+          pendingSeekTargetMs = -1;
+          preSeekProgressMs = -1;
+          pendingSeekUntilPerf = 0;
+          isPostSeekConfirm = true;
+        }
+      } else if (pendingSeekTargetMs >= 0 && tNow >= pendingSeekUntilPerf) {
         pendingSeekTargetMs = -1;
+        preSeekProgressMs = -1;
         pendingSeekUntilPerf = 0;
-      } else {
-        return;
+      }
+      if (seekConfirmPending) {
+        if (tNow < seekConfirmUntilPerf) {
+          isPostSeekConfirm = true;
+        }
+        seekConfirmPending = false;
+        seekConfirmUntilPerf = 0;
       }
     }
 
@@ -1087,39 +1150,51 @@ MD3E.LyricEngine = (function () {
       }
     }
 
-    if (!isNewTrack && reduxPlaying === false && (!pid || pid === prevPid) && (tNow - lastReduxStatePerf) < 600) {
-      var pausedJump = Math.abs(targetMs - lastRawProgressMs) > 250;
-      clockBaseMs = targetMs;
-      clockBasePerf = tNow;
-      lastRawProgressMs = targetMs;
-      lastNativeProgressPerf = tNow;
-      hasNativeProgress = true;
-      if (pausedJump && isVinylPlayerOpen()) {
-        var pausedJumpUl = getLiveLyricUl();
-        if (pausedJumpUl) {
-          pausedJumpUl.__md3eClockIdx = -1;
-          pausedJumpUl.__md3eCheckStrayCurrent = true;
-          clearAllWordStates(pausedJumpUl);
-          syncActiveLineFromClock(pausedJumpUl, { timeMs: getLineTimeMs(), isSeek: true, checkStray: true });
-          var hasPausedBg = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0);
-          if ((activeWords && activeWords.length > 0) || hasPausedBg || activeOverlapLineEls.length > 0 || isTtmlStageActive()) {
-            lastWordTickPerf = tNow;
-            forceWordTick = false;
-            updateWordsForCurrentLine(getWordTimeMs());
-          }
-        }
-      }
-      return;
-    }
-
     var prevEstMs = getCurrentTimeMs();
+    var rawDeltaMs = lastRawProgressMs >= 0 ? (targetMs - lastRawProgressMs) : 0;
+    var estDriftMs = targetMs - prevEstMs;
     var isRestart = Boolean(!isNewTrack && hasNativeProgress && lastRawProgressMs > 3000 && targetMs < 1500);
-    var elapsedWallMs = isPlaybackRunning() ? Math.max(0, tNow - lastNativeProgressPerf) : 0;
+    var wallElapsedMs = lastNativeProgressPerf > 0 ? Math.max(0, tNow - lastNativeProgressPerf) : 0;
     var isSeekJump = Boolean(
       !isNewTrack && hasNativeProgress && lastRawProgressMs >= 0 &&
-      (targetMs < lastRawProgressMs - 650 ||
-       (targetMs - lastRawProgressMs) > Math.max(750, elapsedWallMs + 750))
+      (rawDeltaMs < -450 ||
+       rawDeltaMs > Math.max(450, wallElapsedMs + 420))
     );
+    var forceSeekResync = Boolean(isSeekJump || isPostSeekConfirm);
+
+    if (!isNewTrack && reduxPlaying === false && (!pid || pid === prevPid)) {
+      var hasAuthoritativeRedux = false;
+      if ((tNow - lastReduxStatePerf) >= 600) {
+        hasAuthoritativeRedux = syncFreeStartTime();
+      }
+      var withinGracePause = (tNow - lastReduxStatePerf) < 600;
+      var pausedForwardCap = Math.max(1200, wallElapsedMs + 420);
+      if (reduxPlaying === false &&
+          (withinGracePause || hasAuthoritativeRedux || forceSeekResync || rawDeltaMs <= 30 || rawDeltaMs > pausedForwardCap)) {
+        var pausedJump = Boolean(Math.abs(rawDeltaMs) > 180 || isPostSeekConfirm);
+        clockBaseMs = targetMs;
+        clockBasePerf = tNow;
+        lastRawProgressMs = targetMs;
+        lastNativeProgressPerf = tNow;
+        hasNativeProgress = true;
+        if (pausedJump && isVinylPlayerOpen()) {
+          var pausedJumpUl = getLiveLyricUl();
+          if (pausedJumpUl) {
+            pausedJumpUl.__md3eClockIdx = -1;
+            pausedJumpUl.__md3eCheckStrayCurrent = true;
+            clearAllWordStates(pausedJumpUl);
+            syncActiveLineFromClock(pausedJumpUl, { timeMs: getLineTimeMs(), isSeek: true, checkStray: true });
+            var hasPausedBg = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0);
+            if ((activeWords && activeWords.length > 0) || hasPausedBg || activeOverlapLineEls.length > 0 || isTtmlStageActive()) {
+              lastWordTickPerf = tNow;
+              forceWordTick = false;
+              updateWordsForCurrentLine(getWordTimeMs(), true);
+            }
+          }
+        }
+        return;
+      }
+    }
 
     if (isNewTrack) {
       if ((pid && pid !== stalePlayId) || targetMs <= 2500 || !stalePlayId || !inStaleWindow) {
@@ -1139,20 +1214,25 @@ MD3E.LyricEngine = (function () {
     } else {
       if (pid) activePlayId = pid;
       if (reduxPlaying === false && (tNow - lastReduxStatePerf) >= 600 &&
-          lastRawProgressMs >= 0 && targetMs > lastRawProgressMs + 30) {
+          !forceSeekResync && lastRawProgressMs >= 0 && rawDeltaMs > 30 && rawDeltaMs <= Math.max(1200, wallElapsedMs + 420)) {
         reduxPlaying = true;
         nativePlaying = true;
         lastNativeStatePerf = tNow;
-      } else if (reduxPlaying !== false && (targetMs > lastRawProgressMs + 2 || isRestart)) {
+      } else if (reduxPlaying !== false && (rawDeltaMs > 2 || isRestart)) {
         nativePlaying = true;
         lastNativeStatePerf = tNow;
       }
       var estMs = prevEstMs;
-      var drift = targetMs - estMs;
+      var drift = estDriftMs;
+      if (!isNewTrack && isSeekJump && !isPostSeekConfirm && Math.abs(rawDeltaMs) > 1500) {
+        preSeekProgressMs = lastRawProgressMs;
+        pendingSeekTargetMs = targetMs;
+        pendingSeekUntilPerf = tNow + 450;
+      }
       lastRawProgressMs = targetMs;
       lastNativeProgressPerf = tNow;
       hasNativeProgress = true;
-      if (isRestart || drift > 0 || Math.abs(drift) > 35) {
+      if (isRestart || forceSeekResync || drift > 0 || Math.abs(drift) > 35) {
         clockBaseMs = targetMs;
       } else {
         clockBaseMs = estMs + drift * 0.72;
@@ -1162,25 +1242,29 @@ MD3E.LyricEngine = (function () {
 
     if (isVinylPlayerOpen()) {
       var liveUl = getLiveLyricUl();
-      if (isNewTrack || isRestart || isSeekJump) {
+      if (isNewTrack || isRestart || forceSeekResync) {
         if (isSeekJump) {
           userScrollActive = false;
           setBackBtnVisible(false);
         }
+        lastWordUpdateTimeMs = -Infinity;
+        activeFirstUnsungIdx = 0;
+        activeLineAllSung = false;
         if (liveUl) {
           liveUl.__md3eClockIdx = -1;
           liveUl.__md3eCheckStrayCurrent = true;
-          clearAllWordStates(liveUl);
-        } else {
-          activeLineAllSung = false;
+          if (isNewTrack || isRestart || isSeekJump || estDriftMs < -40) {
+            clearAllWordStates(liveUl);
+          }
         }
         activeLineActivatedPerf = tNow;
+        cancelWordTimerOnly();
       }
 
-      if (!isNewTrack && !isRestart && !isSeekJump && (wordRafId !== null || wordTimerId !== null) && (tNow - lastWordTickPerf) < 60) {
+      if (!isNewTrack && !isRestart && !forceSeekResync && (wordRafId !== null || wordTimerId !== null) && (tNow - lastWordTickPerf) < 60) {
         forceWordTick = true;
       } else if (liveUl) {
-        syncActiveLineFromClock(liveUl, { timeMs: getLineTimeMs(), checkStray: true, isSeek: isSeekJump });
+        syncActiveLineFromClock(liveUl, { timeMs: getLineTimeMs(), checkStray: true, isSeek: forceSeekResync });
         if (activeLineEl && !(activeLineEl.classList && activeLineEl.classList.contains('md3e-ttml-line')) &&
             parsedYrcCache.length > 0 && activeYrcSig &&
             activeLineEl.__md3eYrcBlockedSig !== activeYrcSig &&
@@ -1194,7 +1278,7 @@ MD3E.LyricEngine = (function () {
         if ((activeWords && activeWords.length > 0) || hasActiveBg || activeOverlapLineEls.length > 0 || isTtmlStageActive()) {
           lastWordTickPerf = tNow;
           forceWordTick = false;
-          updateWordsForCurrentLine(getWordTimeMs());
+          updateWordsForCurrentLine(getWordTimeMs(), forceSeekResync);
         }
       }
     }
@@ -1202,16 +1286,37 @@ MD3E.LyricEngine = (function () {
   }
 
   function handleSeekEvent(playId, posSec) {
+    var pid = playId ? String(playId) : '';
+    var tNow = nowMs();
+    if (pid && stalePlayId && pid === stalePlayId && lastTrackChangePerf > 0 && (tNow - lastTrackChangePerf) < 1800) {
+      return;
+    }
+    if (posSec === undefined || posSec === null) {
+      seekConfirmPending = true;
+      seekConfirmUntilPerf = tNow + 1200;
+      lastWordUpdateTimeMs = -Infinity;
+      activeFirstUnsungIdx = 0;
+      activeLineAllSung = false;
+      cancelWordTimerOnly();
+      return;
+    }
     var sec = Number(posSec);
     if (!Number.isFinite(sec) || sec < 0) return;
-    if (playId) activePlayId = String(playId);
+    var trackDurSec = getTrackDurationSec();
+    if (trackDurSec > 0 && sec > trackDurSec + 5 && (sec / 1000) <= trackDurSec + 5) {
+      sec = sec / 1000;
+    }
+    if (pid) activePlayId = pid;
+    preSeekProgressMs = lastRawProgressMs >= 0 ? lastRawProgressMs : -1;
     clockBaseMs = sec * 1000;
     lastRawProgressMs = clockBaseMs;
-    clockBasePerf = nowMs();
+    clockBasePerf = tNow;
     lastNativeProgressPerf = clockBasePerf;
     hasNativeProgress = true;
     pendingSeekTargetMs = clockBaseMs;
-    pendingSeekUntilPerf = clockBasePerf + 450;
+    pendingSeekUntilPerf = clockBasePerf + 650;
+    seekConfirmPending = true;
+    seekConfirmUntilPerf = clockBasePerf + 1500;
     userScrollActive = false;
     setBackBtnVisible(false);
     var ul = getLiveLyricUl();
@@ -1225,8 +1330,9 @@ MD3E.LyricEngine = (function () {
     if ((activeWords && activeWords.length > 0) || hasBgSeek || activeOverlapLineEls.length > 0 || isTtmlStageActive()) {
       forceWordTick = false;
       lastWordTickPerf = clockBasePerf;
-      updateWordsForCurrentLine(getWordTimeMs());
+      updateWordsForCurrentLine(getWordTimeMs(), true);
     }
+    cancelWordTimerOnly();
     ensureWordLoop();
   }
 
@@ -1269,7 +1375,7 @@ MD3E.LyricEngine = (function () {
         try {
           progressObsSub = hooks.progressObs.subscribe(function (ev) {
             if (ev && typeof ev.current === 'number') {
-              handleProgressEvent(ev.playId, ev.current);
+              handleProgressEvent(ev.playId, ev.current, { source: 'obs' });
             }
           });
         } catch (e) {}
@@ -1287,9 +1393,10 @@ MD3E.LyricEngine = (function () {
         }
         try {
           hooks.bridge.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
-            handleProgressEvent(playId, progressSec);
+            handleProgressEvent(playId, progressSec, { source: 'bridge' });
           });
           hooks.bridge.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+            if (arguments.length >= 4 && typeof code === 'number' && code !== 0) return;
             handleSeekEvent(playId, posSec);
           });
           hooks.bridge.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
@@ -1307,7 +1414,7 @@ MD3E.LyricEngine = (function () {
           hooks.audioPlayer.subscribePlayStatus({
             type: 'playprogress',
             callback: function (ev) {
-              if (ev) handleProgressEvent(ev.playId, ev.current);
+              if (ev) handleProgressEvent(ev.playId, ev.current, { source: 'bridge' });
             }
           });
           hooks.audioPlayer.subscribePlayStatus({
@@ -1343,9 +1450,10 @@ MD3E.LyricEngine = (function () {
         nativeBridgeMode = 'legacy-cmder';
         try {
           cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
-            handleProgressEvent(playId, progressSec);
+            handleProgressEvent(playId, progressSec, { source: 'bridge' });
           });
           cmder.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+            if (arguments.length >= 4 && typeof code === 'number' && code !== 0) return;
             handleSeekEvent(playId, posSec);
           });
           cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
@@ -1361,6 +1469,7 @@ MD3E.LyricEngine = (function () {
         if (!ev || !ev.detail) return;
         var sec = Number(ev.detail.time);
         if (!Number.isFinite(sec) || sec < 0) return;
+        preSeekProgressMs = lastRawProgressMs >= 0 ? lastRawProgressMs : -1;
         clockBaseMs = Math.max(0, sec * 1000 - freeStartTimeMs);
         lastRawProgressMs = clockBaseMs;
         clockBasePerf = nowMs();
@@ -1368,6 +1477,8 @@ MD3E.LyricEngine = (function () {
         hasNativeProgress = true;
         pendingSeekTargetMs = clockBaseMs;
         pendingSeekUntilPerf = clockBasePerf + 650;
+        seekConfirmPending = true;
+        seekConfirmUntilPerf = clockBasePerf + 1500;
         userScrollActive = false;
         setBackBtnVisible(false);
         var ul = getLiveLyricUl();
@@ -1381,8 +1492,9 @@ MD3E.LyricEngine = (function () {
         if ((activeWords && activeWords.length > 0) || hasBgSeek || activeOverlapLineEls.length > 0 || isTtmlStageActive()) {
           forceWordTick = false;
           lastWordTickPerf = clockBasePerf;
-          updateWordsForCurrentLine(getWordTimeMs());
+          updateWordsForCurrentLine(getWordTimeMs(), true);
         }
+        cancelWordTimerOnly();
         ensureWordLoop();
       });
     }
@@ -1540,6 +1652,7 @@ MD3E.LyricEngine = (function () {
     var items = ul.querySelectorAll('li.line.md3e-has-yrc, li.line[data-md3e-has-yrc="1"]');
     for (var i = 0; i < items.length; i++) {
       var li = items[i];
+      if (li.classList && li.classList.contains('md3e-ttml-line')) continue;
       if (li.__md3eYrcWords) {
         resetWordStates(li.__md3eYrcWords);
       }
@@ -2012,7 +2125,7 @@ MD3E.LyricEngine = (function () {
     }
   }
 
-  function syncWaapiSweep(w, elapsedMs, running) {
+  function syncWaapiSweep(w, elapsedMs, running, forceSync) {
     if (!ensureWordWaapiSpans(w)) {
       return false;
     }
@@ -2053,7 +2166,7 @@ MD3E.LyricEngine = (function () {
       if (!running) {
         if (typeof w.clipAnim.pause === 'function') w.clipAnim.pause();
         if (typeof w.fillAnim.pause === 'function') w.fillAnim.pause();
-        if (typeof w.clipAnim.currentTime === 'number' && Math.abs(w.clipAnim.currentTime - clampedElapsed) > 2) {
+        if (forceSync || (typeof w.clipAnim.currentTime === 'number' && Math.abs(w.clipAnim.currentTime - clampedElapsed) > 2)) {
           w.clipAnim.currentTime = clampedElapsed;
           w.fillAnim.currentTime = clampedElapsed;
         }
@@ -2064,7 +2177,7 @@ MD3E.LyricEngine = (function () {
         }
         if (typeof w.clipAnim.currentTime === 'number') {
           var waapiDrift = clampedElapsed - w.clipAnim.currentTime;
-          if (waapiDrift > 75 || waapiDrift < -180) {
+          if (forceSync || waapiDrift > 75 || waapiDrift < -90) {
             w.clipAnim.currentTime = clampedElapsed;
             w.fillAnim.currentTime = clampedElapsed;
           }
@@ -2101,6 +2214,7 @@ MD3E.LyricEngine = (function () {
   function sweepWordArray(words, tMs, running, isPerf, cfg, opts) {
     var startIdx = (opts && opts.startIdx > 0 && opts.startIdx <= words.length) ? opts.startIdx : 0;
     var allowPulse = Boolean(opts && opts.pulseAudio && cfg && cfg.bgAudioReactive && MD3E.BgManager && typeof MD3E.BgManager.pulseAudioImpulse === 'function');
+    var forceWordSync = Boolean(opts && opts.forceSync);
     var allSung = true;
     var anySinging = false;
     var allWaapi = true;
@@ -2149,7 +2263,7 @@ MD3E.LyricEngine = (function () {
         var p = Math.min(1, Math.max(0, (tMs - w.startMs) / w.durMs));
         var isLong = w.durMs >= 650 && p > 0.12;
         var wasNotSinging = w.state === 0;
-        var usedWaapi = syncWaapiSweep(w, tMs - w.startMs, running);
+        var usedWaapi = syncWaapiSweep(w, tMs - w.startMs, running, forceWordSync);
         if (usedWaapi) {
           var prevLongWaapi = Boolean(w.lastLong);
           w.lastP = p;
@@ -2225,7 +2339,7 @@ MD3E.LyricEngine = (function () {
     activeOverlapLineEls = [];
   }
 
-  function sweepOverlapDuetLines(tMs, running, isPerf, cfg) {
+  function sweepOverlapDuetLines(tMs, running, isPerf, cfg, forceSync) {
     var emptyOv = { anyActive: false, allSung: true, anySinging: false, allWaapi: true, nextStartMs: Infinity, nextEventMs: Infinity };
     var ul = (activeLineEl && activeLineEl.parentElement) || ttmlMountEl;
     if (!ul || !ul.classList || !ul.classList.contains('md3e-ttml-stage') ||
@@ -2289,7 +2403,7 @@ MD3E.LyricEngine = (function () {
         if (ovEl.__md3eBgWords) prepareLineWaapiSpans(ovEl.__md3eBgWords);
       }
       if (ovEl.__md3eYrcWords) {
-        var ovMainRes = sweepWordArray(ovEl.__md3eYrcWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        var ovMainRes = sweepWordArray(ovEl.__md3eYrcWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false, forceSync: Boolean(forceSync) });
         if (!ovMainRes.allSung) ovAllSung = false;
         if (ovMainRes.anySinging) ovAnySinging = true;
         if (!ovMainRes.allWaapi) ovAllWaapi = false;
@@ -2297,7 +2411,7 @@ MD3E.LyricEngine = (function () {
         if (ovMainRes.nextEventMs < ovNextEventMs) ovNextEventMs = ovMainRes.nextEventMs;
       }
       if (ovEl.__md3eBgWords && (!cfg || cfg.lyricBgVocals !== false)) {
-        var ovBgRes = sweepWordArray(ovEl.__md3eBgWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false });
+        var ovBgRes = sweepWordArray(ovEl.__md3eBgWords, tMs, running, isPerf, cfg, { startIdx: 0, pulseAudio: false, forceSync: Boolean(forceSync) });
         if (!ovBgRes.allSung) ovAllSung = false;
         if (ovBgRes.anySinging) ovAnySinging = true;
         if (!ovBgRes.allWaapi) ovAllWaapi = false;
@@ -2324,7 +2438,7 @@ MD3E.LyricEngine = (function () {
     };
   }
 
-  function updateWordsForCurrentLine(tMs) {
+  function updateWordsForCurrentLine(tMs, forceSync) {
     var cfg = peekConfig();
     var hasMain = Boolean(activeWords && activeWords.length);
     var hasBg = Boolean(activeLineEl && activeLineEl.__md3eBgWords && activeLineEl.__md3eBgWords.length > 0 && (!cfg || cfg.lyricBgVocals !== false));
@@ -2333,7 +2447,10 @@ MD3E.LyricEngine = (function () {
       return { allSung: false, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
     }
     var running = isPlaybackRunning();
-    if (tMs < lastWordUpdateTimeMs) {
+    if (forceSync) {
+      activeFirstUnsungIdx = 0;
+      activeLineAllSung = false;
+    } else if (tMs < lastWordUpdateTimeMs) {
       if (running && (lastWordUpdateTimeMs - tMs) < 450) {
         tMs = lastWordUpdateTimeMs;
       } else {
@@ -2345,7 +2462,7 @@ MD3E.LyricEngine = (function () {
     var isPerf = (!cfg || cfg.perfBoost !== false);
 
     if (activeLineAllSung && hasMain && !hasBg && tMs >= activeWords[activeWords.length - 1].endMs) {
-      var fastOv = sweepOverlapDuetLines(tMs, running, isPerf, cfg);
+      var fastOv = sweepOverlapDuetLines(tMs, running, isPerf, cfg, forceSync);
       if (!fastOv.anyActive || fastOv.allSung) {
         return { allSung: true, anySinging: false, nextStartMs: Infinity, allWaapi: false, nextEventMs: Infinity };
       }
@@ -2362,7 +2479,8 @@ MD3E.LyricEngine = (function () {
     var res = hasMain
       ? sweepWordArray(activeWords, tMs, running, isPerf, cfg, {
           startIdx: activeFirstUnsungIdx,
-          pulseAudio: Boolean(cfg && cfg.bgAudioReactive && cfg.motionIntensity !== 'reduced')
+          pulseAudio: Boolean(cfg && cfg.bgAudioReactive && cfg.motionIntensity !== 'reduced'),
+          forceSync: Boolean(forceSync)
         })
       : { allSung: true, anySinging: false, nextStartMs: Infinity, nextFirstUnsungIdx: 0, allWaapi: true, nextEventMs: Infinity };
     activeFirstUnsungIdx = res.nextFirstUnsungIdx;
@@ -2371,7 +2489,8 @@ MD3E.LyricEngine = (function () {
     if (hasBg) {
       var bgRes = sweepWordArray(activeLineEl.__md3eBgWords, tMs, running, isPerf, cfg, {
         startIdx: 0,
-        pulseAudio: false
+        pulseAudio: false,
+        forceSync: Boolean(forceSync)
       });
       if (!bgRes.allSung) {
         res.allSung = false;
@@ -2383,7 +2502,7 @@ MD3E.LyricEngine = (function () {
       }
     }
 
-    var ovRes = sweepOverlapDuetLines(tMs, running, isPerf, cfg);
+    var ovRes = sweepOverlapDuetLines(tMs, running, isPerf, cfg, forceSync);
     if (ovRes.anyActive && !ovRes.allSung) {
       res.allSung = false;
       activeLineAllSung = false;
@@ -2622,14 +2741,15 @@ MD3E.LyricEngine = (function () {
 
       if (activeLineEl) {
         var tNow = nowMs();
-        if (!hasNativeProgress || (tNow - lastNativeProgressPerf) > 1200) {
+        if (!hasNativeProgress || (isPlaybackRunning() && (tNow - lastNativeProgressPerf) > 3000)) {
           var fallbackMs = (activeWords && activeWords.length > 0 && Number.isFinite(activeWords[0].startMs))
             ? activeWords[0].startMs
             : (Number.isFinite(activeLineEl.__md3eYrcStartMs)
               ? activeLineEl.__md3eYrcStartMs
               : parseFloat(activeLineEl.getAttribute('data-time')) * 1000);
           if (Number.isFinite(fallbackMs)) {
-            clockBaseMs = fallbackMs;
+            var userOffMs = isTtmlStageActive() ? ttmlUserOffsetMs : activeUserOffsetMs;
+            clockBaseMs = Math.max(0, fallbackMs - freeStartTimeMs - userOffMs);
             clockBasePerf = tNow;
           }
         }
@@ -4450,8 +4570,11 @@ MD3E.LyricEngine = (function () {
     clockBaseMs = 0;
     clockBasePerf = nowMs();
     lastRawProgressMs = -1;
+    preSeekProgressMs = -1;
     pendingSeekTargetMs = -1;
     pendingSeekUntilPerf = 0;
+    seekConfirmPending = false;
+    seekConfirmUntilPerf = 0;
     hasNativeProgress = false;
     lastNativeProgressPerf = 0;
     baseLyricKey = '';

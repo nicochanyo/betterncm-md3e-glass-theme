@@ -221,6 +221,10 @@ body.md3e-glare-enabled .md3e-glare-target:hover::after {
   opacity: 1;
 }
 
+body.md3e-glare-enabled.apb-active footer.md3e-glare-target::after {
+  display: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Motion Intensity Tiers (Balanced / Reduced)
    -------------------------------------------------------------------------- */

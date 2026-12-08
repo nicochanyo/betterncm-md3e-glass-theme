@@ -665,10 +665,10 @@ body.md3e-glass-theme .bncm-mgr .plugin-btn.selected {
 }
 
 /* Cull occluded main-shell view, left sidebar & top nav while settled inside full-screen Music Stage (un-cull immediately on transition) */
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) .KeepAliveWrapper_kut5be8,
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"],
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_main_tab.md3e-demo-sidebar,
-body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open):not(.refined-now-playing) #page_pc_main_nav {
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) .KeepAliveWrapper_kut5be8,
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) [class*="AppEle_"] > div[class*="should-hide-under-vinyl-mode"],
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #page_pc_main_tab.md3e-demo-sidebar,
+body.md3e-glass-theme.md3e-vinyl-settled.md3e-vinyl-glass:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #page_pc_main_nav {
   visibility: hidden !important;
 }
 

@@ -80,7 +80,7 @@ MD3E.StudioUI = (function () {
     'glass-material': { labelKey: 'section.glass-material', keys: ['glassBlur', 'glassOpacity', 'glassRim', 'glassTint'] },
     'glass-sidebar': { labelKey: 'section.glass-sidebar', keys: ['sidebarCustomOpacity', 'sidebarOpacity', 'sidebarBrightness'] },
     'glass-corner': { labelKey: 'section.glass-corner', keys: ['cornerStyle'] },
-    'glass-layout': { labelKey: 'section.glass-layout', keys: ['perfBoost', 'floatingPlaybar', 'vinylGlass', 'lyricBlur', 'lyricAmllTtml', 'lyricDuetAlign', 'lyricBgVocals', 'lyricRomaji', 'filmGrain', 'hideLogo'] },
+    'glass-layout': { labelKey: 'section.glass-layout', keys: ['perfBoost', 'floatingPlaybar', 'vinylGlass', 'lyricBlur', 'lyricShadow', 'lyricAmllTtml', 'lyricDuetAlign', 'lyricBgVocals', 'lyricRomaji', 'filmGrain', 'hideLogo'] },
     'motion-intensity': { labelKey: 'section.motion-intensity', keys: ['motionIntensity'] },
     'motion-effects': { labelKey: 'section.motion-effects', keys: ['enableFlowProgress', 'enableShapeMorph', 'enableSlidingPill', 'enableGlare', 'enableRipple'] }
   };
@@ -540,6 +540,7 @@ MD3E.StudioUI = (function () {
               makeSwitch('floatingPlaybar', t('glass.floatingPlaybar'), t('glass.floatingPlaybarDesc'), cfg.floatingPlaybar) +
               makeSwitch('vinylGlass', t('glass.vinylGlass'), t('glass.vinylGlassDesc'), cfg.vinylGlass) +
               makeSwitch('lyricBlur', t('glass.lyricBlur'), t('glass.lyricBlurDesc'), cfg.lyricBlur) +
+              makeSwitch('lyricShadow', t('glass.lyricShadow'), t('glass.lyricShadowDesc'), cfg.lyricShadow !== false) +
               makeSwitch('lyricAmllTtml', t('stagePanel.amllTtml'), t('stagePanel.amllTtmlDesc'), cfg.lyricAmllTtml) +
               makeSwitch('lyricDuetAlign', t('stagePanel.duetAlign'), t('stagePanel.duetAlignDesc'), cfg.lyricDuetAlign !== false) +
               makeSwitch('lyricBgVocals', t('stagePanel.bgVocals'), t('stagePanel.bgVocalsDesc'), cfg.lyricBgVocals !== false) +

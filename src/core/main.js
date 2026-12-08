@@ -70,12 +70,17 @@
   }
 
   function detectEcosystemFlags() {
-    var apb = Boolean(
-      (window.__advancedPlayBar && window.__advancedPlayBar.state && window.__advancedPlayBar.state.barEnabled) ||
-      document.getElementById('apb-style') ||
-      document.querySelector('.apb-blur-host') ||
-      (typeof loadedPlugins !== 'undefined' && (loadedPlugins['advanced-playbar'] || loadedPlugins.AdvancedPlayBar))
-    );
+    // AdvancedPlayBar always injects #apb-style even when its bar is disabled;
+    // prefer its explicit barEnabled state when available before falling back to DOM probes.
+    var apbState = window.__advancedPlayBar && window.__advancedPlayBar.state;
+    var apbStyleEl = document.getElementById('apb-style');
+    var apb = apbState
+      ? Boolean(apbState.barEnabled)
+      : Boolean(
+          (apbStyleEl && apbStyleEl.textContent && apbStyleEl.textContent.trim()) ||
+          document.querySelector('.apb-blur-host') ||
+          (typeof loadedPlugins !== 'undefined' && (loadedPlugins['advanced-playbar'] || loadedPlugins.AdvancedPlayBar))
+        );
     document.body.classList.toggle('apb-active', apb);
 
     var rnp = Boolean(
@@ -170,6 +175,7 @@
     toggleBodyClassIfNeeded('md3e-sidebar-glass', isImageBg && activeSidebarOpacity > 0);
     toggleBodyClassIfNeeded('md3e-sidebar-tinted', activeSidebarOpacity > 0 || (cfg.sidebarBrightness != null ? cfg.sidebarBrightness : 100) !== 100);
     toggleBodyClassIfNeeded('md3e-lyric-blur-off', cfg.lyricBlur === false);
+    toggleBodyClassIfNeeded('md3e-lyric-shadow-off', cfg.lyricShadow === false);
     toggleBodyClassIfNeeded('md3e-aurora-dynamic', Boolean(cfg.auroraDynamic) && cfg.motionIntensity !== 'reduced');
     toggleBodyClassIfNeeded('md3e-player-bg-native', cfg.playerCustomBg === false);
     toggleBodyClassIfNeeded('md3e-audio-reactive', Boolean(cfg.bgAudioReactive) && cfg.motionIntensity !== 'reduced');
@@ -298,7 +304,7 @@
     var KEY_GROUP_AURORA = { auroraDynamic: 1, auroraSpeed: 1, auroraFps: 1, auroraBrightness: 1, auroraContrast: 1, playerCustomBg: 1, playerBgMode: 1, playerBgBrightness: 1, playerBgContrast: 1, playerBgScrim: 1, bgAudioReactive: 1, bgAudioIntensity: 1 };
     var KEY_GROUP_STAGE_LYRIC = { lyricAmllTtml: 1, lyricDuetAlign: 1, lyricBgVocals: 1, lyricRomaji: 1 };
     var KEY_GROUP_MOTION = { enableRipple: 1, enableGlare: 1, enableSlidingPill: 1, enableFlowProgress: 1, enableShapeMorph: 1 };
-    var KEY_GROUP_FLAGS = { lyricBlur: 1, filmGrain: 1, hideLogo: 1, floatingPlaybar: 1 };
+    var KEY_GROUP_FLAGS = { lyricBlur: 1, lyricShadow: 1, filmGrain: 1, hideLogo: 1, floatingPlaybar: 1 };
     var KEY_GROUP_WP = { bgBlur: 1, bgScrimOpacity: 1, bgScrimStyle: 1, bgBrightness: 1, bgSaturate: 1, bgFit: 1, bgPosition: 1, bgKenBurns: 1, bgParallax: 1 };
     var KEY_GROUP_GLASS = { glassBlur: 1, glassOpacity: 1, glassRim: 1, glassTint: 1, glassQuality: 1, cornerStyle: 1, sidebarOpacity: 1, sidebarBrightness: 1, sidebarCustomOpacity: 1, perfBoost: 1 };
 
@@ -399,6 +405,8 @@
       if (MD3E.ContextMenu) MD3E.ContextMenu.start();
       var flags = detectEcosystemFlags();
       MD3E.StudioUI.start(flags);
+      var lateEcoTimer = setTimeout(detectEcosystemFlags, 1500);
+      if (lateEcoTimer && typeof lateEcoTimer.unref === 'function') lateEcoTimer.unref();
     }, 180);
 
     function syncVisibilityState() {
