@@ -45,6 +45,7 @@ MD3E.MotionEngine = (function () {
   var isSyntheticPlaybarClick = false;
   var playbarPointerDown = null;
   var playbarMoved = false;
+  var playbarDownInteractive = false;
   var lastAmCoverUrl = '';
   var lastResourceId = null;
   var lastTrackId = '';
@@ -2225,10 +2226,17 @@ MD3E.MotionEngine = (function () {
       var sec = parseFloat(lineEl.getAttribute('data-time'));
       if (!Number.isFinite(sec) || sec < 0) return;
 
-      var dispatch = findReduxDispatch(lineEl);
+      var store = getReduxStore(lineEl);
+      var dispatch = store && typeof store.dispatch === 'function' ? store.dispatch : null;
       if (dispatch) {
         try {
-          dispatch({ type: 'playing/setPlayingPosition', payload: { duration: sec } });
+          var seekSec = sec;
+          var st = typeof store.getState === 'function' ? store.getState() : null;
+          var ft = st && st.playing && st.playing.freeTrialInfo;
+          if (ft && Number.isFinite(Number(ft.start)) && Number(ft.start) > 0) {
+            seekSec = Math.max(0, sec - Number(ft.start));
+          }
+          dispatch({ type: 'playing/setPlayingPosition', payload: { duration: seekSec } });
           if (!document.body.classList.contains('md3e-is-playing')) {
             dispatch({ type: 'playing/resume', payload: { triggerScene: 'unknown' } });
           }
@@ -2489,6 +2497,7 @@ MD3E.MotionEngine = (function () {
           document.addEventListener('mousemove', onPlaybarMouseMove, { capture: true, passive: true });
         }
         var infoDown = classifyPlaybarTarget(ev.target);
+        playbarDownInteractive = Boolean(infoDown.isInteractive && !infoDown.isCoverExpand);
         if (!keepAliveCollapsed && !isVinylOpenNow() && (infoDown.isCoverExpand || !infoDown.isInteractive) &&
             peekCfg().vinylGlass && MD3E.LyricEngine && typeof MD3E.LyricEngine.prepareForVinylOpen === 'function') {
           MD3E.LyricEngine.prepareForVinylOpen();
@@ -2513,16 +2522,19 @@ MD3E.MotionEngine = (function () {
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('blur', function () {
         playbarPointerDown = null;
+        playbarDownInteractive = false;
         detachPlaybarMove();
       }, { passive: true });
     }
 
     document.addEventListener('mouseup', function (ev) {
       var wasMoved = playbarMoved;
+      var wasDownInteractive = playbarDownInteractive;
       playbarPointerDown = null;
       playbarMoved = false;
+      playbarDownInteractive = false;
       detachPlaybarMove();
-      if (isSyntheticPlaybarClick || ev.button !== 0 || wasMoved) return;
+      if (isSyntheticPlaybarClick || ev.button !== 0 || wasMoved || wasDownInteractive) return;
 
       var cfg = peekCfg();
       if (!cfg.vinylGlass) return;

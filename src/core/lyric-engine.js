@@ -35,6 +35,7 @@ MD3E.LyricEngine = (function () {
   var wpProbeInstalled = false;
   var bridgeRetryTimer = null;
   var cmderFallbackBound = false;
+  var cmderBoundEvents = { PlayProgress: false, Seek: false, PlayState: false };
   var bridgeFallbackTimer = null;
   var seekListenerBound = false;
   var progressGetter = null;
@@ -986,6 +987,7 @@ MD3E.LyricEngine = (function () {
   function findInternalAudioHooks() {
     var req = getWebpackRequire();
     var foundBridge = null;
+    var pairedBridge = null;
     var foundAudioPlayer = null;
     var foundProgressGetter = null;
     var foundProgressObs = null;
@@ -1008,12 +1010,21 @@ MD3E.LyricEngine = (function () {
         var candidates = exp.default && typeof exp.default === 'object' ? [exp, exp.default] : [exp];
         for (var c = 0; c < candidates.length; c++) {
           var cand = candidates[c];
-          if (!foundBridge && cand.Bridge && typeof cand.Bridge === 'object' &&
-              typeof cand.Bridge.appendRegisterCall === 'function' && cand.Bridge !== cmder) {
+          var hasCandBridge = Boolean(
+            cand.Bridge && typeof cand.Bridge === 'object' &&
+            typeof cand.Bridge.appendRegisterCall === 'function' && cand.Bridge !== cmder
+          );
+          var hasCandAudioPlayer = Boolean(
+            cand.AudioPlayer && typeof cand.AudioPlayer === 'object' &&
+            typeof cand.AudioPlayer.subscribePlayStatus === 'function'
+          );
+          if (hasCandBridge && hasCandAudioPlayer && !pairedBridge) {
+            pairedBridge = cand.Bridge;
+          }
+          if (!foundBridge && hasCandBridge) {
             foundBridge = cand.Bridge;
           }
-          if (!foundAudioPlayer && cand.AudioPlayer && typeof cand.AudioPlayer === 'object' &&
-              typeof cand.AudioPlayer.subscribePlayStatus === 'function') {
+          if (!foundAudioPlayer && hasCandAudioPlayer) {
             foundAudioPlayer = cand.AudioPlayer;
           }
           if (!foundProgressGetter) {
@@ -1050,11 +1061,11 @@ MD3E.LyricEngine = (function () {
             } catch (e2) {}
           }
         }
-        if (foundBridge && foundAudioPlayer && foundProgressGetter) break;
+        if (pairedBridge && foundAudioPlayer && foundProgressGetter) break;
       }
     } catch (e) {}
     return {
-      bridge: foundBridge,
+      bridge: pairedBridge || foundBridge,
       audioPlayer: foundAudioPlayer,
       progressGetter: foundProgressGetter,
       progressObs: foundProgressObs
@@ -1415,24 +1426,84 @@ MD3E.LyricEngine = (function () {
     ensureWordLoop();
   }
 
-  // BetterNCM's legacy cmder still delivers audioplayer events on clients whose
-  // internal webpack bridge silently drops them (observed on NCM 3.1.44). It
-  // appends its own listener instead of replacing the global channel callback,
-  // so it can coexist with other plugins.
-  function bindLegacyCmder(cmder) {
-    if (cmderFallbackBound) return true;
-    if (!cmder || typeof cmder.appendRegisterCall !== 'function') return false;
-    cmderFallbackBound = true;
+  // On NCM 3.x, LegacyHacker wraps window.channel.registerCall with a SINGLE
+  // 'websdk' slot per event. Both NCM's internal Bridge (Nt) and the separate
+  // window.legacyNativeCmder (OrpheusCommand) tag callbacks with _from='websdk'.
+  // Calling legacyNativeCmder.appendRegisterCall on an event whose own
+  // registerCallMap slot is empty calls window.channel.registerCall and
+  // OVERWRITES NCM's Nt listener — permanently freezing NCM's progress bar and
+  // dropping audioplayer.onSeek (leaving loadingSeekDuration stuck non-zero so
+  // the next track starts in the middle).
+  // Therefore on NCM 3.x, only append to legacyNativeCmder events that already
+  // have a non-empty Array in registerCallMap (append pushes in-place without
+  // re-calling window.channel.registerCall).
+  function isNcmV3Host() {
+    if (typeof window === 'undefined') return false;
+    if (window.webpackJsonp) return true;
     try {
-      cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
-        handleProgressEvent(playId, progressSec, { source: 'bridge' });
-      });
-      cmder.appendRegisterCall('Seek', 'audioplayer', handleSeekCallback);
-      cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
-        handlePlayStateEvent(playId, stateCode);
-      });
+      if (window.channel && window.channel.registerCall && window.channel.registerCall.__HACKED__) {
+        return true;
+      }
     } catch (e) {}
-    return true;
+    return false;
+  }
+
+  function getCmderRegisterCallMap(cmder) {
+    if (!cmder || typeof cmder !== 'object') return null;
+    try {
+      var adapter = cmder._envAdapter || cmder._Adapter;
+      if (adapter && adapter.registerCallMap && typeof adapter.registerCallMap === 'object') {
+        return adapter.registerCallMap;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function canSafelyAppendLegacyEvent(cmder, evt) {
+    if (!cmder || typeof cmder.appendRegisterCall !== 'function') return false;
+    var map = getCmderRegisterCallMap(cmder);
+    if (!map) return false;
+    var existing = map['audioplayer.on' + evt];
+    return Array.isArray(existing) && existing.length > 0;
+  }
+
+  function bindLegacyCmder(cmder, onlyExisting) {
+    if (!cmder || typeof cmder.appendRegisterCall !== 'function') return false;
+    var strictExisting = Boolean(onlyExisting || isNcmV3Host());
+    var boundAny = false;
+    try {
+      if (!cmderBoundEvents.PlayProgress && (!strictExisting || canSafelyAppendLegacyEvent(cmder, 'PlayProgress'))) {
+        cmder.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
+          try {
+            handleProgressEvent(playId, progressSec, { source: 'bridge' });
+          } catch (e) {}
+        });
+        cmderBoundEvents.PlayProgress = true;
+        boundAny = true;
+      }
+      if (!cmderBoundEvents.Seek && (!strictExisting || canSafelyAppendLegacyEvent(cmder, 'Seek'))) {
+        cmder.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+          try {
+            handleSeekCallback(playId, seekId, code, posSec);
+          } catch (e) {}
+        });
+        cmderBoundEvents.Seek = true;
+        boundAny = true;
+      }
+      if (!cmderBoundEvents.PlayState && (!strictExisting || canSafelyAppendLegacyEvent(cmder, 'PlayState'))) {
+        cmder.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
+          try {
+            handlePlayStateEvent(playId, stateCode);
+          } catch (e) {}
+        });
+        cmderBoundEvents.PlayState = true;
+        boundAny = true;
+      }
+    } catch (e) {}
+    if (cmderBoundEvents.PlayProgress && cmderBoundEvents.Seek && cmderBoundEvents.PlayState) {
+      cmderFallbackBound = true;
+    }
+    return boundAny;
   }
 
   function getLegacyCmder() {
@@ -1443,14 +1514,10 @@ MD3E.LyricEngine = (function () {
     } catch (e) { return null; }
   }
 
-  // If the internal bridge accepted the registrations but stops delivering
-  // progress while playback is running, fall back to `legacyNativeCmder` so the
-  // lyric clock keeps moving. Judge on *recent* progress instead of "progress
-  // was ever seen": on 3.1.44 a couple of early packets can arrive and then the
-  // bridge goes quiet, which used to leave the clock dead with the fallback
-  // permanently disarmed. The cmder is re-read on every check (never captured),
-  // and idle checks are dropped: callers re-arm us from playback state changes
-  // and from the `start()` heartbeat instead of recursing while paused.
+  // If the internal bridge stays silent because another plugin already moved an
+  // audioplayer event onto legacyNativeCmder, safely append ONLY to events
+  // already owned by legacyNativeCmder's registerCallMap array so we never
+  // overwrite NCM's own Nt websdk callback slot.
   function scheduleBridgeFallbackCheck() {
     if (cmderFallbackBound || bridgeFallbackTimer !== null) return;
     if (nativeBridgeMode !== 'internal-bridge') return;
@@ -1459,7 +1526,7 @@ MD3E.LyricEngine = (function () {
       bridgeFallbackTimer = null;
       if (cmderFallbackBound || nativeBridgeMode !== 'internal-bridge') return;
       if (!isPlaybackRunning() || isLiveClockActive()) return;
-      bindLegacyCmder(getLegacyCmder());
+      bindLegacyCmder(getLegacyCmder(), true);
     }, 1500);
     if (bridgeFallbackTimer && typeof bridgeFallbackTimer.unref === 'function') bridgeFallbackTimer.unref();
   }
@@ -1467,6 +1534,7 @@ MD3E.LyricEngine = (function () {
   function initNativeClock() {
     if (!startedAtPerf) startedAtPerf = nowMs();
     var cmder = getLegacyCmder();
+    var v3Host = isNcmV3Host();
 
     var hooks = null;
     if (!nativeListenersBound || !progressGetter || (nativeBridgeMode === 'legacy-cmder' && !hasNativeProgress)) {
@@ -1477,9 +1545,11 @@ MD3E.LyricEngine = (function () {
       if (hooks.progressObs && !progressObsSub) {
         try {
           progressObsSub = hooks.progressObs.subscribe(function (ev) {
-            if (ev && typeof ev.current === 'number') {
-              handleProgressEvent(ev.playId, ev.current, { source: 'obs' });
-            }
+            try {
+              if (ev && typeof ev.current === 'number') {
+                handleProgressEvent(ev.playId, ev.current, { source: 'obs' });
+              }
+            } catch (e) {}
           });
         } catch (e) {}
       }
@@ -1496,11 +1566,19 @@ MD3E.LyricEngine = (function () {
         }
         try {
           hooks.bridge.appendRegisterCall('PlayProgress', 'audioplayer', function (playId, progressSec) {
-            handleProgressEvent(playId, progressSec, { source: 'bridge' });
+            try {
+              handleProgressEvent(playId, progressSec, { source: 'bridge' });
+            } catch (e) {}
           });
-          hooks.bridge.appendRegisterCall('Seek', 'audioplayer', handleSeekCallback);
+          hooks.bridge.appendRegisterCall('Seek', 'audioplayer', function (playId, seekId, code, posSec) {
+            try {
+              handleSeekCallback(playId, seekId, code, posSec);
+            } catch (e) {}
+          });
           hooks.bridge.appendRegisterCall('PlayState', 'audioplayer', function (playId, resumeOrPauseId, stateCode) {
-            handlePlayStateEvent(playId, stateCode);
+            try {
+              handlePlayStateEvent(playId, stateCode);
+            } catch (e) {}
           });
         } catch (e) {}
       } else if (hooks.audioPlayer) {
@@ -1514,19 +1592,25 @@ MD3E.LyricEngine = (function () {
           hooks.audioPlayer.subscribePlayStatus({
             type: 'playprogress',
             callback: function (ev) {
-              if (ev) handleProgressEvent(ev.playId, ev.current, { source: 'bridge' });
+              try {
+                if (ev) handleProgressEvent(ev.playId, ev.current, { source: 'bridge' });
+              } catch (e) {}
             }
           });
           hooks.audioPlayer.subscribePlayStatus({
             type: 'seek',
             callback: function (ev) {
-              if (ev) handleSeekEvent(ev.playId, ev.position);
+              try {
+                if (ev) handleSeekEvent(ev.playId, ev.position);
+              } catch (e) {}
             }
           });
           hooks.audioPlayer.subscribePlayStatus({
             type: 'playstate',
             callback: function (ev) {
-              if (ev) handlePlayStateEvent(ev.playId, ev.state);
+              try {
+                if (ev) handlePlayStateEvent(ev.playId, ev.state);
+              } catch (e) {}
             }
           });
         } catch (e) {}
@@ -1537,8 +1621,11 @@ MD3E.LyricEngine = (function () {
           clearTimeout(bridgeRetryTimer);
           bridgeRetryTimer = null;
         }
-      } else if (typeof window !== 'undefined' && window.webpackJsonp && (nowMs() - startedAtPerf) < 12000) {
-        if (bridgeRetryTimer === null) {
+      } else if (v3Host) {
+        if (cmder && canSafelyAppendLegacyEvent(cmder, 'PlayProgress')) {
+          bindLegacyCmder(cmder, true);
+        }
+        if ((nowMs() - startedAtPerf) < 12000 && bridgeRetryTimer === null) {
           bridgeRetryTimer = setTimeout(function () {
             bridgeRetryTimer = null;
             initNativeClock();
@@ -1548,7 +1635,7 @@ MD3E.LyricEngine = (function () {
       } else if (!nativeListenersBound && cmder && typeof cmder.appendRegisterCall === 'function') {
         nativeListenersBound = true;
         nativeBridgeMode = 'legacy-cmder';
-        bindLegacyCmder(cmder);
+        bindLegacyCmder(cmder, false);
       }
     }
 
@@ -5364,9 +5451,11 @@ MD3E.LyricEngine = (function () {
       scanNow();
     }
     setInterval(function () {
-      // Re-arm the bridge fallback from the heartbeat so it also works when the
-      // vinyl page is closed; scheduleBridgeFallbackCheck() no-ops unless
-      // playback is running without recent progress.
+      if (!nativeListenersBound) {
+        initNativeClock();
+      }
+      // Re-arm safe bridge fallback from the heartbeat; only binds events
+      // already owned by legacyNativeCmder so NCM's internal Nt is never clobbered.
       if (!cmderFallbackBound) scheduleBridgeFallbackCheck();
       if ((typeof document !== 'undefined' && document.hidden === true) || !isVinylPlayerOpen()) return;
       var tNow = nowMs();

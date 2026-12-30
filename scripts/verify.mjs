@@ -1009,7 +1009,10 @@ function checkRegressionGuards() {
     bgCss.includes('body.md3e-glass-theme.md3e-vinyl-settled:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #md3e-bg-stage') &&
     motionJs.includes('var canCheckDomGeometry =') &&
     lyricJs.includes('function onVinylGlassChange') &&
-    lyricJs.includes('visibilityResumeTimer'),
+    lyricJs.includes('visibilityResumeTimer') &&
+    lyricJs.includes('function canSafelyAppendLegacyEvent') &&
+    lyricJs.includes('function isNcmV3Host') &&
+    motionJs.includes('playbarDownInteractive'),
     'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
@@ -3465,28 +3468,63 @@ function unitTestLyricEngine() {
   assert.equal(freshWords[2].clipAnim.keyframes[0].transform, 'translate3d(-52px, 0, 0)', 'Expected pixel-calibrated WAAPI clip start for 32px word');
   assert.equal(freshWords[2].fillAnim.keyframes[0].transform, 'translate3d(52px, 0, 0)', 'Expected pixel-calibrated WAAPI fill start for 32px word');
 
-  // Test V: Silent internal-bridge -> lazy legacyNativeCmder fallback + source:'bridge' + PlayState/Seek guards
+  // Test V: NCM 3.x LegacyHacker websdk-slot protection — NEVER clobber NCM Nt via empty legacyNativeCmder,
+  // and ONLY append to events already owned by legacyNativeCmder's registerCallMap array.
   let vNow = 1000;
   let vTimerSeq = 1;
   const vTimeouts = [];
   const vIntervals = [];
   const vBridgeReg = {};
-  const vCmderReg = {};
-  const vInternalBridge = {
-    appendRegisterCall: (evt, ns, fn) => { vBridgeReg[ns + '.' + evt] = fn; }
+  const vWebsdkSlots = {};
+  const vChannelRegisterCall = (ev, fn) => {
+    vWebsdkSlots[ev] = fn;
   };
+  vChannelRegisterCall.__HACKED__ = true;
+  const vInternalBridge = {
+    appendRegisterCall: (evt, ns, fn) => {
+      const ev = ns + '.on' + evt;
+      if (!vBridgeReg[ev]) {
+        vBridgeReg[ev] = [];
+        vChannelRegisterCall(ev, (...args) => vBridgeReg[ev].forEach((cb) => cb(...args)));
+      }
+      vBridgeReg[ev].push(fn);
+    }
+  };
+  // Pre-register NCM's own PlayProgress & Seek handlers on Nt (just like AudioPlayer.subscribePlayStatus)
+  let vNcmProgressSeen = 0;
+  let vNcmSeekSeen = 0;
+  vInternalBridge.appendRegisterCall('PlayProgress', 'audioplayer', () => { vNcmProgressSeen++; });
+  vInternalBridge.appendRegisterCall('Seek', 'audioplayer', () => { vNcmSeekSeen++; });
+  const vNtProgressStub = vWebsdkSlots['audioplayer.onPlayProgress'];
+  const vNtSeekStub = vWebsdkSlots['audioplayer.onSeek'];
+
   let vPollCurrentSec = 2.0;
   const vReq = {
     c: {
       mBridge: {
         exports: {
           Bridge: vInternalBridge,
+          AudioPlayer: { subscribePlayStatus: () => {} },
           getPlayProgress: () => ({ current: vPollCurrentSec, playId: 'v_song' })
         }
       }
     }
   };
-  // Align getter key pattern matched by findInternalAudioHooks if needed; test bridge vs cmder directly
+  const vCmderMap = {};
+  let vCmderRegisterCalls = 0;
+  const vLegacyCmder = {
+    _envAdapter: { registerCallMap: vCmderMap },
+    appendRegisterCall: (evt, ns, fn) => {
+      const ev = ns + '.on' + evt;
+      vCmderRegisterCalls++;
+      if (!Array.isArray(vCmderMap[ev])) {
+        vCmderMap[ev] = [];
+        // Mimic real OrpheusCommand EnvAdapter overwriting LegacyHacker websdk slot!
+        vChannelRegisterCall(ev, (...args) => vCmderMap[ev].forEach((cb) => cb(...args)));
+      }
+      vCmderMap[ev].push(fn);
+    }
+  };
   const vSandbox = {
     MD3E: { Config: { peek: () => ({ vinylGlass: true, perfBoost: true, motionIntensity: 'expressive' }) } },
     performance: { now: () => vNow },
@@ -3503,6 +3541,7 @@ function unitTestLyricEngine() {
     window: {
       __MD3E_DEMO_YRC__: '',
       addEventListener: () => {},
+      channel: { registerCall: vChannelRegisterCall },
       webpackJsonp: {
         push: (item) => {
           const mods = item && item[1];
@@ -3512,7 +3551,7 @@ function unitTestLyricEngine() {
           }
         }
       },
-      legacyNativeCmder: null
+      legacyNativeCmder: vLegacyCmder
     },
     MutationObserver: function () { this.observe = () => {}; this.disconnect = () => {}; this.takeRecords = () => []; },
     setTimeout: (fn, ms) => {
@@ -3534,31 +3573,49 @@ function unitTestLyricEngine() {
   const LEV = vSandbox.MD3E.LyricEngine;
   LEV.start();
   assert.equal(LEV.getNativeBridgeMode(), 'internal-bridge', 'Expected internal-bridge to be chosen first');
-  // Emit 1 early packet right at startup, then internal bridge goes silent
-  vBridgeReg['audioplayer.PlayProgress']('v_song', 1.0);
-  vNow += 2000; // internal clock turns stale (> 1800ms), playback still running
-  // Mount legacyNativeCmder lazily AFTER initNativeClock() ran
-  vSandbox.window.legacyNativeCmder = {
-    appendRegisterCall: (evt, ns, fn) => { vCmderReg[ns + '.' + evt] = fn; }
-  };
+  // Emit 1 early packet through NCM's Nt websdk slot, then go silent for >1800ms (simulating buffering/track-load)
+  vWebsdkSlots['audioplayer.onPlayProgress']('v_song', 1.0);
+  assert.equal(vNcmProgressSeen, 1, 'Expected NCM Nt PlayProgress listener to receive native tick');
+  vNow += 2000;
   assert.ok(vIntervals.length >= 1, 'Expected start() heartbeat interval');
-  vIntervals[0].fn(); // arms 1500ms fallback check
-  const vFallbackTask = vTimeouts.slice().reverse().find((t) => !t.cleared && t.ms === 1500);
-  assert.ok(vFallbackTask, 'Expected scheduleBridgeFallbackCheck 1500ms timer to be armed');
+  vIntervals[0].fn();
+  const vFallbackTask1 = vTimeouts.slice().reverse().find((t) => !t.cleared && t.ms === 1500);
+  assert.ok(vFallbackTask1, 'Expected scheduleBridgeFallbackCheck 1500ms timer to be armed');
   vNow += 1550;
-  vFallbackTask.fn();
-  assert.equal(typeof vCmderReg['audioplayer.PlayProgress'], 'function', 'Expected lazy legacyNativeCmder PlayProgress fallback binding');
-  // Non-numeric / empty / null PlayState must not latch playback paused
-  vCmderReg['audioplayer.PlayState']('v_song', '', 'resume');
-  vCmderReg['audioplayer.PlayState']('v_song', '', '');
-  vCmderReg['audioplayer.PlayState']('v_song', '', null);
+  vFallbackTask1.fn();
+  // CRITICAL: legacyNativeCmder had empty registerCallMap, so it MUST NOT be called and MUST NOT overwrite NCM's Nt websdk slot!
+  assert.equal(vCmderRegisterCalls, 0, 'Expected empty legacyNativeCmder NOT to be called on NCM 3.x (would clobber NCM Nt websdk slot)');
+  assert.equal(vWebsdkSlots['audioplayer.onPlayProgress'], vNtProgressStub, 'Expected NCM Nt PlayProgress websdk slot to remain intact');
+  assert.equal(vWebsdkSlots['audioplayer.onSeek'], vNtSeekStub, 'Expected NCM Nt Seek websdk slot to remain intact');
+  // NCM's own PlayProgress & Seek still fire normally after buffering finishes
+  vWebsdkSlots['audioplayer.onPlayProgress']('v_song', 5.0);
+  vWebsdkSlots['audioplayer.onSeek']('v_song', 'seek_1', 0, 5.0);
+  assert.equal(vNcmProgressSeen, 2, 'Expected NCM Nt PlayProgress to stay alive (no frozen progress bar)');
+  assert.equal(vNcmSeekSeen, 1, 'Expected NCM Nt Seek to stay alive (no stuck loadingSeekDuration)');
+  // PlayState & Seek payload guards still hold on internal-bridge
+  vWebsdkSlots['audioplayer.onPlayState']('v_song', '', 'resume');
+  vWebsdkSlots['audioplayer.onPlayState']('v_song', '', '');
+  vWebsdkSlots['audioplayer.onPlayState']('v_song', '', null);
   assert.equal(LEV.isPlaybackRunning(), true, 'Expected string/empty/null PlayState payloads not to latch paused');
-  // Advance via cmder PlayProgress, then ensure failed/positionless Seek does not zero clock
-  vCmderReg['audioplayer.PlayProgress']('v_song', 12.5);
-  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 12500) < 50, 'Expected cmder fallback progress to update lyric clock');
-  vCmderReg['audioplayer.Seek']('v_song', 1, 99, 0.0); // code !== 0 must be ignored
-  vCmderReg['audioplayer.Seek']('v_song', 2, 0); // missing posSec must not zero clock
-  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 12500) < 50, 'Expected failed/positionless Seek not to zero clock');
+  vWebsdkSlots['audioplayer.onSeek']('v_song', 1, 99, 0.0);
+  vWebsdkSlots['audioplayer.onSeek']('v_song', 2, 0);
+  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 5000) < 50, 'Expected failed/positionless Seek not to zero clock');
+
+  // Now simulate another plugin already owning legacyNativeCmder's PlayProgress array (while Seek stays on Nt)
+  const otherPluginCb = () => {};
+  vCmderMap['audioplayer.onPlayProgress'] = [otherPluginCb];
+  vChannelRegisterCall('audioplayer.onPlayProgress', (...args) => vCmderMap['audioplayer.onPlayProgress'].forEach((cb) => cb(...args)));
+  vNow += 2200; // Nt silent again because another plugin took PlayProgress
+  vIntervals[0].fn();
+  const vFallbackTask2 = vTimeouts.slice().reverse().find((t) => !t.cleared && t.ms === 1500);
+  assert.ok(vFallbackTask2, 'Expected heartbeat to re-arm fallback check when Nt stays silent');
+  vNow += 1550;
+  vFallbackTask2.fn();
+  assert.equal(vCmderMap['audioplayer.onPlayProgress'].length, 2, 'Expected safe in-place append to already-populated legacyNativeCmder PlayProgress array');
+  assert.equal(vCmderMap['audioplayer.onSeek'], undefined, 'Expected unowned legacyNativeCmder Seek slot NOT to be touched');
+  assert.equal(vWebsdkSlots['audioplayer.onSeek'], vNtSeekStub, 'Expected NCM Nt Seek websdk slot to remain untouched');
+  vWebsdkSlots['audioplayer.onPlayProgress']('v_song', 12.5);
+  assert.ok(Math.abs(LEV.getCurrentTimeMs() - 12500) < 50, 'Expected safe cmder PlayProgress append to update lyric clock');
 
   // Test W: NCM 3.1.44 inner-line childList + className wipe resilience (playing + paused frozen)
   let wNow = 5000;
@@ -5194,6 +5251,35 @@ async function unitTestMotionPlaybarSpecialBg() {
   curCfg.vinylGlass = true;
   notifyStoreState('closed');
   sandbox.MD3E.MotionEngine.syncBodyClasses(curCfg);
+
+  // Mousedown starting on the progress slider and releasing <=6px away on non-interactive footer must NOT swallow mouseup or toggle vinyl
+  notifyStoreState('opened', 'trk_monet', 'classic', 'classic');
+  const sliderTarget = {
+    closest: (sel) => {
+      if (sel === 'footer') return footerEl;
+      if (sel && sel.indexOf('StyledSliderContainer_') !== -1) return {};
+      return null;
+    }
+  };
+  let sliderMouseupStopped = false;
+  const closeBeforeSlider = closeClicks;
+  for (const fn of docListeners.mousedown || []) {
+    fn({ button: 0, clientX: 300, clientY: 642, target: sliderTarget });
+  }
+  for (const fn of docListeners.mouseup || []) {
+    fn({
+      button: 0,
+      clientX: 302,
+      clientY: 645,
+      target: barTarget,
+      stopPropagation: () => { sliderMouseupStopped = true; },
+      stopImmediatePropagation: () => { sliderMouseupStopped = true; },
+      preventDefault: () => { sliderMouseupStopped = true; }
+    });
+  }
+  assert.equal(sliderMouseupStopped, false, 'Expected mouseup after slider mousedown NOT to be swallowed on footer');
+  assert.equal(closeClicks, closeBeforeSlider, 'Expected slider nudge release on footer NOT to toggle vinyl page');
+  notifyStoreState('closed');
 
   console.log('[verify] MotionEngine Keep-Alive takeover, WebGL clean-hook & special-bg yield unit test: PASS');
 }
