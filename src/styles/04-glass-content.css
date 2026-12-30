@@ -18,6 +18,22 @@ body.md3e-glass-theme .cmd-button:not([data-testid*="searchbox"]):not(.prefix-ic
   transform: scale(0.95) !important;
 }
 
+/* Isolate native Vinyl player buttons when Unified Player Glass (vinylGlass) is OFF */
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-footer .cmd-button,
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-header .cmd-button,
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .ButtonWrapper_b9k7ons.cmd-button-surface-pri {
+  transition: none !important;
+}
+
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-footer .cmd-button.unfold-button {
+  border-radius: 8px !important;
+}
+
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-footer .cmd-button:not([data-testid*="searchbox"]):not(.prefix-icon):active,
+body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-header .cmd-button:not([data-testid*="searchbox"]):not(.prefix-icon):active {
+  transform: none !important;
+}
+
 /* Smooth Color Transition for NCM Native Primary Gradient Buttons (No background override so transparent icon buttons stay untouched) */
 body.md3e-glass-theme .ButtonWrapper_b9k7ons.cmd-button-surface-pri {
   transition:
@@ -453,11 +469,12 @@ body.md3e-glass-theme div[class*="CommentTextAreaWrapper_"] [class*="TextAreaWra
   background: transparent !important;
 }
 
-/* Comment Section Headings & Transparent Divider Rows (Global: covers Main-View, Playlist/Album & CommentAreaContainer) */
-body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count,
-body.md3e-glass-theme [class*="CommentList"] .comment-count,
-body.md3e-glass-theme [class*="CommentTabContainer_"] .comment-count,
-body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count:not(.def) {
+/* Comment Section Headings & Transparent Divider Rows (Global: covers Main-View, Playlist/Album & CommentAreaContainer; never touches playbar comment badge) */
+body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count:not(button):not([role="button"]),
+body.md3e-glass-theme [class*="CommentListContainer_"] .comment-count:not(button):not([role="button"]),
+body.md3e-glass-theme [class*="CommentListWrapper_"] .comment-count:not(button):not([role="button"]),
+body.md3e-glass-theme [class*="CommentTabContainer_"] .comment-count:not(button):not([role="button"]),
+body.md3e-glass-theme .RightContainer_r8p6pvv .KeepAliveWrapper_kut5be8 .comment-count:not(.def):not(button):not([role="button"]) {
   display: block !important;
   margin-top: 24px !important;
   margin-bottom: 14px !important;
@@ -466,16 +483,18 @@ body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count:not(.def) {
   line-height: 1.4 !important;
 }
 
-body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count:first-child,
-body.md3e-glass-theme [class*="CommentList"] .comment-count:first-child,
-body.md3e-glass-theme [class*="CommentTabContainer_"] .comment-count:first-child,
-body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count:not(.def):first-child {
+body.md3e-glass-theme [class*="CommentAreaContainer_"] .comment-count:not(button):not([role="button"]):first-child,
+body.md3e-glass-theme [class*="CommentListContainer_"] .comment-count:not(button):not([role="button"]):first-child,
+body.md3e-glass-theme [class*="CommentListWrapper_"] .comment-count:not(button):not([role="button"]):first-child,
+body.md3e-glass-theme [class*="CommentTabContainer_"] .comment-count:not(button):not([role="button"]):first-child,
+body.md3e-glass-theme .RightContainer_r8p6pvv .KeepAliveWrapper_kut5be8 .comment-count:not(.def):not(button):not([role="button"]):first-child {
   margin-top: 8px !important;
 }
 
-body.md3e-glass-theme .RightContainer_r8p6pvv [class*="ButtonWrapper_"] .comment-count,
+body.md3e-glass-theme .RightContainer_r8p6pvv .KeepAliveWrapper_kut5be8 [class*="ButtonWrapper_"] .comment-count,
 body.md3e-glass-theme [class*="CommentAreaContainer_"] [class*="ButtonWrapper_"] .comment-count,
-body.md3e-glass-theme [class*="CommentList"] [class*="ButtonWrapper_"] .comment-count,
+body.md3e-glass-theme [class*="CommentListContainer_"] [class*="ButtonWrapper_"] .comment-count,
+body.md3e-glass-theme [class*="CommentListWrapper_"] [class*="ButtonWrapper_"] .comment-count,
 body.md3e-glass-theme [class*="CommentTabContainer_"] [class*="ButtonWrapper_"] .comment-count {
   display: inline !important;
   margin: 0 !important;
@@ -1736,6 +1755,11 @@ body.md3e-glass-theme.md3e-perf-boost .tbody .tr {
 
 body.md3e-glass-theme.md3e-perf-boost .cmd-button:not(.ButtonWrapper_b9k7ons) {
   transition: transform 180ms ease, background-color 160ms ease !important;
+}
+
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-footer .cmd-button:not(.ButtonWrapper_b9k7ons),
+body.md3e-glass-theme.md3e-perf-boost:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .page-header .cmd-button:not(.ButtonWrapper_b9k7ons) {
+  transition: none !important;
 }
 
 /* Strip card/slab styling from SortHeader_ inside modals (e.g. 收藏到歌单 默认排序 | 常用优先 bar) */

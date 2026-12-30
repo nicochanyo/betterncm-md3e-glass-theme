@@ -526,8 +526,8 @@ function checkRegressionGuards() {
     /\.CommentCardWrapper_ck1ls5x[\s\S]{0,300}background:\s*transparent\s*!important/i.test(contentCss) &&
     /\.CommentCardWrapper_ck1ls5x[\s\S]{0,350}box-shadow:\s*none\s*!important/i.test(contentCss) &&
     !/body\.md3e-glass-theme\.md3e-perf-boost[\s\S]{0,600}\.CommentCardWrapper_ck1ls5x[\s\S]{0,300}box-shadow:\s*\n?\s*0\s+5px/i.test(contentCss) &&
-    /\[class\*="CommentAreaContainer_"\]\s+\.comment-count[\s\S]{0,220}display:\s*block\s*!important/i.test(contentCss) &&
-    /\[class\*="ButtonWrapper_"\]\s+\.comment-count[\s\S]{0,120}display:\s*inline\s*!important/i.test(contentCss) &&
+    /\[class\*="CommentAreaContainer_"\]\s+\.comment-count[\s\S]{0,500}display:\s*block\s*!important/i.test(contentCss) &&
+    /\[class\*="ButtonWrapper_"\]\s+\.comment-count[\s\S]{0,420}display:\s*inline\s*!important/i.test(contentCss) &&
     /md3e-perf-boost:not\(\.md3e-glass-ultra-fast\)\s+(?:div)?\[class\*="CommentTextAreaWrapper_"\]/.test(contentCss) &&
     /\.VinylPageContainer_v1ep2mqc\s+\.CommentCardWrapper_ck1ls5x[\s\S]{0,300}background:\s*transparent\s*!important/i.test(vinylCss) &&
     /\.VinylPageContainer_v1ep2mqc\s+\.CommentCardWrapper_ck1ls5x[\s\S]{0,350}box-shadow:\s*none\s*!important/i.test(vinylCss) &&
@@ -633,14 +633,14 @@ function checkRegressionGuards() {
     'iGPU zero-compromise optimization guards must remain active (pre-baked sidebar frost, GPU-scaled dithered aurora, zero no-op filter RenderSurfaces, non-redundant vinyl playbar blur, and adaptive lyric loop)'
   );
   assert.ok(
-    /body\.md3e-glass-theme\.md3e-perf-boost:not\(\.md3e-glass-deep-frost\):not\(\.md3e-motion-reduced\)[\s\S]{0,400}\.md3e-yrc-word\.is-sung::after[\s\S]{0,200}content:\s*none\s*!important[\s\S]{0,80}display:\s*none\s*!important/i.test(vinylCss) &&
+    /body\.md3e-glass-theme\.md3e-perf-boost\.md3e-vinyl-glass:not\(\.md3e-glass-deep-frost\):not\(\.md3e-motion-reduced\):not\(\.rnp-lyric-page-open\)\s+\.lyric\s+\.line\.current\s+\.md3e-yrc-word\.is-sung::after[^{]*\{[^}]*content:\s*none\s*!important[^}]*display:\s*none\s*!important/i.test(vinylCss) &&
     vinylCss.includes('0 0 12px rgba(255, 255, 255, 0.42)') &&
     vinylCss.includes('.lyric.md3e-clock-driven .line.current:not(.md3e-active)') &&
     vinylCss.includes('.line.md3e-active') &&
     /md3e-perf-boost\.md3e-vinyl-glass[\s\S]{0,1600}will-change:\s*auto\s*!important/i.test(vinylCss) &&
     !playbarCss.includes('steps(180, end)') &&
     playbarCss.includes('contain: layout paint style;') &&
-    /md3e-perf-boost\.md3e-is-playing\s+#page_pc_mini_bar\s+img[\s\S]{0,120}box-shadow:\s*none\s*!important/i.test(playbarCss) &&
+    /md3e-perf-boost\.md3e-is-playing\s+(?:footer:not\(\.page-footer\)\s+)?#page_pc_mini_bar\s+img[\s\S]{0,120}box-shadow:\s*none\s*!important/i.test(playbarCss) &&
     !/md3e-perf-boost:not\(\.md3e-glass-ultra-fast\)[\s\S]{0,200}\[class\*="StyledStickyOper_"\]/i.test(contentCss) &&
     /\[class\*="StyledStickyOper_"\][\s\S]{0,260}contain:\s*layout\s+paint\s+style;/i.test(contentCss) &&
     bgMgrJs.includes('drawDownsampledBlur') &&
@@ -848,7 +848,7 @@ function checkRegressionGuards() {
     bgMgrJs.includes('if (!isPlayerCustomBgAllowed(cfg)) return null;') &&
     playbarCss.includes('md3e-player-native-bg-yield.md3e-vinyl-open') &&
     playbarCss.includes('footer .md3e-flow-beam') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-yrc-clip') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open) .md3e-yrc-clip') &&
     motionJs.includes('rect.top <= 4 && rect.height >= ((window.innerHeight || 600) - 16)') &&
     motionJs.includes('installKeepAliveParkGuard') &&
     motionJs.includes('DRAWER_CFG_KEYS') &&
@@ -884,7 +884,7 @@ function checkRegressionGuards() {
     studioJs.includes('navObsAttached') &&
     vinylCss.includes('.lyric.md3e-clock-driven:not(:hover):not(.md3e-lyric-scrolling)') &&
     vinylCss.includes('body.md3e-glass-theme.md3e-vinyl-glass:not(.rnp-lyric-page-open) .lyric.md3e-lyric-scrolling') &&
-    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield .md3e-lyric-back-btn.is-visible') &&
+    vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open) .md3e-lyric-back-btn.is-visible') &&
     vinylCss.includes('body.md3e-glass-theme.md3e-player-native-bg-yield.md3e-vinyl-glass:not(.rnp-lyric-page-open) .VinylPageContainer_v1ep2mqc [class*="TrackInfoContainer_"]') &&
     !motionJs.includes('playerForceCustomOnSpecial') &&
     !vinylCss.includes('[class*="CoverBackgroundContainer_"] *') &&
@@ -959,7 +959,57 @@ function checkRegressionGuards() {
     lyricJs.includes('hasUlChildList') &&
     lyricJs.includes("stateCode === ''") &&
     vinylCss.includes('#mod_pc_lyric_record .line[data-md3e-active="1"]') &&
-    vinylCss.includes('text-shadow: inherit !important;'),
+    vinylCss.includes('text-shadow: inherit !important;') &&
+    vinylCss.includes('.lyric .line:not(.current):not(.selected):not(.md3e-active):not([data-md3e-active="1"]):not(.md3e-duet-overlap):not([data-md3e-overlap="1"]):hover') &&
+    !playbarCss.includes('contain: strict;') &&
+    playbarCss.includes('contain: layout paint style;') &&
+    playbarCss.includes('min-height: 3px !important;') &&
+    !playbarCss.includes('body.md3e-glass-theme.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode') &&
+    playbarCss.includes('body.md3e-glass-theme.md3e-vinyl-glass.md3e-has-minibar:not(.rnp-lyric-page-open):not(.apb-active) footer.should-hide-under-vinyl-mode') &&
+    studioJs.includes('window.showSaveFilePicker') &&
+    studioJs.includes('bncm.fs.writeFile') &&
+    studioJs.includes('md3e-export-path-hint') &&
+    motionJs.includes('Date.now() - lastPlaybarToggleAt < 420') &&
+    lyricJs.includes('lastWordLoopTickPerf') &&
+    lyricJs.includes('var reachedUl = false;') &&
+    lyricJs.includes('drift <= -350') &&
+    !contentCss.includes('[class*="CommentList"] .comment-count') &&
+    contentCss.includes('[class*="CommentListContainer_"] .comment-count') &&
+    contentCss.includes('body.md3e-glass-theme .RightContainer_r8p6pvv .KeepAliveWrapper_kut5be8 .comment-count:not(.def)') &&
+    !contentCss.includes('body.md3e-glass-theme .RightContainer_r8p6pvv .comment-count') &&
+    !contentCss.includes('body.md3e-glass-theme .page-footer .comment-count') &&
+    playbarCss.includes('html.md3e-glass-active:not(.vinyl-mode):not(.vinyl-mainpage-hidden)') &&
+    playbarCss.includes('body.md3e-glass-theme:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] footer::before') &&
+    playbarCss.includes('footer:not(.page-footer) [class*="StyledSliderContainer_"] .track::after') &&
+    playbarCss.includes('footer:not(.page-footer) [class*="MinibarHoverMask_"]') &&
+    playbarCss.includes('footer:not(.page-footer) .curtime-thumb .cmd-button') &&
+    vinylCss.includes('body:not(.md3e-vinyl-glass) #md3e-player-bg') &&
+    /body\.md3e-glass-theme:not\(\.md3e-vinyl-glass\):not\(\.rnp-lyric-page-open\)\s+\[class\*="VinylPageContainer_"\]\s+\[class\*="VinylPageBarWrapper_"\]\s*\{[^}]*backdrop-filter:\s*none\s*!important/i.test(playbarCss) &&
+    !/\.page-footer[\s\S]{0,120}translate3d\(0,\s*0,\s*0\)/i.test(playbarCss) &&
+    !/VinylPageBarWrapper_[\s\S]{0,120}translate3d\(0,\s*0,\s*0\)/i.test(playbarCss) &&
+    shellCss.includes('html.md3e-glass-active body.md3e-glass-theme:not(.md3e-vinyl-glass).md3e-vinyl-open:not(.rnp-lyric-page-open)') &&
+    shellCss.includes('isolation: auto;') &&
+    animCss.includes('body.md3e-glass-theme:not(.md3e-vinyl-glass).md3e-vinyl-open .cmd-tooltip-animation-show') &&
+    bgMgrJs.includes('#mod_pc_lyric_record, .lyric') &&
+    mainJs.includes('MD3E.LyricEngine.onWindowFocus()') &&
+    motionJs.includes('peekCfg().vinylGlass && MD3E.LyricEngine') &&
+    lyricJs.includes('function onWindowFocus()') &&
+    lyricJs.includes('function teardownLyricUl(ul)') &&
+    lyricJs.includes('function hasClockGraceAuthority()') &&
+    lyricJs.includes('function withSuppressedLyricObserver(fn)') &&
+    lyricJs.includes('updateLineFocusClasses(ul, targetEl)') &&
+    lyricJs.includes('__md3eResetTimer') &&
+    vinylCss.includes('#mod_pc_lyric_record .line,') &&
+    vinylCss.includes('will-change: auto !important;') &&
+    vinylCss.includes('[data-md3e-near="1"]:not(.md3e-active)') &&
+    stripComments(vinylCss).split('\n').every((ln) => {
+      if (!/\.md3e-yrc-line\b|\.lyric\s+\.line\.current\s+\.md3e-yrc-word\b/.test(ln)) return true;
+      return ln.includes('.md3e-vinyl-glass');
+    }) &&
+    bgCss.includes('body.md3e-glass-theme.md3e-vinyl-settled:not(.md3e-vinyl-transitioning):not(.rnp-lyric-page-open) #md3e-bg-stage') &&
+    motionJs.includes('var canCheckDomGeometry =') &&
+    lyricJs.includes('function onVinylGlassChange') &&
+    lyricJs.includes('visibilityResumeTimer'),
     'Must pause WebGL during scroll, toggle body.md3e-scrolling, hint scroll-position on scrollCss_, preserve slim live blur on playbar & sticky bar, preserve perf-boost hover lift, narrow fixed-hash selectors, suspend scroll-time hover paints, disable blur on hidden toast, clamp narrow-window header/search layout, keep stage z-index 990 unconditional and page-header z-index 20, mount drawer controls in .effect-wrapper without shield banner, prefer .vinyl for cover stage, include release.mjs, and include Plugin Store repo/issues links + GPL LICENSE + dist/.betterncm-ignore'
   );
   console.log('[verify] All regression guards: PASS');
@@ -3550,7 +3600,11 @@ function unitTestLyricEngine() {
     classList: makeClassList(['lyric']),
     style: {},
     parentElement: mockHost,
-    addEventListener: () => {},
+    listeners: {},
+    addEventListener: (ev, fn) => {
+      if (!wUl.listeners[ev]) wUl.listeners[ev] = [];
+      wUl.listeners[ev].push(fn);
+    },
     scrollTo: () => {},
     closest: () => null,
     querySelectorAll: (sel) => {
@@ -3630,7 +3684,490 @@ function unitTestLyricEngine() {
   assert.equal(wLine1.classList.contains('current'), true, 'Expected synchronous .current restore while paused');
   assert.equal(wUl.classList.contains('md3e-clock-driven'), true, 'Expected md3e-clock-driven preserved while paused');
 
-  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap + MidLineRehydrateWaapi + SilentBridgeFallback + Ncm3144InnerChildClassResilience): PASS');
+  // Transform-immune scroll bounds (scaled inactive line must compute identical scroll target before & after activation)
+  wReg['audioplayer.PlayState']('w_song', '', 1);
+  wLine1.offsetParent = wUl;
+  wLine1.offsetTop = 420;
+  wLine1.offsetHeight = 80;
+  wLine1.getBoundingClientRect = () => ({ top: 432, bottom: 492.8, height: 60.8 }); // simulated scale(0.76) rect
+  wUl.scrollTop = 0;
+  wUl.clientHeight = 600;
+  wUl.getBoundingClientRect = () => ({ top: 0, bottom: 600, height: 600 });
+  wUl.__md3eLastScrolledLineEl = null;
+  LEW.syncActiveLineFromClock(wUl, { timeMs: 10600, instant: true });
+  const expectedLayoutCenter = Math.max(0, Math.round(420 + 80 / 2 - 600 * 0.36));
+  assert.equal(wUl.scrollTop, expectedLayoutCenter, 'Expected getElementUlBounds to use transform-immune layout offsetTop/offsetHeight instead of scale(0.76) bounding rect');
+
+  // Long-session track change must reset userScrollActive lock so lyrics resume scrolling on next song
+  if (wUl.listeners && wUl.listeners.wheel) {
+    for (const fn of wUl.listeners.wheel) fn({ deltaY: 60 });
+  }
+  wUl.scrollTop = 0;
+  wUl.__md3eLastScrolledLineEl = null;
+  LEW.syncActiveLineFromClock(wUl, { timeMs: 10600, instant: true });
+  assert.equal(wUl.scrollTop, 0, 'Expected wheel gesture to engage userScrollActive lock before track change');
+  LEW.onTrackChange('w_song_next');
+  wUl.__md3eLastScrolledLineEl = null;
+  LEW.syncActiveLineFromClock(wUl, { timeMs: 10600, instant: true });
+  assert.equal(wUl.scrollTop, expectedLayoutCenter, 'Expected onTrackChange to clear userScrollActive lock and restore auto-scroll');
+
+  // Rapid minimize -> restore cycle with transient 0px viewport height must recover active line & scrollTop once layout restores
+  LEW.onVisibilityChange(true);
+  wUl.clientHeight = 0;
+  wLine2.offsetParent = wUl;
+  wLine2.offsetTop = 620;
+  wLine2.offsetHeight = 80;
+  wNow += 12000;
+  wReg['audioplayer.PlayProgress']('w_song_next', 16.5);
+  LEW.onVisibilityChange(false);
+  // Restore viewport height right before deferred wake sync runs
+  wUl.clientHeight = 600;
+  LEW.onVisibilityChange(false);
+  const expectedLine2Center = Math.max(0, Math.round(620 + 80 / 2 - 600 * 0.36));
+  assert.equal(wLine2.classList.contains('md3e-active'), true, 'Expected visibility restore to catch up to line 2 after minimize/restore');
+  assert.equal(wUl.scrollTop, expectedLine2Center, 'Expected visibility restore to snap scrollTop once viewport height recovers from 0');
+
+  // Test G: vinylGlass: false complete isolation & live true -> false teardown
+  {
+    let vgVinylGlass = false;
+    let vgObserveCount = 0;
+    let vgDisconnectCount = 0;
+    const vgReg = {};
+    const vgRemovedListeners = [];
+    const vgBackBtnChildren = [];
+    const vgHost = {
+      querySelector: (sel) => (sel === '.md3e-lyric-back-btn' ? vgBackBtnChildren.find((c) => c.className === 'md3e-lyric-back-btn') || null : null),
+      appendChild: (c) => { c.parentElement = vgHost; c.parentNode = vgHost; vgBackBtnChildren.push(c); return c; },
+      removeChild: (c) => { const idx = vgBackBtnChildren.indexOf(c); if (idx >= 0) vgBackBtnChildren.splice(idx, 1); }
+    };
+    const vgLine = {
+      offsetTop: 400,
+      offsetHeight: 60,
+      classList: makeClassList(['current']),
+      appended: [],
+      attrs: { 'data-time': '10.0' },
+      getAttribute(a) { return this.attrs[a] || null; },
+      setAttribute(a, v) { this.attrs[a] = String(v); },
+      removeAttribute(a) { delete this.attrs[a]; },
+      querySelector(sel) {
+        if (sel === 'p') return { textContent: '測試行' };
+        if (sel === '.md3e-yrc-line') return this.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+        return null;
+      },
+      appendChild(c) { c.parentNode = this; this.appended.push(c); return c; },
+      removeChild(c) { const idx = this.appended.indexOf(c); if (idx >= 0) this.appended.splice(idx, 1); }
+    };
+    const vgOrigScrollTo = () => {};
+    const vgUl = {
+      scrollTop: 0,
+      clientHeight: 460,
+      scrollHeight: 900,
+      parentElement: vgHost,
+      style: { paddingTop: '', paddingBottom: '', cssText: '' },
+      classList: makeClassList(),
+      isConnected: true,
+      scrollTo: vgOrigScrollTo,
+      addEventListener() {},
+      removeEventListener(evt) { vgRemovedListeners.push(evt); },
+      getBoundingClientRect: () => ({ top: 0, height: 460 }),
+      querySelector(sel) { return sel.indexOf('current') !== -1 && vgLine.classList.contains('current') ? vgLine : null; },
+      querySelectorAll(sel) {
+        if (sel.indexOf('md3e-has-yrc') !== -1 || sel.indexOf('data-md3e-has-yrc') !== -1) {
+          return (vgLine.classList.contains('md3e-has-yrc') || vgLine.attrs['data-md3e-has-yrc'] === '1') ? [vgLine] : [];
+        }
+        if (sel.indexOf('md3e-roma-line') !== -1) return [];
+        if (sel.indexOf('line') !== -1) return [vgLine];
+        return [];
+      },
+      removeAttribute() {}
+    };
+    vgLine.parentElement = vgUl;
+    const vgSandbox = {
+      MD3E: { Config: { get: () => ({ vinylGlass: vgVinylGlass }) } },
+      performance: { now: () => 2000 },
+      document: {
+        body: { classList: makeClassList(['md3e-vinyl-open']) },
+        createElement: (tag) => (tag === 'button'
+          ? { type: '', className: '', textContent: '', classList: makeClassList(), setAttribute: () => {}, addEventListener: () => {} }
+          : (tag === 'span' ? makeSpan() : makeDiv())),
+        getElementById: (id) => (id === 'mod_pc_lyric_record' ? vgUl : null),
+        querySelector: () => null,
+        addEventListener: () => {}
+      },
+      window: {
+        __MD3E_DEMO_YRC__: '[10000,1500](10000,700,0)測試(10700,800,0)行',
+        addEventListener: () => {},
+        legacyNativeCmder: {
+          appendRegisterCall: (evt, ns, fn) => { vgReg[ns + '.' + evt] = fn; }
+        }
+      },
+      MutationObserver: function () {
+        this.observe = () => { vgObserveCount++; };
+        this.disconnect = () => { vgDisconnectCount++; };
+        this.takeRecords = () => [];
+      },
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+      setInterval: () => 0
+    };
+    vm.runInNewContext(code, vgSandbox);
+    const LEVG = vgSandbox.MD3E.LyricEngine;
+    LEVG.start();
+    LEVG.prepareForVinylOpen();
+    LEVG.onVinylOpening();
+    LEVG.scanNow();
+    LEVG.onLyricDataChange();
+    LEVG.restoreLyricInstant(vgUl);
+    LEVG.onTrackChange('vg_track_2');
+    LEVG.onStageOptionsChange();
+    assert.equal(vgObserveCount, 0, 'Expected vinylGlass:false NOT to attach any MutationObserver');
+    assert.equal(vgLine.appended.length, 0, 'Expected vinylGlass:false NOT to inject YRC nodes');
+    assert.equal(vgUl.classList.contains('md3e-lyric-positioned'), false, 'Expected vinylGlass:false NOT to add md3e-lyric-positioned');
+    assert.equal(Boolean(vgUl.__md3eScrollPatched), false, 'Expected vinylGlass:false NOT to patch scroll');
+    assert.equal(vgUl.scrollTo, vgOrigScrollTo, 'Expected vinylGlass:false to leave ul.scrollTo untouched');
+
+    vgVinylGlass = true;
+    LEVG.onVinylGlassChange(true);
+    assert.ok(vgObserveCount > 0, 'Expected toggling vinylGlass true to attach observers');
+    assert.equal(vgUl.__md3eScrollPatched, true, 'Expected toggling vinylGlass true to patch scroll');
+    assert.equal(vgLine.classList.contains('md3e-has-yrc'), true, 'Expected toggling vinylGlass true to hydrate YRC');
+    assert.equal(vgUl.classList.contains('md3e-lyric-positioned'), true, 'Expected toggling vinylGlass true to mark positioned');
+    assert.ok(vgUl.style.paddingTop.length > 0, 'Expected toggling vinylGlass true to inject paddingTop');
+    assert.equal(vgBackBtnChildren.length, 1, 'Expected toggling vinylGlass true to mount back button');
+
+    vgVinylGlass = false;
+    LEVG.onVinylGlassChange(false);
+    assert.ok(vgDisconnectCount > 0, 'Expected toggling vinylGlass false to disconnect observers');
+    assert.equal(vgUl.__md3eScrollPatched, false, 'Expected teardown to clear __md3eScrollPatched');
+    assert.equal(vgUl.scrollTo, vgOrigScrollTo, 'Expected teardown to restore original ul.scrollTo');
+    assert.equal(vgLine.appended.length, 0, 'Expected teardown to strip .md3e-yrc-line nodes');
+    assert.equal(vgLine.classList.contains('md3e-has-yrc'), false, 'Expected teardown to strip md3e-has-yrc');
+    assert.equal(vgLine.classList.contains('md3e-active'), false, 'Expected teardown to strip md3e-active');
+    assert.equal(vgUl.classList.contains('md3e-clock-driven'), false, 'Expected teardown to strip md3e-clock-driven');
+    assert.equal(vgUl.classList.contains('md3e-lyric-positioned'), false, 'Expected teardown to strip md3e-lyric-positioned');
+    assert.equal(vgUl.style.paddingTop, '', 'Expected teardown to clear injected paddingTop');
+    assert.equal(vgBackBtnChildren.length, 0, 'Expected teardown to remove back button');
+    assert.ok(vgRemovedListeners.includes('wheel') && vgRemovedListeners.includes('scroll'), 'Expected teardown to remove scroll listeners');
+  }
+
+  // Test H: Next-line transition hydration recompute, healthy onWindowFocus, and mid-glide scrollHeight/childList guards
+  {
+    let trNow = 1000;
+    let trRafQueue = [];
+    let trNextRafId = 1;
+    let trUlChildCb = null;
+    const trReg = {};
+    const trLine1 = {
+      offsetTop: 810,
+      offsetHeight: 60,
+      classList: makeClassList(['current']),
+      appended: [],
+      attrs: { 'data-time': '15.0' },
+      getAttribute(a) { return this.attrs[a] || null; },
+      setAttribute(a, v) { this.attrs[a] = String(v); },
+      removeAttribute(a) { delete this.attrs[a]; },
+      querySelector(sel) {
+        if (sel === 'p') return { textContent: '第一行' };
+        if (sel === '.md3e-yrc-line') return this.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+        return null;
+      },
+      appendChild(c) { c.parentNode = this; this.appended.push(c); return c; }
+    };
+    const trLine2 = {
+      offsetTop: 950,
+      offsetHeight: 40,
+      classList: makeClassList(),
+      appended: [],
+      attrs: { 'data-time': '20.0' },
+      getAttribute(a) { return this.attrs[a] || null; },
+      setAttribute(a, v) { this.attrs[a] = String(v); },
+      removeAttribute(a) { delete this.attrs[a]; },
+      querySelector(sel) {
+        if (sel === 'p') return { textContent: '第二行' };
+        if (sel === '.md3e-yrc-line') return this.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+        return null;
+      },
+      appendChild(c) {
+        c.parentNode = this;
+        this.appended.push(c);
+        if (c.className === 'md3e-yrc-line') {
+          this.offsetHeight = 96; // Simulate wrapped YRC line expanding on activation hydration
+          trUl.scrollHeight = 1400;
+        }
+        return c;
+      }
+    };
+    const trUl = {
+      scrollTop: 0,
+      clientHeight: 460,
+      scrollHeight: 1344,
+      parentElement: mockHost,
+      style: { paddingTop: '210px', paddingBottom: '230px', cssText: 'padding: 210px 0px 230px;' },
+      classList: makeClassList(),
+      isConnected: true,
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel.indexOf('current') !== -1) return trLine2.classList.contains('current') ? trLine2 : trLine1;
+        return null;
+      },
+      querySelectorAll(sel) {
+        if (sel.indexOf('md3e-has-yrc') !== -1) {
+          return [trLine1, trLine2].filter((l) => l.classList.contains('md3e-has-yrc'));
+        }
+        if (sel.indexOf('line') !== -1) return [trLine1, trLine2];
+        return [];
+      },
+      scrollTo() {}
+    };
+    trLine1.parentElement = trUl;
+    trLine2.parentElement = trUl;
+    const trSandbox = {
+      MD3E: {},
+      performance: { now: () => trNow },
+      document: {
+        hidden: false,
+        body: { classList: makeClassList(['md3e-vinyl-open']) },
+        createElement: (tag) => (tag === 'button'
+          ? { type: '', className: '', textContent: '', classList: makeClassList(), setAttribute: () => {}, addEventListener: () => {} }
+          : (tag === 'span' ? makeSpan() : makeDiv())),
+        getElementById: (id) => (id === 'mod_pc_lyric_record' ? trUl : null),
+        querySelector: () => null,
+        addEventListener: () => {}
+      },
+      window: {
+        __MD3E_DEMO_YRC__: '[15000,1500](15000,700,0)第(15700,800,0)一行\n[20000,1500](20000,700,0)第(20700,800,0)二行',
+        addEventListener: () => {},
+        legacyNativeCmder: {
+          appendRegisterCall: (evt, ns, fn) => { trReg[ns + '.' + evt] = fn; }
+        }
+      },
+      MutationObserver: function (cb) {
+        this.observe = (target, opts) => {
+          if (target === trUl && opts && opts.childList) trUlChildCb = cb;
+        };
+        this.disconnect = () => {};
+        this.takeRecords = () => [];
+      },
+      requestAnimationFrame: (cb) => {
+        const id = trNextRafId++;
+        trRafQueue.push({ id, cb });
+        return id;
+      },
+      cancelAnimationFrame: (id) => {
+        trRafQueue = trRafQueue.filter((item) => item.id !== id);
+      },
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+      setInterval: () => 0
+    };
+    vm.runInNewContext(code, trSandbox);
+    const LETR = trSandbox.MD3E.LyricEngine;
+    LETR.start();
+    // Strip line2 hydration to simulate a late/unhydrated line expanding when activated
+    trLine2.appended.length = 0;
+    trLine2.__md3eYrcWords = null;
+    trLine2.__md3eYrcSig = '';
+    trLine2.offsetHeight = 40;
+    trUl.scrollHeight = 1344;
+    trReg['audioplayer.PlayProgress']('tr_track_1', 15.10);
+    // Drain opening rAFs
+    trRafQueue = [];
+    trNow += 1500;
+    const glideCalls = [];
+    const origGlideTo = trUl.__md3eGlideTo;
+    trUl.__md3eGlideTo = function (toTop, dur, force) {
+      glideCalls.push({ toTop, dur, force });
+      return origGlideTo.call(this, toTop, dur, force);
+    };
+    trReg['audioplayer.PlayProgress']('tr_track_1', 20.10);
+    assert.equal(trLine2.classList.contains('current'), true, 'Expected line 2 active on transition');
+    assert.equal(trLine2.offsetHeight, 96, 'Expected line 2 hydrated and expanded during transition');
+    const expectedPostHydrateTop = Math.max(0, Math.round(950 + 96 / 2 - 460 * 0.36));
+    assert.equal(glideCalls.length, 1, 'Expected single glide call on line 2 transition');
+    assert.equal(glideCalls[0].toTop, expectedPostHydrateTop, 'Expected glide target recomputed after hydration height change');
+    assert.equal(trUl.__md3eIsGliding, true, 'Expected glide active after line 2 transition');
+
+    // Fire hasUlChildList mutation + rAF while gliding: must NOT start a second glide
+    if (typeof trUlChildCb === 'function') {
+      const prevCount = trRafQueue.length;
+      trUlChildCb([{ type: 'childList', target: trUl, addedNodes: [{}], removedNodes: [] }]);
+      const childRafs = trRafQueue.splice(prevCount);
+      for (const item of childRafs) {
+        if (typeof item.cb === 'function') item.cb();
+      }
+    }
+    assert.equal(glideCalls.length, 1, 'Expected hasUlChildList rAF NOT to re-glide mid-glide');
+
+    // Simulate a healthy word loop tick then window focus: must NOT cancel glide or clear lastScrolledLineEl
+    trNow += 40;
+    const scrollBeforeFocus = trUl.scrollTop;
+    LETR.onWindowFocus();
+    assert.equal(trUl.__md3eIsGliding, true, 'Expected healthy onWindowFocus NOT to cancel active glide');
+    assert.equal(trUl.__md3eLastScrolledLineEl, trLine2, 'Expected healthy onWindowFocus NOT to clear __md3eLastScrolledLineEl');
+    assert.equal(trUl.scrollTop, scrollBeforeFocus, 'Expected healthy onWindowFocus NOT to snap scrollTop');
+
+    // Simulate scrollHeight jump inside the 900ms post-glide cooldown after glide finishes: must NOT re-glide
+    trUl.__md3eCancelScroll();
+    trNow += 550;
+    trUl.scrollHeight = 1650;
+    const wordRafs = trRafQueue.splice(0);
+    for (const item of wordRafs) {
+      if (typeof item.cb === 'function') item.cb();
+    }
+    assert.equal(glideCalls.length, 1, 'Expected scrollHeight self-heal to stay suppressed during 900ms post-glide cooldown');
+  }
+
+  // Test I: TransitionFlickerHardening (clearAllWordStates data-md3e-active, 4s grace authority, recovered curIdx hysteresis, targetEl priority & reset timer cancel)
+  {
+    let fhNow = 1000;
+    let fhObsCb = null;
+    let fhClearedTimers = [];
+    let fhTimerSeq = 10;
+    const fhReg = {};
+    const makeFhLine = (dtStr, topPx, text, initCls) => {
+      const attrs = { 'data-time': dtStr };
+      const node = {
+        offsetTop: topPx,
+        offsetHeight: 60,
+        isConnected: true,
+        classList: makeClassList(initCls || ['line']),
+        appended: [],
+        getAttribute: (a) => (Object.prototype.hasOwnProperty.call(attrs, a) ? attrs[a] : null),
+        setAttribute: (a, v) => { attrs[a] = String(v); },
+        removeAttribute: (a) => { delete attrs[a]; },
+        querySelector: (sel) => {
+          if (sel === 'p') return { textContent: text };
+          if (sel === '.md3e-yrc-line') return node.appended.find((c) => c.className === 'md3e-yrc-line') || null;
+          return null;
+        },
+        appendChild: (c) => { c.parentNode = node; node.appended.push(c); return c; },
+        removeChild: (c) => { const idx = node.appended.indexOf(c); if (idx !== -1) node.appended.splice(idx, 1); },
+        closest: () => null
+      };
+      return node;
+    };
+    const fhLine0 = makeFhLine('10.0', 200, '第一句', ['line', 'current']);
+    const fhLine1 = makeFhLine('15.0', 300, '第二句', ['line']);
+    const fhLine2 = makeFhLine('20.0', 400, '第三句', ['line']);
+    const fhLines = [fhLine0, fhLine1, fhLine2];
+    const fhUl = {
+      scrollTop: 0,
+      clientHeight: 460,
+      scrollHeight: 900,
+      isConnected: true,
+      children: fhLines,
+      parentElement: mockHost,
+      style: { paddingTop: '210px', paddingBottom: '230px', cssText: 'padding: 210px 0px 230px;' },
+      classList: makeClassList(['lyric']),
+      addEventListener: () => {},
+      querySelector: (sel) => (sel.indexOf('current') !== -1 ? (fhLines.find((l) => l.classList.contains('current')) || null) : null),
+      querySelectorAll: (sel) => {
+        if (sel.indexOf('selected') !== -1) return [];
+        if (sel.indexOf('has-yrc') !== -1) return fhLines.filter((l) => l.classList.contains('md3e-has-yrc'));
+        if (sel.indexOf('line') !== -1) return fhLines;
+        return [];
+      },
+      scrollTo: () => {}
+    };
+    fhLine0.parentElement = fhUl;
+    fhLine1.parentElement = fhUl;
+    fhLine2.parentElement = fhUl;
+    const fhSandbox = {
+      MD3E: { Config: { peek: () => ({ vinylGlass: true, perfBoost: true, motionIntensity: 'expressive' }) } },
+      performance: { now: () => fhNow },
+      document: {
+        hidden: false,
+        body: { classList: makeClassList(['md3e-vinyl-open', 'md3e-is-playing']) },
+        createElement: (tag) => (tag === 'button'
+          ? { type: '', className: '', textContent: '', classList: makeClassList(), setAttribute: () => {}, addEventListener: () => {} }
+          : (tag === 'span' ? makeSpan() : makeDiv())),
+        getElementById: (id) => (id === 'mod_pc_lyric_record' ? fhUl : null),
+        querySelector: () => null,
+        addEventListener: () => {}
+      },
+      window: {
+        __MD3E_DEMO_YRC__: '[10000,2000](10000,1000,0)第一句\n[15000,2000](15000,1000,0)第二句\n[20000,2000](20000,1000,0)第三句',
+        addEventListener: () => {},
+        legacyNativeCmder: { appendRegisterCall: (evt, ns, fn) => { fhReg[ns + '.' + evt] = fn; } }
+      },
+      MutationObserver: function (cb) {
+        this.observe = (target, opts) => {
+          if (target === fhUl && opts && opts.subtree) fhObsCb = cb;
+        };
+        this.disconnect = () => {};
+        this.takeRecords = () => [];
+      },
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      setTimeout: () => fhTimerSeq++,
+      clearTimeout: (id) => { fhClearedTimers.push(id); },
+      setInterval: () => 0
+    };
+    vm.runInNewContext(code, fhSandbox);
+    const LEFH = fhSandbox.MD3E.LyricEngine;
+    LEFH.start();
+    fhReg['audioplayer.PlayProgress']('fh_song', 10.2);
+    assert.equal(fhLine0.getAttribute('data-md3e-active'), '1', 'Expected line 0 active initially');
+
+    // 1) Seek jump invokes clearAllWordStates which must strip data-md3e-active from old line 0
+    fhNow += 1000;
+    fhReg['audioplayer.Seek']('fh_song', 0, 0, 15.2);
+    assert.equal(fhLine0.getAttribute('data-md3e-active'), null, 'Expected clearAllWordStates/seek to strip stale data-md3e-active from line 0');
+    assert.equal(fhLine1.getAttribute('data-md3e-active'), '1', 'Expected line 1 active after seek');
+    assert.ok(fhLine0.__md3eResetTimer, 'Expected leaving line 0 to record __md3eResetTimer');
+
+    // 2) Stale data-md3e-active on earlier line 0 must NOT hijack syncActiveLineFromClock targetEl (line 1)
+    fhLine0.setAttribute('data-md3e-active', '1');
+    fhLine0.classList.add('current');
+    LEFH.syncActiveLineFromClock(fhUl, { timeMs: 15500, instant: false, checkStray: true });
+    assert.equal(fhLine0.getAttribute('data-md3e-active'), null, 'Expected stray data-md3e-active on line 0 to be cleared');
+    assert.equal(fhLine1.classList.contains('md3e-active'), true, 'Expected targetEl (line 1) to stay active');
+
+    // 3) Advance to line 2 then reset __md3eClockIdx = -1 (simulating hasUlChildList) and feed slight backward jitter (<750ms): must NOT snap back to line 1
+    fhNow += 100;
+    fhReg['audioplayer.PlayProgress']('fh_song', 20.1);
+    assert.equal(fhLine2.classList.contains('md3e-active'), true, 'Expected line 2 active');
+    const prevResetTimer = fhLine1.__md3eResetTimer;
+    fhUl.__md3eClockIdx = -1;
+    fhNow += 120;
+    LEFH.syncActiveLineFromClock(fhUl, { timeMs: 19600, instant: false });
+    assert.equal(fhLine2.classList.contains('md3e-active'), true, 'Expected recovered curIdx hysteresis to keep line 2 active against backward jitter');
+    assert.equal(fhLine1.classList.contains('md3e-active'), false, 'Expected line 1 NOT to bounce active');
+
+    // 4) While paused after >1800ms, hasClockGraceAuthority() keeps md3e-clock-driven AND synchronously repairs premature NCM .current
+    LEFH.onPlayingStateChange(1);
+    fhNow += 2500; // past 1800ms live window while paused
+    assert.equal(LEFH.isLiveClockActive(), false, 'Expected live clock to be past 1800ms window while paused');
+    fhLine2.classList.remove('current', 'md3e-active');
+    fhLine1.classList.add('current');
+    assert.equal(typeof fhObsCb, 'function', 'Expected subtree lyricObserver bound');
+    fhObsCb([{ type: 'attributes', target: fhLine1, attributeName: 'class' }]);
+    assert.equal(fhUl.classList.contains('md3e-clock-driven'), true, 'Expected paused clock grace authority to keep md3e-clock-driven');
+    assert.equal(fhLine2.classList.contains('md3e-active'), true, 'Expected synchronous repair of line 2 active state while paused');
+    assert.equal(fhLine1.classList.contains('current'), false, 'Expected premature NCM .current on line 1 cleared synchronously while paused');
+
+    // While playing inside live window, lyricObserver synchronously repairs premature NCM .current without dropping md3e-clock-driven
+    LEFH.onPlayingStateChange(2);
+    fhNow += 300;
+    fhReg['audioplayer.PlayProgress']('fh_song', 20.3);
+    fhLine2.classList.remove('current', 'md3e-active');
+    fhLine1.classList.add('current');
+    fhObsCb([{ type: 'attributes', target: fhLine1, attributeName: 'class' }]);
+    assert.equal(fhUl.classList.contains('md3e-clock-driven'), true, 'Expected live playback to keep md3e-clock-driven');
+    assert.equal(fhLine2.classList.contains('md3e-active'), true, 'Expected synchronous repair of line 2 active state while playing');
+    assert.equal(fhLine1.classList.contains('current'), false, 'Expected premature NCM .current on line 1 cleared synchronously while playing');
+
+    // 5) Re-activating leaving line 1 before 700ms via seek cancels its pending __md3eResetTimer
+    fhLine1.__md3eResetTimer = prevResetTimer || 999;
+    fhNow += 100;
+    fhReg['audioplayer.Seek']('fh_song', 0, 0, 15.2);
+    assert.ok(fhClearedTimers.includes(prevResetTimer || 999), 'Expected re-activation/clear to cancel pending __md3eResetTimer');
+    assert.equal(fhLine1.__md3eResetTimer, null, 'Expected __md3eResetTimer nulled after cancellation');
+  }
+
+  console.log('[verify] LyricEngine unit tests (YRC + Playing===2 + Nt Bridge + Pause freeze + Tab padding race + Zero teleport + Lead-in & 60fps + ProgressStream & Zero-grey + TrackSwitch + RapidToggle + StaleTail & Recenter + UserOffset + HysteresisScroll + ReactClassResilience + WaapiZeroPaintSweep + ColdStartPausedZeroTwitch + StallAndFlickerGuards + EndOfLineZeroTwitch + AmllTtmlDuetBgRomaji + SeekStaleGuard + DuetBgOverlap + MidLineRehydrateWaapi + SilentBridgeFallback + Ncm3144InnerChildClassResilience + TransformImmuneBoundsAndTrackReset + MinimizeRestoreResync + VinylGlassIsolationTeardown + TransitionHydrateRecomputeFocusGuard + TransitionFlickerHardening): PASS');
 }
 
 function unitTestCoverTracker() {
@@ -4434,14 +4971,35 @@ async function unitTestMotionPlaybarSpecialBg() {
   vinylNullQuery = false;
 
   // Part 1: Special-bg Keep-Alive collapse & park (ZERO unmount clicks, synchronous WAAPI slide, videos paused cleanly)
+  const coverBarTarget = {
+    closest: (sel) => {
+      if (sel === 'footer') return footerEl;
+      if (sel && (sel.indexOf('miniVinylWrapper') !== -1 || sel.indexOf('tid_btn_pc_minibar_vinyl') !== -1)) return coverTriggerEl;
+      return null;
+    }
+  };
   for (const fn of docListeners.mousedown || []) {
-    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget });
+    fn({ button: 0, clientX: 48, clientY: 680, target: coverBarTarget });
   }
   for (const fn of docListeners.mouseup || []) {
-    fn({ button: 0, clientX: 200, clientY: 680, target: barTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
+    fn({ button: 0, clientX: 48, clientY: 680, target: coverBarTarget, stopPropagation: () => {}, stopImmediatePropagation: () => {}, preventDefault: () => {} });
   }
+  // Browser always fires a click immediately after mouseup on the same cover element; it MUST NOT re-expand the just-collapsed stage
+  let clickStopped = false;
+  for (const fn of docListeners.click || []) {
+    fn({
+      button: 0,
+      clientX: 48,
+      clientY: 680,
+      target: coverBarTarget,
+      stopPropagation: () => { clickStopped = true; },
+      stopImmediatePropagation: () => { clickStopped = true; },
+      preventDefault: () => {}
+    });
+  }
+  assert.equal(clickStopped, true, 'Expected trailing click after cover mouseup collapse to be intercepted');
   assert.equal(closeClicks, 0, 'Expected special-bg collapse to use Keep-Alive slide-down instead of native close/unmount');
-  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), true);
+  assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), true, 'Expected trailing click NOT to immediately re-expand Keep-Alive stage');
   assert.equal(bodyClassList.contains('vinyl-mode'), false, 'Expected Keep-Alive collapse to temporarily restore playbar main-page mode');
   assert.equal(htmlClassList.contains('vinyl-mainpage-hidden'), false, 'Expected Keep-Alive collapse to restore main shell visibility');
   assert.equal(keepAliveAnims.length, 1, 'Expected Keep-Alive collapse to drive GPU WAAPI slide animation');
@@ -4608,6 +5166,17 @@ async function unitTestMotionPlaybarSpecialBg() {
   mockTimers.clear();
   assert.equal(bodyClassList.contains('md3e-player-native-bg-yield'), true, 'Expected special-bg theme to always auto-yield safely even when cover-mesh is selected');
   assert.equal(bodyClassList.contains('md3e-stage-keepalive-hidden'), false, 'Expected no leaked md3e-stage-keepalive-hidden class');
+
+  // Window minimize (document.hidden = true, innerHeight = 0) must NOT falsely clear md3e-vinyl-open or fire onVinylClosing
+  const closingBeforeMin = onVinylClosingCalls;
+  const origInnerHeight = sandbox.window.innerHeight;
+  sandbox.document.hidden = true;
+  sandbox.window.innerHeight = 0;
+  assert.equal(sandbox.MD3E.MotionEngine.detectVinylOpen(), true, 'Expected minimized window with Redux pageState=opened to keep vinyl state open');
+  assert.equal(bodyClassList.contains('md3e-vinyl-open'), true, 'Expected minimized window NOT to drop md3e-vinyl-open');
+  assert.equal(onVinylClosingCalls, closingBeforeMin, 'Expected minimized window NOT to trigger LyricEngine.onVinylClosing');
+  sandbox.document.hidden = false;
+  sandbox.window.innerHeight = origInnerHeight;
 
   // Toggling vinylGlass:false while collapsed in Keep-Alive must exit Keep-Alive and trigger native close
   for (const fn of docListeners.mousedown || []) {

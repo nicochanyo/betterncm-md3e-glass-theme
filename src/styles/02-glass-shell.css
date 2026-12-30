@@ -9,6 +9,13 @@ html.md3e-glass-active body.md3e-glass-theme {
   isolation: isolate;
 }
 
+/* Keep an opaque backing & neutral isolation when native Vinyl player is open with vinylGlass OFF */
+html.md3e-glass-active body.md3e-glass-theme:not(.md3e-vinyl-glass).md3e-vinyl-open:not(.rnp-lyric-page-open),
+html.md3e-glass-active body.md3e-glass-theme:not(.md3e-vinyl-glass).vinyl-mode:not(.rnp-lyric-page-open) {
+  background: rgb(var(--md3e-surface-lowest-rgb)) !important;
+  isolation: auto;
+}
+
 html.md3e-glass-active #root {
   position: relative;
   z-index: 1;

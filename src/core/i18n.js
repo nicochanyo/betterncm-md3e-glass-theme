@@ -173,6 +173,7 @@ MD3E.I18n = (function () {
       'motion.rippleDesc': '點擊按鈕與導覽項目時顯示回饋波紋',
       'motion.exportBtn': '匯出設定',
       'motion.importBtn': '匯入設定',
+      'motion.exportPathHint': '最近匯出路徑：{path}',
 
       'toast.removedImg': '已移除背景圖片',
       'toast.selectImageFile': '請選擇圖片格式檔案',
@@ -186,6 +187,7 @@ MD3E.I18n = (function () {
       'toast.imported': '已匯入設定',
       'toast.importFailed': '設定檔格式無效，匯入失敗',
       'toast.exportedFile': '已匯出設定檔 {filename}',
+      'toast.exportedPath': '已匯出設定檔至：{path}',
 
       'lyric.backAria': '回到正在播放的歌詞',
       'lyric.backBtn': '↺ 回到正在播放',
@@ -395,6 +397,7 @@ MD3E.I18n = (function () {
       'motion.rippleDesc': '点击按钮与导航项目时显示反馈波纹',
       'motion.exportBtn': '导出配置',
       'motion.importBtn': '导入配置',
+      'motion.exportPathHint': '最近导出路径：{path}',
 
       'toast.removedImg': '已移除背景图片',
       'toast.selectImageFile': '请选择图片格式文件',
@@ -408,6 +411,7 @@ MD3E.I18n = (function () {
       'toast.imported': '已导入配置',
       'toast.importFailed': '配置文件格式无效，导入失败',
       'toast.exportedFile': '已导出配置文件 {filename}',
+      'toast.exportedPath': '已导出配置文件至：{path}',
 
       'lyric.backAria': '回到正在播放的歌词',
       'lyric.backBtn': '↺ 回到正在播放',
@@ -617,6 +621,7 @@ MD3E.I18n = (function () {
       'motion.rippleDesc': 'Display tactile ripple feedback on buttons and nav items',
       'motion.exportBtn': 'Export JSON',
       'motion.importBtn': 'Import JSON',
+      'motion.exportPathHint': 'Last exported: {path}',
 
       'toast.removedImg': 'Background image removed',
       'toast.selectImageFile': 'Please select a valid image file',
@@ -630,6 +635,7 @@ MD3E.I18n = (function () {
       'toast.imported': 'Settings imported',
       'toast.importFailed': 'Invalid config file format',
       'toast.exportedFile': 'Exported {filename}',
+      'toast.exportedPath': 'Exported config to: {path}',
 
       'lyric.backAria': 'Back to currently playing lyrics',
       'lyric.backBtn': '↺ Back to Playing',

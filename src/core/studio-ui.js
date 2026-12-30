@@ -579,6 +579,7 @@ MD3E.StudioUI = (function () {
               '<button type="button" class="md3e-btn" id="md3e-export-btn">' + escapeHtml(t('motion.exportBtn')) + '</button>' +
               '<button type="button" class="md3e-btn" id="md3e-import-btn">' + escapeHtml(t('motion.importBtn')) + '</button>' +
             '</div>' +
+            '<div class="md3e-export-path-hint" id="md3e-export-path-hint" style="display:none;margin-top:8px;font-size:11px;line-height:1.45;opacity:0.78;word-break:break-all;user-select:text;"></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -799,15 +800,7 @@ MD3E.StudioUI = (function () {
     if (exportBtn) {
       exportBtn.addEventListener('click', function () {
         var json = MD3E.Config.exportJson();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(json).then(function () {
-            showToast(t('toast.copiedJson'));
-          }).catch(function () {
-            downloadText('md3e-glass-config.json', json);
-          });
-        } else {
-          downloadText('md3e-glass-config.json', json);
-        }
+        exportConfigFile('md3e-glass-config.json', json);
       });
     }
 
@@ -842,13 +835,90 @@ MD3E.StudioUI = (function () {
     }
   }
 
+  function showExportPathHint(savedPath) {
+    if (!panelEl || !savedPath) return;
+    var hintEl = panelEl.querySelector('#md3e-export-path-hint');
+    if (!hintEl) return;
+    hintEl.textContent = t('motion.exportPathHint', { path: savedPath });
+    hintEl.style.display = 'block';
+  }
+
+  async function exportConfigFile(filename, text) {
+    // 1. Native Save As dialog (Chromium 86+): lets the user choose exact directory & filename
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        var handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{
+            description: 'JSON Config',
+            accept: { 'application/json': ['.json'] }
+          }]
+        });
+        var writable = await handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+        var pickedName = (handle && handle.name) ? handle.name : filename;
+        showExportPathHint(pickedName);
+        showToast(t('toast.exportedFile', { filename: pickedName }));
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+
+    // 2. BetterNCM native filesystem write: guaranteed real file on disk with visible full path
+    var bncm = (typeof betterncm !== 'undefined' && betterncm) || window.betterncm;
+    if (bncm && bncm.fs && typeof bncm.fs.writeFile === 'function') {
+      try {
+        var relDir = 'md3e-glass-theme';
+        var relPath = relDir + '/' + filename;
+        if (typeof bncm.fs.exists === 'function' && typeof bncm.fs.mkdir === 'function') {
+          var dirExists = await bncm.fs.exists(relDir);
+          if (!dirExists) {
+            await bncm.fs.mkdir(relDir);
+          }
+        }
+        await bncm.fs.writeFile(relPath, text);
+        var fullPath = relPath;
+        if (bncm.app && typeof bncm.app.getDataPath === 'function') {
+          try {
+            var baseDir = await bncm.app.getDataPath();
+            if (baseDir) {
+              var cleanBase = String(baseDir).replace(/[\\/]+$/, '');
+              fullPath = cleanBase + '\\' + relDir + '\\' + filename;
+            }
+          } catch (dpErr) {}
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        showExportPathHint(fullPath);
+        showToast(t('toast.exportedPath', { path: fullPath }));
+        return;
+      } catch (fsErr) {}
+    }
+
+    // 3. Fallback: mounted anchor download + clipboard copy
+    downloadText(filename, text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () {});
+    }
+  }
+
   function downloadText(filename, text) {
     var blob = new Blob([text], { type: 'application/json' });
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    var url = URL.createObjectURL(blob);
+    a.href = url;
     a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    setTimeout(function () {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 2000);
+    showExportPathHint(filename);
     showToast(t('toast.exportedFile', { filename: filename }));
   }
 

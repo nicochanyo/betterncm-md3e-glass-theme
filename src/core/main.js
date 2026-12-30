@@ -389,6 +389,12 @@
         applyBodyConfigFlags(cfg);
         MD3E.MotionEngine.syncBodyClasses(cfg);
         MD3E.MotionEngine.syncAppleMusicPlayer(MD3E.CoverTracker.getState().highResCover);
+        if (remaining.indexOf('vinylGlass') !== -1) {
+          if (typeof MD3E.MotionEngine.syncPlaybarAndFab === 'function') MD3E.MotionEngine.syncPlaybarAndFab();
+          if (MD3E.LyricEngine && typeof MD3E.LyricEngine.onVinylGlassChange === 'function') {
+            MD3E.LyricEngine.onVinylGlassChange(cfg.vinylGlass);
+          }
+        }
       }
 
       scheduleApplyThemeState();
@@ -412,6 +418,9 @@
     function syncVisibilityState() {
       var isHidden = Boolean(document.hidden);
       toggleBodyClassIfNeeded('md3e-page-hidden', isHidden);
+      if (!isHidden && MD3E.MotionEngine && typeof MD3E.MotionEngine.detectVinylOpen === 'function') {
+        MD3E.MotionEngine.detectVinylOpen();
+      }
       if (MD3E.LyricEngine && typeof MD3E.LyricEngine.onVisibilityChange === 'function') {
         MD3E.LyricEngine.onVisibilityChange(isHidden);
       }
@@ -437,6 +446,18 @@
       toggleBodyClassIfNeeded('md3e-window-unfocused', false);
       if (MD3E.BgManager && typeof MD3E.BgManager.onWindowFocusChange === 'function') {
         MD3E.BgManager.onWindowFocusChange(true);
+      }
+      if (!document.hidden) {
+        if (MD3E.MotionEngine && typeof MD3E.MotionEngine.detectVinylOpen === 'function') {
+          MD3E.MotionEngine.detectVinylOpen();
+        }
+        if (MD3E.LyricEngine) {
+          if (typeof MD3E.LyricEngine.onWindowFocus === 'function') {
+            MD3E.LyricEngine.onWindowFocus();
+          } else if (typeof MD3E.LyricEngine.onVisibilityChange === 'function') {
+            MD3E.LyricEngine.onVisibilityChange(false);
+          }
+        }
       }
     }, { passive: true });
 

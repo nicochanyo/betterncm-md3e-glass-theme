@@ -341,7 +341,15 @@ MD3E.BgManager = (function () {
     if (!scrollYieldBound) {
       scrollYieldBound = true;
       var scrollEndTimer = null;
-      var markScroll = function () {
+      var markScroll = function (ev) {
+        if (ev && ev.target && typeof ev.target.closest === 'function' &&
+            ev.target.closest('[class*="VinylPageContainer_"], #page_pc_songplay, #vinyl-page-container, #mod_pc_lyric_record, .lyric')) {
+          return;
+        }
+        if (ev && ev.type === 'scroll' && typeof document !== 'undefined' && document.body && document.body.classList &&
+            (document.body.classList.contains('md3e-vinyl-open') || document.body.classList.contains('vinyl-mode'))) {
+          return;
+        }
         lastUserScrollPerf = nowPerf();
         if (typeof document !== 'undefined' && document.body && document.body.classList) {
           if (!document.body.classList.contains('md3e-scrolling')) {
@@ -2898,11 +2906,10 @@ MD3E.BgManager = (function () {
   }
 
   function syncPlayerStageBackground(coverUrl, cfg, thumbImg) {
-    if (!cfg || !cfg.vinylGlass) return;
     if (document.body.classList.contains('rnp-lyric-page-open')) {
       return;
     }
-    if (!isPlayerCustomBgAllowed(cfg)) {
+    if (!cfg || !cfg.vinylGlass || !isPlayerCustomBgAllowed(cfg)) {
       pendingPlayerBg = null;
       if (playerFluidEngine && typeof playerFluidEngine.destroy === 'function') {
         playerFluidEngine.destroy();

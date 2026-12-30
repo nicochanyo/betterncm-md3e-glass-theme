@@ -166,6 +166,12 @@ body.md3e-glass-theme .cmd-tooltip-animation-show {
   animation: md3e-tip-in 160ms var(--md3e-ease-effects) both !important;
 }
 
+/* Disable tooltip scale/opacity compositor animation over native Vinyl playbar when vinylGlass is OFF */
+body.md3e-glass-theme:not(.md3e-vinyl-glass).md3e-vinyl-open .cmd-tooltip-animation-show,
+body.md3e-glass-theme:not(.md3e-vinyl-glass).vinyl-mode .cmd-tooltip-animation-show {
+  animation: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Delegated MD3E Spring Ripple
    -------------------------------------------------------------------------- */
@@ -221,7 +227,11 @@ body.md3e-glare-enabled .md3e-glare-target:hover::after {
   opacity: 1;
 }
 
-body.md3e-glare-enabled.apb-active footer.md3e-glare-target::after {
+body.md3e-glare-enabled.apb-active footer.md3e-glare-target::after,
+html.vinyl-mode body.md3e-glare-enabled:not(.md3e-vinyl-glass) footer.md3e-glare-target::after,
+body.md3e-glare-enabled:not(.md3e-vinyl-glass).vinyl-mode footer.md3e-glare-target::after,
+body.md3e-glare-enabled:not(.md3e-vinyl-glass).md3e-vinyl-open footer.md3e-glare-target::after,
+body.md3e-glare-enabled:not(.md3e-vinyl-glass) [class*="VinylPageContainer_"] .md3e-glare-target::after {
   display: none !important;
 }
 
